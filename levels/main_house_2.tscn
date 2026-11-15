@@ -1710,10 +1710,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -3.024, -14)
 [node name="PatrolPoint2" type="Marker3D" parent="PatrolPoints" unique_id=988856876]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, -3.024, -12.5)
 
-[node name="PatrolPoint3" type="Marker3D" parent="PatrolPoints" unique_id=335527183]
+[node name="PatrolPoint3" type="Marker3D" parent="PatrolPoints" unique_id=335527183 groups=["patrol_observation"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, -3.024, -12.5)
 
-[node name="PatrolPoint4" type="Marker3D" parent="PatrolPoints" unique_id=363795084]
+[node name="PatrolPoint4" type="Marker3D" parent="PatrolPoints" unique_id=363795084 groups=["patrol_observation"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -3.024, -17)
 
 [node name="ExtendedPatrolPoints" type="Node3D" parent="."]

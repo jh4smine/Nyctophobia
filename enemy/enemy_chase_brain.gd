@@ -15,6 +15,9 @@ enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 @export_range(0.1, 2.0, 0.1) var chase_repath_distance: float = 0.6
 @export_range(0.0, 1.0, 0.05) var chase_sight_loss_grace: float = 0.35
 @export_range(0.0, 10.0, 0.1) var patrol_wait_time: float = 1.5
+@export_range(0.0, 1.0, 0.05) var observation_probability: float = 0.4
+@export_range(0.5, 10.0, 0.1) var observation_duration_min: float = 3.0
+@export_range(0.5, 10.0, 0.1) var observation_duration_max: float = 5.0
 @export_range(0.5, 10.0, 0.1) var search_duration: float = 3.0
 @export_range(10.0, 180.0, 1.0) var search_scan_angle_degrees: float = 50.0
 @export_range(20.0, 360.0, 1.0) var search_turn_speed_degrees: float = 90.0
@@ -26,6 +29,7 @@ const PATROL_POINTS_PATH: NodePath = ^"../../PatrolPoints"
 const EXTENDED_PATROL_POINTS_PATH: NodePath = ^"../../ExtendedPatrolPoints"
 const PATROL_ROOM4_GROUP: StringName = &"patrol_room4"
 const PATROL_HALLWAY_GROUP: StringName = &"patrol_hallway"
+const PATROL_OBSERVATION_GROUP: StringName = &"patrol_observation"
 const MAX_PATROL_SNAP_DISTANCE: float = 1.5
 const PATROL_PATH_ENDPOINT_TOLERANCE: float = 1.0
 const PATROL_DISTANCE_INFLUENCE: float = 0.025
@@ -55,9 +59,10 @@ var _investigation_active: bool = false
 var _investigation_recovery_attempted: bool = false
 var _patrol_wait_timer: float = 0.0
 var _search_elapsed: float = 0.0
-var _search_phase: SearchPhase = SearchPhase.TURN_LEFT
-var _search_pause_elapsed: float = 0.0
-var _search_scan_progress: float = 0.0
+var _search_scan_state: Dictionary = {}
+var _observation_active: bool = false
+var _observation_time_remaining: float = 0.0
+var _observation_scan_state: Dictionary = {}
 var _navigation_ready: bool = false
 var _hearing_cooldown_remaining: float = 0.0
 var _sight_loss_grace_remaining: float = 0.0
@@ -104,6 +109,9 @@ func get_state_name() -> String:
 func _tick_patrol(delta: float) -> void:
 	if not patrol_enabled or _patrol_points.is_empty():
 		return
+	if _observation_active:
+		_tick_observation(delta)
+		return
 
 	if _patrol_wait_timer > 0.0:
 		_patrol_wait_timer = maxf(0.0, _patrol_wait_timer - delta)
@@ -118,11 +126,18 @@ func _tick_patrol(delta: float) -> void:
 			_patrol_index = (_patrol_index + 1) % _patrol_points.size()
 		else:
 			_remember_visited_patrol_point(_active_patrol_point)
+		var reached_observation_point: bool = (
+			is_instance_valid(_active_patrol_point)
+			and _active_patrol_point.is_in_group(PATROL_OBSERVATION_GROUP)
+		)
 		_failed_patrol_points.clear()
 		_active_patrol_point = null
 		_patrol_destination_active = false
-		_patrol_wait_timer = patrol_wait_time
-		print("Enemy reached patrol point; pausing before the next point.")
+		if reached_observation_point and randf() < observation_probability:
+			_begin_observation()
+		else:
+			_patrol_wait_timer = patrol_wait_time
+			print("Enemy reached patrol point; pausing before the next point.")
 	elif bool(_enemy.call(&"has_failed_destination")):
 		var failed_point_name: String = "unknown"
 		if is_instance_valid(_active_patrol_point):
@@ -184,31 +199,75 @@ func _tick_search(delta: float) -> void:
 		print("Enemy search failed; returning to patrol.")
 		return
 
+	_advance_turn_scan(delta, _search_scan_state)
+
+
+func _tick_observation(delta: float) -> void:
+	var scan_delta: float = minf(delta, _observation_time_remaining)
+	_advance_turn_scan(scan_delta, _observation_scan_state)
+	_observation_time_remaining = maxf(0.0, _observation_time_remaining - delta)
+	if _observation_time_remaining == 0.0:
+		_cancel_observation()
+
+
+func _begin_observation() -> void:
+	_enemy.call(&"stop_moving")
+	_observation_active = true
+	_observation_time_remaining = randf_range(
+		minf(observation_duration_min, observation_duration_max),
+		maxf(observation_duration_min, observation_duration_max)
+	)
+	_observation_scan_state = _new_turn_scan_state()
+	_patrol_wait_timer = 0.0
+	print("Enemy is observing for %.1f seconds." % _observation_time_remaining)
+
+
+func _cancel_observation() -> void:
+	_observation_active = false
+	_observation_time_remaining = 0.0
+	_observation_scan_state.clear()
+
+
+func _new_turn_scan_state() -> Dictionary:
+	return {
+		"phase": SearchPhase.TURN_LEFT,
+		"pause_elapsed": 0.0,
+		"progress": 0.0,
+	}
+
+
+func _advance_turn_scan(delta: float, scan_state: Dictionary) -> void:
 	var scan_angle: float = deg_to_rad(search_scan_angle_degrees)
 	var max_turn_step: float = deg_to_rad(search_turn_speed_degrees) * delta
-	match _search_phase:
+	var phase: int = int(scan_state["phase"])
+	var pause_elapsed: float = float(scan_state["pause_elapsed"])
+	var scan_progress: float = float(scan_state["progress"])
+	match phase:
 		SearchPhase.TURN_LEFT:
-			var left_step: float = minf(max_turn_step, scan_angle - _search_scan_progress)
+			var left_step: float = minf(max_turn_step, scan_angle - scan_progress)
 			_enemy.rotate_y(left_step)
-			_search_scan_progress += left_step
-			if _search_scan_progress >= scan_angle:
-				_search_phase = SearchPhase.PAUSE_LEFT
-				_search_pause_elapsed = 0.0
+			scan_progress += left_step
+			if scan_progress >= scan_angle:
+				phase = SearchPhase.PAUSE_LEFT
+				pause_elapsed = 0.0
 		SearchPhase.PAUSE_LEFT:
-			_search_pause_elapsed += delta
-			if _search_pause_elapsed >= search_pause_duration:
-				_search_phase = SearchPhase.TURN_RIGHT
+			pause_elapsed += delta
+			if pause_elapsed >= search_pause_duration:
+				phase = SearchPhase.TURN_RIGHT
 		SearchPhase.TURN_RIGHT:
-			var right_step: float = minf(max_turn_step, _search_scan_progress + scan_angle)
+			var right_step: float = minf(max_turn_step, scan_progress + scan_angle)
 			_enemy.rotate_y(-right_step)
-			_search_scan_progress -= right_step
-			if _search_scan_progress <= -scan_angle:
-				_search_phase = SearchPhase.PAUSE_RIGHT
-				_search_pause_elapsed = 0.0
+			scan_progress -= right_step
+			if scan_progress <= -scan_angle:
+				phase = SearchPhase.PAUSE_RIGHT
+				pause_elapsed = 0.0
 		SearchPhase.PAUSE_RIGHT:
-			_search_pause_elapsed += delta
-			if _search_pause_elapsed >= search_pause_duration:
-				_search_phase = SearchPhase.TURN_LEFT
+			pause_elapsed += delta
+			if pause_elapsed >= search_pause_duration:
+				phase = SearchPhase.TURN_LEFT
+	scan_state["phase"] = phase
+	scan_state["pause_elapsed"] = pause_elapsed
+	scan_state["progress"] = scan_progress
 
 
 func _collect_patrol_points() -> void:
@@ -474,6 +533,7 @@ func _is_patrol_point_available(point: Node3D) -> bool:
 
 
 func _begin_investigation() -> void:
+	_cancel_observation()
 	_has_chase_destination = false
 	_patrol_destination_active = false
 	_active_patrol_point = null
@@ -558,9 +618,7 @@ func _begin_search() -> void:
 	_investigation_active = false
 	_state = BehaviorState.SEARCH
 	_search_elapsed = 0.0
-	_search_phase = SearchPhase.TURN_LEFT
-	_search_pause_elapsed = 0.0
-	_search_scan_progress = 0.0
+	_search_scan_state = _new_turn_scan_state()
 	print("Enemy searching the last known area.")
 
 
@@ -577,6 +635,7 @@ func _on_target_detected(target: Node3D) -> void:
 	_state = BehaviorState.CHASE
 	_sight_loss_grace_remaining = chase_sight_loss_grace
 	_enemy.call(&"stop_moving")
+	_cancel_observation()
 	_investigation_active = false
 	_has_chase_destination = false
 	_patrol_destination_active = false
