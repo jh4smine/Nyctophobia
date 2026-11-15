@@ -133,7 +133,7 @@ func _open_collided_doors() -> void:
 	for collision_index: int in range(get_slide_collision_count()):
 		var collider: Object = get_slide_collision(collision_index).get_collider()
 		if collider != null and collider.has_method(&"open_for_enemy"):
-			collider.call_deferred(&"open_for_enemy")
+			collider.call_deferred(&"open_for_enemy", self)
 
 
 func _stop_horizontal_movement() -> void:

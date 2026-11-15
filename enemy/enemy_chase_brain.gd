@@ -18,6 +18,8 @@ enum SearchPhase { TURN_LEFT, PAUSE_LEFT, TURN_RIGHT, PAUSE_RIGHT }
 @export_range(0.2, 5.0, 0.1) var hearing_retarget_distance: float = 1.2
 
 const PATROL_POINTS_PATH: NodePath = ^"../../PatrolPoints"
+const INVESTIGATION_RECOVERY_OFFSET: float = 1.0
+const INVESTIGATION_RECOVERY_MAX_TARGET_DISTANCE: float = 1.5
 
 @onready var _enemy: CharacterBody3D = get_parent() as CharacterBody3D
 @onready var _perception: Node = _enemy.get_node_or_null("Perception")
@@ -32,6 +34,7 @@ var _last_chase_destination: Vector3 = Vector3.ZERO
 var _has_chase_destination: bool = false
 var _patrol_destination_active: bool = false
 var _investigation_active: bool = false
+var _investigation_recovery_attempted: bool = false
 var _patrol_wait_timer: float = 0.0
 var _search_elapsed: float = 0.0
 var _search_phase: SearchPhase = SearchPhase.TURN_LEFT
@@ -133,8 +136,12 @@ func _tick_chase(delta: float) -> void:
 func _tick_investigate() -> void:
 	if not _investigation_active:
 		return
-	if bool(_enemy.call(&"has_reached_destination")) or bool(_enemy.call(&"has_failed_destination")):
+	if bool(_enemy.call(&"has_reached_destination")):
 		_begin_search()
+	elif bool(_enemy.call(&"has_failed_destination")):
+		if _try_investigation_recovery():
+			return
+		_end_investigation()
 
 
 func _tick_search(delta: float) -> void:
@@ -273,8 +280,73 @@ func _begin_investigation() -> void:
 
 	_state = BehaviorState.INVESTIGATE
 	_investigation_active = true
+	_investigation_recovery_attempted = false
 	_enemy.call(&"move_to", _last_known_position)
 	print("Enemy investigating last known position %s." % _last_known_position)
+
+
+func _try_investigation_recovery() -> bool:
+	if _investigation_recovery_attempted:
+		return false
+	_investigation_recovery_attempted = true
+
+	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if navigation_agent == null:
+		push_warning("Enemy could not recover its investigation: NavigationAgent3D is missing.")
+		return false
+
+	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		push_warning("Enemy could not recover its investigation: navigation map is not ready.")
+		return false
+
+	# Pick one deterministic point one meter toward the enemy, then project it
+	# onto navigation. This keeps recovery close to the original target.
+	var toward_enemy: Vector3 = _enemy.global_position - _last_known_position
+	toward_enemy.y = 0.0
+	if toward_enemy.length_squared() <= 0.0001:
+		push_warning("Enemy could not recover its investigation: no nearby alternative direction is available.")
+		return false
+
+	var nearby_position: Vector3 = _last_known_position + toward_enemy.normalized() * INVESTIGATION_RECOVERY_OFFSET
+	var recovery_destination: Vector3 = NavigationServer3D.map_get_closest_point(navigation_map, nearby_position)
+	var target_offset: float = recovery_destination.distance_to(_last_known_position)
+	if target_offset < 0.2 or target_offset > INVESTIGATION_RECOVERY_MAX_TARGET_DISTANCE:
+		push_warning("Enemy could not recover its investigation: the nearby navigation point is not close enough to the original target.")
+		return false
+
+	# A nearby projection can still land on a disconnected island. Only accept it
+	# when the current position has a path to it on the enemy's navigation layers.
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(
+		navigation_map,
+		_enemy.global_position,
+		recovery_destination,
+		true,
+		navigation_agent.navigation_layers
+	)
+	if path.is_empty():
+		push_warning("Enemy could not recover its investigation: the nearby navigation point is disconnected.")
+		return false
+	if path[0].distance_to(_enemy.global_position) > 1.0:
+		push_warning("Enemy could not recover its investigation: navigation does not begin near the enemy's current position.")
+		return false
+	if path[path.size() - 1].distance_to(recovery_destination) > 1.0:
+		push_warning("Enemy could not recover its investigation: navigation did not reach the nearby point.")
+		return false
+
+	_enemy.call(&"move_to", recovery_destination)
+	print("Enemy investigation failed; trying one nearby reachable point %s." % recovery_destination)
+	return true
+
+
+func _end_investigation() -> void:
+	_enemy.call(&"stop_moving")
+	_investigation_active = false
+	_patrol_destination_active = false
+	_has_chase_destination = false
+	_has_last_known_position = false
+	_state = BehaviorState.PATROL
+	print("Enemy could not reach the last known area after one recovery attempt; returning to patrol.")
 
 
 func _begin_search() -> void:
@@ -342,6 +414,7 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 			return
 		_last_known_position = heard_point
 		_has_last_known_position = true
+		_investigation_recovery_attempted = false
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
 		_enemy.call(&"move_to", _last_known_position)
 		return

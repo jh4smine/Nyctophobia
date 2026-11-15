@@ -172,6 +172,22 @@ func _has_clear_line_of_sight(target: Node3D, from_position: Vector3, to_positio
 	if enemy_body != null:
 		excluded_rids.append(enemy_body.get_rid())
 
+	# Check a lower sight line too. The closed door collision panel is shorter than
+	# the enemy's eye ray, so the upper ray alone can pass above it.
+	var lower_from_position: Vector3 = global_position + Vector3.UP * 0.65
+	var lower_to_position: Vector3 = to_position - Vector3.UP * 0.2
+	var lower_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		lower_from_position,
+		lower_to_position,
+		obstruction_collision_mask,
+		excluded_rids
+	)
+	var lower_result: Dictionary = get_world_3d().direct_space_state.intersect_ray(lower_query)
+	if not lower_result.is_empty() and lower_result.get("collider") != target:
+		var lower_blocker: Object = lower_result.get("collider")
+		_last_visibility_failure_reason = "lower line of sight blocked by %s" % (lower_blocker.name if lower_blocker != null else "an unknown object")
+		return false
+
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		from_position,
 		to_position,

@@ -14,12 +14,12 @@ emission_enabled = true
 emission = Color(0.45, 0.025, 0.005, 1)
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_enemy"]
-radius = 0.35
+radius = 0.28
 height = 1.8
 
 [sub_resource type="SphereMesh" id="SphereMesh_4ra3w"]
-radius = 0.37
-height = 0.4
+radius = 0.05
+height = 0.1
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_perception"]
 resource_local_to_scene = true
@@ -41,7 +41,7 @@ material_override = SubResource("StandardMaterial3D_enemy")
 mesh = SubResource("CapsuleMesh_enemy")
 
 [node name="left_eye" type="MeshInstance3D" parent="MeshInstance3D" unique_id=358712103]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.021057367, 0.4701953, -0.18369865)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.021057367, 0.4701953, -0.22)
 mesh = SubResource("SphereMesh_4ra3w")
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=529460319]

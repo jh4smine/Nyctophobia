@@ -1705,49 +1705,43 @@ transform = Transform3D(0.022687351, 0.001744879, -0.999741, 0, 0.9999984, 0.001
 [node name="PatrolPoints" type="Node3D" parent="." unique_id=1341852337]
 
 [node name="PatrolPoint1" type="Marker3D" parent="PatrolPoints" unique_id=806079632]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.0, -3.024, -6.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -3.024, -6)
 
 [node name="PatrolPoint2" type="Marker3D" parent="PatrolPoints" unique_id=988856876]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, -3.024, -6.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, -3.024, -6)
 
 [node name="PatrolPoint3" type="Marker3D" parent="PatrolPoints" unique_id=335527183]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, -3.024, -1.2)
 
 [node name="PatrolPoint4" type="Marker3D" parent="PatrolPoints" unique_id=363795084]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.0, -3.024, -1.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -3.024, -1.2)
 
-[node name="LowerToMainFloorStairLink" type="NavigationLink3D" parent="."]
+[node name="LowerToMainFloorStairLink" type="NavigationLink3D" parent="." unique_id=708135553]
 start_position = Vector3(6.5, -0.524, 0.5)
-end_position = Vector3(6.5, 0.475, 2.0)
-bidirectional = true
+end_position = Vector3(6.5, 0.475, 2)
 
-[node name="MainToUpperFloorStairLink" type="NavigationLink3D" parent="."]
-start_position = Vector3(6.5, 0.475, 2.0)
+[node name="MainToUpperFloorStairLink" type="NavigationLink3D" parent="." unique_id=1460442995]
+start_position = Vector3(6.5, 0.475, 2)
 end_position = Vector3(6.75, 2.725, 3.7)
-bidirectional = true
 
-[node name="MainToBasementStairLink" type="NavigationLink3D" parent="."]
-start_position = Vector3(9.0, -0.524, -0.45)
-end_position = Vector3(16.0, -3.024, -0.45)
-bidirectional = true
+[node name="MainToBasementStairLink" type="NavigationLink3D" parent="." unique_id=1999520422]
+start_position = Vector3(9, -0.524, -0.45)
+end_position = Vector3(16, -3.024, -0.45)
 
-[node name="Door3NavigationLink" type="NavigationLink3D" parent="."]
+[node name="Door3NavigationLink" type="NavigationLink3D" parent="." unique_id=1595352517]
 start_position = Vector3(22.3, -3.024, -9.3)
-end_position = Vector3(22.3, -3.024, -8.0)
-bidirectional = true
+end_position = Vector3(22.3, -3.024, -8)
 
-[node name="Door4NavigationLink" type="NavigationLink3D" parent="."]
-start_position = Vector3(13.2, -3.024, -18.0)
-end_position = Vector3(14.5, -3.024, -18.0)
-bidirectional = true
+[node name="Door4NavigationLink" type="NavigationLink3D" parent="." unique_id=75844596]
+start_position = Vector3(13.2, -3.024, -18)
+end_position = Vector3(14.5, -3.024, -18)
 
-[node name="Door5NavigationLink" type="NavigationLink3D" parent="."]
+[node name="Door5NavigationLink" type="NavigationLink3D" parent="." unique_id=1617820847]
 start_position = Vector3(5.75, -3.024, -18.9)
 end_position = Vector3(5.75, -3.024, -20.4)
-bidirectional = true
 
 [node name="Enemy" parent="." unique_id=1915245730 instance=ExtResource("11_enemy")]
-transform = Transform3D(-0.434, 0, 0.901, 0, 1, 0, -0.901, 0, -0.434, 18.0, -3.024, -4.0)
+transform = Transform3D(-0.434, 0, 0.901, 0, 1, 0, -0.901, 0, -0.434, 18, -3.024, -4)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1684853239]
 environment = SubResource("Environment_dtglo")
