@@ -1716,13 +1716,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, -3.024, -12.5)
 [node name="PatrolPoint4" type="Marker3D" parent="PatrolPoints" unique_id=363795084 groups=["patrol_observation"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -3.024, -17)
 
-[node name="ExtendedPatrolPoints" type="Node3D" parent="."]
+[node name="ExtendedPatrolPoints" type="Node3D" parent="." unique_id=1880777124]
 
-[node name="Room4_ExtendedPoint" type="Node3D" parent="ExtendedPatrolPoints" groups=["patrol_room4"]]
-position = Vector3(8.5, -3.024, -14)
+[node name="Room4_ExtendedPoint" type="Node3D" parent="ExtendedPatrolPoints" unique_id=225403672 groups=["patrol_room4"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, -3.024, -14)
 
-[node name="Hallway_ExtendedPoint" type="Node3D" parent="ExtendedPatrolPoints" groups=["patrol_hallway"]]
-position = Vector3(6.5, -3.024, -27)
+[node name="Hallway_ExtendedPoint" type="Node3D" parent="ExtendedPatrolPoints" unique_id=657963130 groups=["patrol_hallway"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, -3.024, -27)
 
 [node name="LowerToMainFloorStairLink" type="NavigationLink3D" parent="." unique_id=708135553]
 start_position = Vector3(6.5, -0.524, 0.5)
