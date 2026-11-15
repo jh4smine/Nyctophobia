@@ -4,9 +4,14 @@ extends Node
 ## NavigationAgent3D owns pathfinding, and Perception owns vision.
 enum BehaviorState { PATROL, CHASE, INVESTIGATE, SEARCH }
 enum SearchPhase { TURN_LEFT, PAUSE_LEFT, TURN_RIGHT, PAUSE_RIGHT }
+enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 
 @export var patrol_enabled: bool = true
 @export var chase_enabled: bool = true
+@export var patrol_selection_mode: PatrolSelectionMode = PatrolSelectionMode.CONTEXTUAL
+@export_range(0.0, 100.0, 1.0) var core_territory_weight: float = 80.0
+@export_range(0.0, 100.0, 1.0) var room4_territory_weight: float = 15.0
+@export_range(0.0, 100.0, 1.0) var hallway_territory_weight: float = 5.0
 @export_range(0.1, 2.0, 0.1) var chase_repath_distance: float = 0.6
 @export_range(0.0, 1.0, 0.05) var chase_sight_loss_grace: float = 0.35
 @export_range(0.0, 10.0, 0.1) var patrol_wait_time: float = 1.5
@@ -18,6 +23,14 @@ enum SearchPhase { TURN_LEFT, PAUSE_LEFT, TURN_RIGHT, PAUSE_RIGHT }
 @export_range(0.2, 5.0, 0.1) var hearing_retarget_distance: float = 1.2
 
 const PATROL_POINTS_PATH: NodePath = ^"../../PatrolPoints"
+const EXTENDED_PATROL_POINTS_PATH: NodePath = ^"../../ExtendedPatrolPoints"
+const PATROL_ROOM4_GROUP: StringName = &"patrol_room4"
+const PATROL_HALLWAY_GROUP: StringName = &"patrol_hallway"
+const MAX_PATROL_SNAP_DISTANCE: float = 1.5
+const PATROL_PATH_ENDPOINT_TOLERANCE: float = 1.0
+const PATROL_DISTANCE_INFLUENCE: float = 0.025
+const RECENT_VISIT_PENALTY: float = 0.1
+const RECENT_VISIT_HISTORY_SIZE: int = 3
 const INVESTIGATION_RECOVERY_OFFSET: float = 1.0
 const INVESTIGATION_RECOVERY_MAX_TARGET_DISTANCE: float = 1.5
 
@@ -25,7 +38,12 @@ const INVESTIGATION_RECOVERY_MAX_TARGET_DISTANCE: float = 1.5
 @onready var _perception: Node = _enemy.get_node_or_null("Perception")
 
 var _patrol_points: Array[Node3D] = []
+var _room4_patrol_points: Array[Node3D] = []
+var _hallway_patrol_points: Array[Node3D] = []
+var _recent_patrol_points: Array[Node3D] = []
+var _failed_patrol_points: Array[Node3D] = []
 var _patrol_index: int = 0
+var _active_patrol_point: Node3D
 var _current_target: Node3D
 var _state: BehaviorState = BehaviorState.PATROL
 var _last_known_position: Vector3 = Vector3.ZERO
@@ -96,13 +114,25 @@ func _tick_patrol(delta: float) -> void:
 	if not _patrol_destination_active:
 		_set_patrol_destination()
 	elif bool(_enemy.call(&"has_reached_destination")):
-		_patrol_index = (_patrol_index + 1) % _patrol_points.size()
+		if patrol_selection_mode == PatrolSelectionMode.SEQUENTIAL:
+			_patrol_index = (_patrol_index + 1) % _patrol_points.size()
+		else:
+			_remember_visited_patrol_point(_active_patrol_point)
+		_failed_patrol_points.clear()
+		_active_patrol_point = null
 		_patrol_destination_active = false
 		_patrol_wait_timer = patrol_wait_time
 		print("Enemy reached patrol point; pausing before the next point.")
 	elif bool(_enemy.call(&"has_failed_destination")):
-		push_warning("Enemy could not reach patrol point %d; moving to the next point." % (_patrol_index + 1))
-		_patrol_index = (_patrol_index + 1) % _patrol_points.size()
+		var failed_point_name: String = "unknown"
+		if is_instance_valid(_active_patrol_point):
+			failed_point_name = _active_patrol_point.name
+			if patrol_selection_mode == PatrolSelectionMode.CONTEXTUAL:
+				_remember_failed_patrol_point(_active_patrol_point)
+		push_warning("Enemy could not reach patrol point %s; selecting another destination." % failed_point_name)
+		if patrol_selection_mode == PatrolSelectionMode.SEQUENTIAL:
+			_patrol_index = (_patrol_index + 1) % _patrol_points.size()
+		_active_patrol_point = null
 		_patrol_destination_active = false
 
 
@@ -182,13 +212,26 @@ func _tick_search(delta: float) -> void:
 
 
 func _collect_patrol_points() -> void:
-	var points_parent: Node = get_node_or_null(PATROL_POINTS_PATH)
-	if points_parent == null:
+	var core_container: Node = get_node_or_null(PATROL_POINTS_PATH)
+	if core_container != null:
+		for child: Node in core_container.get_children():
+			if child is Marker3D:
+				_patrol_points.append(child as Node3D)
+
+	var extended_container: Node = get_node_or_null(EXTENDED_PATROL_POINTS_PATH)
+	if extended_container == null:
 		return
 
-	for child: Node in points_parent.get_children():
-		if child is Node3D:
-			_patrol_points.append(child as Node3D)
+	for child: Node in extended_container.get_children():
+		if not (child is Node3D):
+			continue
+		var point: Node3D = child as Node3D
+		if point.is_in_group(PATROL_ROOM4_GROUP):
+			_room4_patrol_points.append(point)
+		elif point.is_in_group(PATROL_HALLWAY_GROUP):
+			_hallway_patrol_points.append(point)
+		else:
+			push_warning("Ignoring extended patrol point %s: assign a territory group." % point.name)
 
 
 func _wait_until_navigation_is_ready() -> void:
@@ -230,50 +273,210 @@ func _horizontal_distance(first: Vector3, second: Vector3) -> float:
 
 
 func _set_patrol_destination() -> void:
-	if not patrol_enabled or _patrol_points.is_empty() or _state != BehaviorState.PATROL:
+	if not patrol_enabled or _state != BehaviorState.PATROL:
 		return
 
 	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if navigation_agent == null:
 		return
 	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		return
 
-	# Try each marker at most once. Markers placed below a floor or on a
-	# disconnected navigation island must not hijack the patrol route.
+	if patrol_selection_mode == PatrolSelectionMode.SEQUENTIAL:
+		_set_sequential_patrol_destination(navigation_agent, navigation_map)
+	else:
+		_set_contextual_patrol_destination(navigation_agent, navigation_map)
+
+
+func _set_sequential_patrol_destination(navigation_agent: NavigationAgent3D, navigation_map: RID) -> void:
+	if _patrol_points.is_empty():
+		_handle_no_reachable_patrol_points()
+		return
+
+	# This preserves the original Room 3 order for direct comparison.
 	for _attempt: int in range(_patrol_points.size()):
 		var point: Node3D = _patrol_points[_patrol_index]
 		_patrol_index = (_patrol_index + 1) % _patrol_points.size()
-		var patrol_destination: Vector3 = _to_navigation_point(point.global_position)
-		var snap_distance: float = point.global_position.distance_to(patrol_destination)
-		if snap_distance > 1.5:
-			push_warning("Patrol point %s is %.1f m from the navigation mesh; checking whether its nearest walkable point is reachable." % [point.name, snap_distance])
-
-		var path: PackedVector3Array = NavigationServer3D.map_get_path(
-			navigation_map,
-			_enemy.global_position,
-			patrol_destination,
-			true,
-			navigation_agent.navigation_layers
+		var candidate: Dictionary = _get_reachable_patrol_candidate(
+			point,
+			core_territory_weight / float(_patrol_points.size()),
+			navigation_agent,
+			navigation_map
 		)
-		if path.is_empty() or (path.size() == 1 and _horizontal_distance(_enemy.global_position, patrol_destination) > 1.0):
-			push_warning("Skipping patrol point %s: there is no navigation route from the enemy's current floor." % point.name)
+		if candidate.is_empty():
 			continue
 
 		_patrol_index = (_patrol_index + _patrol_points.size() - 1) % _patrol_points.size()
-		_enemy.call(&"move_to", patrol_destination)
-		_patrol_destination_active = true
-		print("Enemy patrolling to %s at %s." % [point.name, patrol_destination])
+		_activate_patrol_destination(candidate)
 		return
 
+	_handle_no_reachable_patrol_points()
+
+
+func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, navigation_map: RID) -> void:
+	var reachable_candidates: Array[Dictionary] = []
+	var core_weight: float = core_territory_weight / maxf(float(_patrol_points.size()), 1.0)
+	for point: Node3D in _patrol_points:
+		var candidate: Dictionary = _get_reachable_patrol_candidate(point, core_weight, navigation_agent, navigation_map)
+		if not candidate.is_empty():
+			reachable_candidates.append(candidate)
+
+	for point: Node3D in _room4_patrol_points:
+		var candidate: Dictionary = _get_reachable_patrol_candidate(point, room4_territory_weight, navigation_agent, navigation_map)
+		if not candidate.is_empty():
+			reachable_candidates.append(candidate)
+
+	for point: Node3D in _hallway_patrol_points:
+		var candidate: Dictionary = _get_reachable_patrol_candidate(point, hallway_territory_weight, navigation_agent, navigation_map)
+		if not candidate.is_empty():
+			reachable_candidates.append(candidate)
+
+	if reachable_candidates.is_empty():
+		_handle_no_reachable_patrol_points()
+		return
+
+	_clean_failed_patrol_history()
+	var eligible_candidates: Array[Dictionary] = []
+	for candidate: Dictionary in reachable_candidates:
+		if not _failed_patrol_points.has(candidate["point"]):
+			eligible_candidates.append(candidate)
+
+	if eligible_candidates.is_empty():
+		_wait_after_all_reachable_patrol_points_failed()
+		return
+
+	var total_weight: float = 0.0
+	for candidate: Dictionary in eligible_candidates:
+		var weight: float = candidate["weight"]
+		if _recent_patrol_points.has(candidate["point"]):
+			weight *= RECENT_VISIT_PENALTY
+		total_weight += weight
+
+	if total_weight <= 0.0:
+		_handle_no_reachable_patrol_points()
+		return
+
+	var choice: float = randf() * total_weight
+	var selected_candidate: Dictionary = eligible_candidates.back()
+	for candidate: Dictionary in eligible_candidates:
+		var weight: float = candidate["weight"]
+		if _recent_patrol_points.has(candidate["point"]):
+			weight *= RECENT_VISIT_PENALTY
+		choice -= weight
+		if choice < 0.0:
+			selected_candidate = candidate
+			break
+
+	_activate_patrol_destination(selected_candidate)
+
+
+func _get_reachable_patrol_candidate(
+	point: Node3D,
+	base_weight: float,
+	navigation_agent: NavigationAgent3D,
+	navigation_map: RID
+) -> Dictionary:
+	var destination: Vector3 = NavigationServer3D.map_get_closest_point(navigation_map, point.global_position)
+	var snap_distance: float = point.global_position.distance_to(destination)
+	if snap_distance > MAX_PATROL_SNAP_DISTANCE:
+		push_warning("Skipping patrol point %s: its navigation projection is %.1f m away." % [point.name, snap_distance])
+		return {}
+
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(
+		navigation_map,
+		_enemy.global_position,
+		destination,
+		true,
+		navigation_agent.navigation_layers
+	)
+	if path.is_empty():
+		push_warning("Skipping patrol point %s: there is no navigation route." % point.name)
+		return {}
+	if path[0].distance_to(_enemy.global_position) > PATROL_PATH_ENDPOINT_TOLERANCE:
+		push_warning("Skipping patrol point %s: its path does not start near the enemy." % point.name)
+		return {}
+	if path[path.size() - 1].distance_to(destination) > PATROL_PATH_ENDPOINT_TOLERANCE:
+		push_warning("Skipping patrol point %s: its path does not end near the destination." % point.name)
+		return {}
+
+	var path_distance: float = 0.0
+	for path_index: int in range(1, path.size()):
+		path_distance += path[path_index - 1].distance_to(path[path_index])
+	if path.size() == 1:
+		path_distance = _enemy.global_position.distance_to(destination)
+
+	var distance_factor: float = 1.0 / (1.0 + path_distance * PATROL_DISTANCE_INFLUENCE)
+	return {
+		"point": point,
+		"destination": destination,
+		"weight": base_weight * distance_factor,
+	}
+
+
+func _activate_patrol_destination(candidate: Dictionary) -> void:
+	_active_patrol_point = candidate["point"] as Node3D
+	var destination: Vector3 = candidate["destination"]
+	_enemy.call(&"move_to", destination)
+	_patrol_destination_active = true
+	print("Enemy patrolling to %s at %s." % [_active_patrol_point.name, destination])
+
+
+func _handle_no_reachable_patrol_points() -> void:
+	_active_patrol_point = null
 	_enemy.call(&"stop_moving")
 	_patrol_destination_active = false
 	_patrol_wait_timer = maxf(patrol_wait_time, 1.0)
 	push_warning("Enemy found no reachable patrol points. Check the patrol markers and NavigationRegion3D links.")
 
 
+func _wait_after_all_reachable_patrol_points_failed() -> void:
+	_failed_patrol_points.clear()
+	_active_patrol_point = null
+	_enemy.call(&"stop_moving")
+	_patrol_destination_active = false
+	_patrol_wait_timer = maxf(patrol_wait_time, 1.0)
+	push_warning("All reachable patrol points recently failed; cleared failure history and will retry after a short wait.")
+
+
+func _remember_visited_patrol_point(point: Node3D) -> void:
+	if not is_instance_valid(point):
+		return
+	_recent_patrol_points.erase(point)
+	_recent_patrol_points.push_front(point)
+	while _recent_patrol_points.size() > RECENT_VISIT_HISTORY_SIZE:
+		_recent_patrol_points.pop_back()
+
+
+func _remember_failed_patrol_point(point: Node3D) -> void:
+	if not is_instance_valid(point):
+		return
+	_clean_failed_patrol_history()
+	_failed_patrol_points.erase(point)
+	_failed_patrol_points.push_front(point)
+	var available_point_count: int = _patrol_points.size() + _room4_patrol_points.size() + _hallway_patrol_points.size()
+	while _failed_patrol_points.size() > available_point_count:
+		_failed_patrol_points.pop_back()
+
+
+func _clean_failed_patrol_history() -> void:
+	for index: int in range(_failed_patrol_points.size() - 1, -1, -1):
+		var point: Node3D = _failed_patrol_points[index]
+		if not is_instance_valid(point) or not _is_patrol_point_available(point):
+			_failed_patrol_points.remove_at(index)
+	var available_point_count: int = _patrol_points.size() + _room4_patrol_points.size() + _hallway_patrol_points.size()
+	while _failed_patrol_points.size() > available_point_count:
+		_failed_patrol_points.pop_back()
+
+
+func _is_patrol_point_available(point: Node3D) -> bool:
+	return _patrol_points.has(point) or _room4_patrol_points.has(point) or _hallway_patrol_points.has(point)
+
+
 func _begin_investigation() -> void:
 	_has_chase_destination = false
 	_patrol_destination_active = false
+	_active_patrol_point = null
 	if not _has_last_known_position:
 		_state = BehaviorState.PATROL
 		return
@@ -343,6 +546,7 @@ func _end_investigation() -> void:
 	_enemy.call(&"stop_moving")
 	_investigation_active = false
 	_patrol_destination_active = false
+	_active_patrol_point = null
 	_has_chase_destination = false
 	_has_last_known_position = false
 	_state = BehaviorState.PATROL
@@ -376,6 +580,7 @@ func _on_target_detected(target: Node3D) -> void:
 	_investigation_active = false
 	_has_chase_destination = false
 	_patrol_destination_active = false
+	_active_patrol_point = null
 	_patrol_wait_timer = 0.0
 	_last_known_position = _to_navigation_point(_perception.call(&"get_last_visible_position", target))
 	_has_last_known_position = true
