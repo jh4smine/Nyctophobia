@@ -8,11 +8,20 @@ const SPRINT_SPEED: float = 3.8
 const CONTROLLER_SENSITIVITY: float = 5.0
 const SENSITIVITY: float = 0.003
 const LOOK_BEHIND_SMOOTHING: float = 7.0
-@export_range(0.0, 0.1, 0.001) var look_inertia_strength: float = 0.035
-@export_range(0.0, 10.0, 0.1) var max_horizontal_look_offset_degrees: float = 4.0
-@export_range(0.0, 10.0, 0.1) var max_vertical_look_offset_degrees: float = 3.0
-@export_range(1.0, 300.0, 1.0) var look_inertia_spring_strength: float = 100.0
-@export_range(0.0, 60.0, 0.1) var look_inertia_damping: float = 20.0
+@export_range(0.0, 0.1, 0.001) var look_inertia_strength: float = 0.07
+@export_range(0.0, 10.0, 0.1) var max_horizontal_look_offset_degrees: float = 7.0
+@export_range(0.0, 10.0, 0.1) var max_vertical_look_offset_degrees: float = 5.5
+@export_range(1.0, 300.0, 1.0) var look_inertia_spring_strength: float = 49.0
+@export_range(0.0, 60.0, 0.1) var look_inertia_damping: float = 14.0
+@export_range(0.0, 0.08, 0.001) var walking_flashlight_bob_amplitude: float = 0.035
+@export_range(0.0, 0.12, 0.001) var sprinting_flashlight_bob_amplitude: float = 0.028
+@export_range(0.1, 5.0, 0.1) var walking_flashlight_cycles_per_meter: float = 0.80
+@export_range(0.1, 5.0, 0.1) var sprinting_flashlight_cycles_per_meter: float = 1.15
+@export_range(0.0, 5.0, 0.1) var walking_flashlight_rotation_degrees: float = 1.75
+@export_range(0.0, 8.0, 0.1) var sprinting_flashlight_rotation_degrees: float = 1.5
+@export_range(0.1, 20.0, 0.1) var flashlight_locomotion_blend_speed: float = 8.0
+@export_range(1.0, 40.0, 0.1) var walking_flashlight_speed_smoothing: float = 14.0
+@export_range(1.0, 40.0, 0.1) var sprinting_flashlight_speed_smoothing: float = 12.0
 const BOB_FREQ: float = 6.0
 const BOB_AMP: float = 0.08
 const SPRINT_PANT_THRESHOLD: float = 3.0
@@ -51,6 +60,11 @@ var _noise_footstep_timer: float = 0.0
 var _look_input_rotation_delta: Vector2 = Vector2.ZERO
 var _flashlight_look_offset: Vector2 = Vector2.ZERO
 var _flashlight_look_velocity: Vector2 = Vector2.ZERO
+var _flashlight_locomotion_phase: float = 0.0
+var _flashlight_locomotion_weight: float = 0.0
+var _flashlight_sprint_motion_blend: float = 0.0
+var _flashlight_smoothed_walking_speed: float = 0.0
+var _flashlight_smoothed_sprinting_speed: float = 0.0
 
 var peek_collision: ShapeCast3D
 var flashlight_collision: ShapeCast3D
@@ -58,6 +72,7 @@ var flashlight_collision: ShapeCast3D
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera
 @onready var flashlight_motion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot
+@onready var flashlight_locomotion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot
 
 @onready var stair_ray: RayCast3D = get_node_or_null("Leg/stair_ray") as RayCast3D
 @onready var stair_max: RayCast3D = get_node_or_null("Leg/stair_max") as RayCast3D
@@ -66,8 +81,8 @@ var flashlight_collision: ShapeCast3D
 @onready var breathing_sound: AudioStreamPlayer3D = get_node_or_null("BreathingSound") as AudioStreamPlayer3D
 
 # Flashlight
-@onready var flashlight: SpotLight3D = $Head/Camera/FlashlightMotionPivot/Flashlight/Light
-@onready var flashlight_mount: Node3D = $Head/Camera/FlashlightMotionPivot/Flashlight
+@onready var flashlight: SpotLight3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/Flashlight/Light
+@onready var flashlight_mount: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/Flashlight
 
 
 func _ready() -> void:
@@ -285,6 +300,7 @@ func _physics_process(delta: float) -> void:
 	# Update flashlight after camera movement and rotation
 	_update_flashlight()
 	_update_flashlight_look_inertia(delta)
+	_update_flashlight_locomotion(delta, is_sprinting)
 
 	_update_footstep_noise(delta, is_sprinting)
 
@@ -343,6 +359,71 @@ func _update_flashlight_look_inertia(delta: float) -> void:
 		_flashlight_look_offset.x,
 		_flashlight_look_offset.y,
 		0.0
+	)
+
+
+# Drive flashlight gait from traveled distance and grounded horizontal speed.
+func _update_flashlight_locomotion(delta: float, is_sprinting: bool) -> void:
+	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+	var is_grounded: bool = is_on_floor()
+	var target_weight: float = 0.0
+	if is_grounded and horizontal_speed > 0.05:
+		target_weight = clampf(horizontal_speed / maxf(speed, 0.1), 0.0, 1.0)
+
+	var blend: float = 1.0 - exp(-flashlight_locomotion_blend_speed * delta)
+	_flashlight_locomotion_weight = lerpf(_flashlight_locomotion_weight, target_weight, blend)
+	_flashlight_sprint_motion_blend = lerpf(
+		_flashlight_sprint_motion_blend,
+		1.0 if is_sprinting and is_grounded else 0.0,
+		blend
+	)
+	var speed_blend: float = 1.0 - exp(-walking_flashlight_speed_smoothing * delta)
+	_flashlight_smoothed_walking_speed = lerpf(
+		_flashlight_smoothed_walking_speed,
+		horizontal_speed if is_grounded else 0.0,
+		speed_blend
+	)
+	var sprint_speed_blend: float = 1.0 - exp(-sprinting_flashlight_speed_smoothing * delta)
+	_flashlight_smoothed_sprinting_speed = lerpf(
+		_flashlight_smoothed_sprinting_speed,
+		horizontal_speed if is_grounded else 0.0,
+		sprint_speed_blend
+	)
+
+	if is_grounded and horizontal_speed > 0.05:
+		var cycles_per_meter: float = lerpf(
+			walking_flashlight_cycles_per_meter,
+			sprinting_flashlight_cycles_per_meter,
+			_flashlight_sprint_motion_blend
+		)
+		var gait_speed: float = lerpf(
+			_flashlight_smoothed_walking_speed,
+			_flashlight_smoothed_sprinting_speed,
+			_flashlight_sprint_motion_blend
+		)
+		_flashlight_locomotion_phase += gait_speed * cycles_per_meter * TAU * delta
+
+	var bob_amplitude: float = lerpf(
+		walking_flashlight_bob_amplitude,
+		sprinting_flashlight_bob_amplitude,
+		_flashlight_sprint_motion_blend
+	)
+	var rotation_amplitude: float = deg_to_rad(lerpf(
+		walking_flashlight_rotation_degrees,
+		sprinting_flashlight_rotation_degrees,
+		_flashlight_sprint_motion_blend
+	))
+	var phase: float = _flashlight_locomotion_phase
+
+	flashlight_locomotion_pivot.position = Vector3(
+		0.0,
+		sin(phase) * bob_amplitude * _flashlight_locomotion_weight,
+		0.0
+	)
+	flashlight_locomotion_pivot.rotation = Vector3(
+		cos(phase) * rotation_amplitude * _flashlight_locomotion_weight,
+		0.0,
+		sin(phase) * rotation_amplitude * 0.35 * _flashlight_locomotion_weight
 	)
 
 
