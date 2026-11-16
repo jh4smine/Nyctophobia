@@ -4,19 +4,22 @@ extends CharacterBody3D
 var speed: float = 0.0
 
 const WALK_SPEED: float = 2.6
+const SLOW_WALK_SPEED: float = 1.8
 const SPRINT_SPEED: float = 3.8
 const CONTROLLER_SENSITIVITY: float = 5.0
 const SENSITIVITY: float = 0.003
 const LOOK_BEHIND_SMOOTHING: float = 7.0
+
 @export_range(0.0, 0.1, 0.001) var look_inertia_strength: float = 0.07
 @export_range(0.0, 10.0, 0.1) var max_horizontal_look_offset_degrees: float = 7.0
 @export_range(0.0, 10.0, 0.1) var max_vertical_look_offset_degrees: float = 5.5
 @export_range(1.0, 300.0, 1.0) var look_inertia_spring_strength: float = 49.0
 @export_range(0.0, 60.0, 0.1) var look_inertia_damping: float = 14.0
+
 @export_range(0.0, 0.08, 0.001) var walking_flashlight_bob_amplitude: float = 0.035
-@export_range(0.0, 0.12, 0.001) var sprinting_flashlight_bob_amplitude: float = 0.028
+@export_range(0.0, 0.12, 0.001) var sprinting_flashlight_bob_amplitude: float = 0.040
 @export_range(0.1, 5.0, 0.1) var walking_flashlight_cycles_per_meter: float = 0.80
-@export_range(0.1, 5.0, 0.1) var sprinting_flashlight_cycles_per_meter: float = 1.15
+@export_range(0.1, 5.0, 0.1) var sprinting_flashlight_cycles_per_meter: float = 1.00
 @export_range(0.0, 5.0, 0.1) var walking_flashlight_rotation_degrees: float = 1.75
 @export_range(0.0, 8.0, 0.1) var sprinting_flashlight_rotation_degrees: float = 1.5
 @export_range(0.1, 20.0, 0.1) var flashlight_locomotion_blend_speed: float = 8.0
@@ -25,6 +28,23 @@ const LOOK_BEHIND_SMOOTHING: float = 7.0
 @export_range(0.0, 0.1, 0.001) var flashlight_strafe_max_lateral_offset: float = 0.025
 @export_range(0.0, 8.0, 0.1) var flashlight_strafe_max_rotation_degrees: float = 2.5
 @export_range(1.0, 30.0, 0.1) var flashlight_strafe_response_speed: float = 10.0
+
+# Phase 4 - Flashlight physical inertia
+@export_group("Flashlight Physical Inertia")
+@export_range(0.0, 0.01, 0.0001) var flashlight_acceleration_position_strength: float = 0.0025
+@export_range(0.0, 0.01, 0.0001) var flashlight_acceleration_rotation_strength: float = 0.002
+@export_range(1.0, 100.0, 1.0) var flashlight_physical_spring_strength: float = 35.0
+@export_range(0.0, 40.0, 0.5) var flashlight_physical_damping: float = 11.0
+@export_range(0.0, 0.1, 0.001) var flashlight_max_inertia_offset: float = 0.04
+@export_range(0.0, 5.0, 0.1) var flashlight_max_inertia_rotation_degrees: float = 2.0
+
+# Phase 5 - Idle breathing
+@export_group("Flashlight Idle Breathing")
+@export_range(0.1, 2.0, 0.05) var flashlight_breathing_speed: float = 0.25
+@export_range(0.0, 0.02, 0.001) var flashlight_breathing_amplitude: float = 0.004
+@export_range(0.0, 2.0, 0.05) var flashlight_breathing_rotation_degrees: float = 0.25
+@export_range(1.0, 20.0, 0.1) var flashlight_breathing_blend_speed: float = 5.0
+
 const BOB_FREQ: float = 6.0
 const BOB_AMP: float = 0.08
 const SPRINT_PANT_THRESHOLD: float = 3.0
@@ -60,9 +80,13 @@ var prev_bob_y: float = 0.0
 var step_triggered: bool = false
 var sprint_timer: float = 0.0
 var _noise_footstep_timer: float = 0.0
+
+# Look inertia
 var _look_input_rotation_delta: Vector2 = Vector2.ZERO
 var _flashlight_look_offset: Vector2 = Vector2.ZERO
 var _flashlight_look_velocity: Vector2 = Vector2.ZERO
+
+# Flashlight locomotion
 var _flashlight_locomotion_phase: float = 0.0
 var _flashlight_locomotion_weight: float = 0.0
 var _flashlight_sprint_motion_blend: float = 0.0
@@ -70,11 +94,24 @@ var _flashlight_smoothed_walking_speed: float = 0.0
 var _flashlight_smoothed_sprinting_speed: float = 0.0
 var _flashlight_strafe_amount: float = 0.0
 
+# Phase 4 - Physical inertia variables
+var _flashlight_previous_velocity: Vector3 = Vector3.ZERO
+var _flashlight_inertia_position: Vector3 = Vector3.ZERO
+var _flashlight_inertia_velocity: Vector3 = Vector3.ZERO
+var _flashlight_inertia_rotation: Vector3 = Vector3.ZERO
+var _flashlight_inertia_rotation_velocity: Vector3 = Vector3.ZERO
+var _flashlight_base_rotation: Vector3 = Vector3.ZERO
+
+# Phase 5 - Idle breathing variables
+var _flashlight_breathing_time: float = 0.0
+var _flashlight_idle_weight: float = 0.0
+
 var peek_collision: ShapeCast3D
 var flashlight_collision: ShapeCast3D
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera
+
 @onready var flashlight_motion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot
 @onready var flashlight_locomotion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot
 @onready var flashlight_strafe_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot
@@ -98,6 +135,9 @@ func _ready() -> void:
 	# Initialize flashlight
 	_setup_flashlight_collision()
 	_update_flashlight()
+
+	_flashlight_previous_velocity = velocity
+	_flashlight_base_rotation = flashlight_mount.rotation
 
 	# Peek collision detection
 	peek_collision = ShapeCast3D.new()
@@ -161,7 +201,17 @@ func _physics_process(delta: float) -> void:
 	var input_dir: Vector2 = Input.get_vector("left", "right", "down", "up")
 	var is_moving: bool = input_dir.length_squared() > 0.0
 	var is_peeking: bool = Input.is_action_pressed("peek_left") or Input.is_action_pressed("peek_right")
-	var is_sprinting: bool = Input.is_action_pressed("sprint") and is_moving and is_on_floor()
+
+	# Slow movement - Ctrl
+	var is_slow_moving: bool = Input.is_action_pressed("slow_movement")
+
+	# Sprint is disabled while slow movement is active
+	var is_sprinting: bool = (
+		Input.is_action_pressed("sprint")
+		and is_moving
+		and is_on_floor()
+		and not is_slow_moving
+	)
 
 	# Sprint panting and stamina recovery
 	if is_sprinting:
@@ -182,7 +232,11 @@ func _physics_process(delta: float) -> void:
 			(SPRINT_PANT_THRESHOLD / STAMINA_RECOVERY_TIME) * delta
 		)
 
-		speed = WALK_SPEED
+		# Select movement speed
+		if is_slow_moving:
+			speed = SLOW_WALK_SPEED
+		else:
+			speed = WALK_SPEED
 
 		if breathing_sound != null and breathing_sound.playing:
 			breathing_sound.stop()
@@ -302,11 +356,14 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# Update flashlight after camera movement and rotation
+	# Update flashlight systems after camera movement and rotation
 	_update_flashlight()
 	_update_flashlight_look_inertia(delta)
 	_update_flashlight_locomotion(delta, is_sprinting)
 	_update_flashlight_strafe(delta)
+
+	# Phase 4 and Phase 5
+	_update_flashlight_physical_motion(delta)
 
 	_update_footstep_noise(delta, is_sprinting)
 
@@ -339,21 +396,26 @@ func _update_flashlight_look_inertia(delta: float) -> void:
 		-_look_input_rotation_delta.y,
 		-_look_input_rotation_delta.x
 	) * (look_inertia_strength / delta)
+
 	_look_input_rotation_delta = Vector2.ZERO
 
 	var max_vertical_offset: float = deg_to_rad(max_vertical_look_offset_degrees)
 	var max_horizontal_offset: float = deg_to_rad(max_horizontal_look_offset_degrees)
+
 	target_offset.x = clampf(target_offset.x, -max_vertical_offset, max_vertical_offset)
 	target_offset.y = clampf(target_offset.y, -max_horizontal_offset, max_horizontal_offset)
 
 	# Small fixed substeps keep the spring stable across frame rates and brief hitches.
 	var remaining: float = delta
+
 	while remaining > 0.0:
 		var step: float = minf(remaining, 1.0 / 120.0)
+
 		var acceleration: Vector2 = (
 			(target_offset - _flashlight_look_offset) * look_inertia_spring_strength
 			- _flashlight_look_velocity * look_inertia_damping
 		)
+
 		_flashlight_look_velocity += acceleration * step
 		_flashlight_look_offset += _flashlight_look_velocity * step
 		remaining -= step
@@ -372,24 +434,36 @@ func _update_flashlight_look_inertia(delta: float) -> void:
 func _update_flashlight_locomotion(delta: float, is_sprinting: bool) -> void:
 	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
 	var is_grounded: bool = is_on_floor()
+
 	var target_weight: float = 0.0
+
 	if is_grounded and horizontal_speed > 0.05:
 		target_weight = clampf(horizontal_speed / maxf(speed, 0.1), 0.0, 1.0)
 
 	var blend: float = 1.0 - exp(-flashlight_locomotion_blend_speed * delta)
-	_flashlight_locomotion_weight = lerpf(_flashlight_locomotion_weight, target_weight, blend)
+
+	_flashlight_locomotion_weight = lerpf(
+		_flashlight_locomotion_weight,
+		target_weight,
+		blend
+	)
+
 	_flashlight_sprint_motion_blend = lerpf(
 		_flashlight_sprint_motion_blend,
 		1.0 if is_sprinting and is_grounded else 0.0,
 		blend
 	)
+
 	var speed_blend: float = 1.0 - exp(-walking_flashlight_speed_smoothing * delta)
+
 	_flashlight_smoothed_walking_speed = lerpf(
 		_flashlight_smoothed_walking_speed,
 		horizontal_speed if is_grounded else 0.0,
 		speed_blend
 	)
+
 	var sprint_speed_blend: float = 1.0 - exp(-sprinting_flashlight_speed_smoothing * delta)
+
 	_flashlight_smoothed_sprinting_speed = lerpf(
 		_flashlight_smoothed_sprinting_speed,
 		horizontal_speed if is_grounded else 0.0,
@@ -402,11 +476,13 @@ func _update_flashlight_locomotion(delta: float, is_sprinting: bool) -> void:
 			sprinting_flashlight_cycles_per_meter,
 			_flashlight_sprint_motion_blend
 		)
+
 		var gait_speed: float = lerpf(
 			_flashlight_smoothed_walking_speed,
 			_flashlight_smoothed_sprinting_speed,
 			_flashlight_sprint_motion_blend
 		)
+
 		_flashlight_locomotion_phase += gait_speed * cycles_per_meter * TAU * delta
 
 	var bob_amplitude: float = lerpf(
@@ -414,11 +490,13 @@ func _update_flashlight_locomotion(delta: float, is_sprinting: bool) -> void:
 		sprinting_flashlight_bob_amplitude,
 		_flashlight_sprint_motion_blend
 	)
+
 	var rotation_amplitude: float = deg_to_rad(lerpf(
 		walking_flashlight_rotation_degrees,
 		sprinting_flashlight_rotation_degrees,
 		_flashlight_sprint_motion_blend
 	))
+
 	var phase: float = _flashlight_locomotion_phase
 
 	flashlight_locomotion_pivot.position = Vector3(
@@ -426,6 +504,7 @@ func _update_flashlight_locomotion(delta: float, is_sprinting: bool) -> void:
 		sin(phase) * bob_amplitude * _flashlight_locomotion_weight,
 		0.0
 	)
+
 	flashlight_locomotion_pivot.rotation = Vector3(
 		cos(phase) * rotation_amplitude * _flashlight_locomotion_weight,
 		0.0,
@@ -436,24 +515,173 @@ func _update_flashlight_locomotion(delta: float, is_sprinting: bool) -> void:
 # Add a subtle camera-relative sway based on actual lateral player velocity.
 func _update_flashlight_strafe(delta: float) -> void:
 	var target_strafe: float = 0.0
+
 	if is_on_floor():
 		var player_right_direction: Vector3 = global_transform.basis.x.normalized()
 		var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
-		target_strafe = clampf(horizontal_velocity.dot(player_right_direction) / maxf(speed, 0.1), -1.0, 1.0)
+
+		target_strafe = clampf(
+			horizontal_velocity.dot(player_right_direction) / maxf(speed, 0.1),
+			-1.0,
+			1.0
+		)
 
 	var blend: float = 1.0 - exp(-flashlight_strafe_response_speed * delta)
-	_flashlight_strafe_amount = lerpf(_flashlight_strafe_amount, target_strafe, blend)
+
+	_flashlight_strafe_amount = lerpf(
+		_flashlight_strafe_amount,
+		target_strafe,
+		blend
+	)
 
 	var world_player_right: Vector3 = global_transform.basis.x.normalized()
 	var strafe_parent: Node3D = flashlight_strafe_pivot.get_parent_node_3d()
+
 	var local_player_right: Vector3 = (
 		strafe_parent.global_transform.basis.inverse() * world_player_right
 	).normalized()
+
 	flashlight_strafe_pivot.position = (
 		local_player_right * -_flashlight_strafe_amount * flashlight_strafe_max_lateral_offset
 	)
+
 	flashlight_strafe_pivot.rotation.z = -deg_to_rad(
 		_flashlight_strafe_amount * flashlight_strafe_max_rotation_degrees
+	)
+
+
+# Phase 4 - Acceleration and stopping inertia
+func _update_flashlight_physical_motion(delta: float) -> void:
+	if delta <= 0.0:
+		return
+
+	# Calculate actual player acceleration
+	var player_acceleration: Vector3 = (
+		velocity - _flashlight_previous_velocity
+	) / delta
+
+	_flashlight_previous_velocity = velocity
+
+	# Ignore vertical gravity when calculating horizontal flashlight inertia
+	player_acceleration.y = 0.0
+
+	# Convert acceleration into camera-relative space
+	var local_acceleration: Vector3 = (
+		camera.global_transform.basis.inverse() * player_acceleration
+	)
+
+	# Calculate the opposite movement caused by physical weight
+	var target_position := Vector3(
+		-local_acceleration.x * flashlight_acceleration_position_strength,
+		-local_acceleration.y * flashlight_acceleration_position_strength,
+		-local_acceleration.z * flashlight_acceleration_position_strength * 0.6
+	)
+
+	var max_offset := Vector3(
+		flashlight_max_inertia_offset,
+		flashlight_max_inertia_offset,
+		flashlight_max_inertia_offset * 0.6
+	)
+
+	target_position = target_position.clamp(-max_offset, max_offset)
+
+	# Calculate rotational inertia
+	var target_rotation := Vector3(
+		local_acceleration.z * flashlight_acceleration_rotation_strength,
+		0.0,
+		-local_acceleration.x * flashlight_acceleration_rotation_strength
+	)
+
+	var max_rotation: float = deg_to_rad(
+		flashlight_max_inertia_rotation_degrees
+	)
+
+	target_rotation.x = clampf(target_rotation.x, -max_rotation, max_rotation)
+	target_rotation.z = clampf(target_rotation.z, -max_rotation, max_rotation)
+
+	# Spring-damped physical position
+	var remaining: float = delta
+
+	while remaining > 0.0:
+		var step: float = minf(remaining, 1.0 / 120.0)
+
+		var position_acceleration: Vector3 = (
+			(target_position - _flashlight_inertia_position) * flashlight_physical_spring_strength
+			- _flashlight_inertia_velocity * flashlight_physical_damping
+		)
+
+		_flashlight_inertia_velocity += position_acceleration * step
+		_flashlight_inertia_position += _flashlight_inertia_velocity * step
+
+		var rotation_acceleration: Vector3 = (
+			(target_rotation - _flashlight_inertia_rotation) * flashlight_physical_spring_strength
+			- _flashlight_inertia_rotation_velocity * flashlight_physical_damping
+		)
+
+		_flashlight_inertia_rotation_velocity += rotation_acceleration * step
+		_flashlight_inertia_rotation += _flashlight_inertia_rotation_velocity * step
+
+		remaining -= step
+
+	# Phase 5 - Idle breathing
+	var horizontal_speed: float = Vector2(
+		velocity.x,
+		velocity.z
+	).length()
+
+	var is_idle: bool = is_on_floor() and horizontal_speed < 0.08
+
+	var target_idle_weight: float = 1.0 if is_idle else 0.0
+
+	var breathing_blend: float = 1.0 - exp(
+		-flashlight_breathing_blend_speed * delta
+	)
+
+	_flashlight_idle_weight = lerpf(
+		_flashlight_idle_weight,
+		target_idle_weight,
+		breathing_blend
+	)
+
+	# Natural, slow breathing cycle
+	_flashlight_breathing_time += (
+		delta * flashlight_breathing_speed * TAU
+	)
+
+	var breathing_position: float = (
+		sin(_flashlight_breathing_time)
+		* flashlight_breathing_amplitude
+		* _flashlight_idle_weight
+	)
+
+	var breathing_rotation: float = (
+		sin(_flashlight_breathing_time - 0.3)
+		* deg_to_rad(flashlight_breathing_rotation_degrees)
+		* _flashlight_idle_weight
+	)
+
+	# Combine physical inertia and breathing with the existing flashlight position
+	var final_position: Vector3 = (
+		flashlight_offset
+		+ _flashlight_inertia_position
+	)
+
+	final_position.y += breathing_position
+
+	# Preserve the existing wall collision safety calculation
+	var safe_fraction: float = 1.0
+
+	if flashlight_collision != null and flashlight_collision.is_colliding():
+		safe_fraction = flashlight_collision.get_closest_collision_safe_fraction()
+		safe_fraction = clampf(safe_fraction, 0.0, 1.0)
+
+	flashlight_mount.position = final_position * safe_fraction
+
+	# Apply physical rotation without changing the existing pivot hierarchy
+	flashlight_mount.rotation = (
+		_flashlight_base_rotation
+		+ _flashlight_inertia_rotation
+		+ Vector3(breathing_rotation, 0.0, 0.0)
 	)
 
 
@@ -480,7 +708,11 @@ func _get_safe_peek_offset(peek_input: float) -> float:
 
 func _headbob(time: float, on_stairs: bool = false) -> Vector3:
 	if on_stairs:
-		return Vector3(0.0, sin(time * BOB_FREQ * 0.85) * BOB_AMP * 0.8, 0.0)
+		return Vector3(
+			0.0,
+			sin(time * BOB_FREQ * 0.85) * BOB_AMP * 0.8,
+			0.0
+		)
 
 	return Vector3(
 		cos(time * BOB_FREQ / 2.0) * BOB_AMP,
