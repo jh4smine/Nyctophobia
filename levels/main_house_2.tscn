@@ -1088,6 +1088,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.868721, -4.8327107, -0.868
 
 [node name="Ceiling" type="Node3D" parent="NavigationRegion3D/Room2" unique_id=112626409]
 transform = Transform3D(-4.032915e-05, -4.4212627, 0, -0.052914444, 0.003369802, 0, 0, 0, 0.06449382, -12.49791, 3.671929, 2.7147949)
+visible = false
 
 [node name="Ceiling5" type="MeshInstance3D" parent="NavigationRegion3D/Room2/Ceiling" unique_id=1606702843]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.0000001, 0, 0, 0)
@@ -1353,6 +1354,7 @@ mesh = SubResource("ArrayMesh_ou6le")
 
 [node name="Ceiling3" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=350665742]
 transform = Transform3D(-4.032915e-05, -4.995987, 0, -0.052914444, 0.0038078458, 0, 0, 0, 5.60289, 4.0123014, 3.4019969, 6.69639)
+visible = false
 material_override = SubResource("StandardMaterial3D_t24bo")
 mesh = SubResource("ArrayMesh_4ckdt")
 
@@ -1363,6 +1365,7 @@ shape = SubResource("ConcavePolygonShape3D_r23t7")
 
 [node name="Ceiling2" type="Node3D" parent="NavigationRegion3D/Room3" unique_id=352456829]
 transform = Transform3D(-4.032915e-05, -4.4212627, 0, -0.052914444, 0.003369802, 0, 0, 0, 0.06449382, 4.555167, 3.3075638, 11.465322)
+visible = false
 
 [node name="Ceiling5" type="MeshInstance3D" parent="NavigationRegion3D/Room3/Ceiling2" unique_id=1825418680]
 transform = Transform3D(1, 0, 0, 0, 1.1550652, 0, 0, 0, 1.0000001, -6.9849193e-10, 0.1433891, 0)
@@ -1460,6 +1463,7 @@ shape = SubResource("ConcavePolygonShape3D_3glmq")
 
 [node name="Ceiling5" type="Node3D" parent="NavigationRegion3D/Room4" unique_id=2110929621]
 transform = Transform3D(-4.032915e-05, -4.4212627, 0, -0.052914444, 0.003369802, 0, 0, 0, 0.06569164, 8.4351425, 3.9599972, 5.8126163)
+visible = false
 
 [node name="Ceiling5" type="MeshInstance3D" parent="NavigationRegion3D/Room4/Ceiling5" unique_id=528425186]
 transform = Transform3D(1, 0, 0, 0, 1.1550652, 0, 0, 0, 1.0000001, -6.9849193e-10, 0.1433891, 0)
@@ -1624,6 +1628,7 @@ mesh = SubResource("ArrayMesh_4ckdt")
 
 [node name="Ceiling4" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=1577645247]
 transform = Transform3D(-4.032915e-05, -5.142939, 0, -0.052914444, 0.00391985, 0, 0, 0, 5.60289, 7.823166, 4.062102, 0.90138435)
+visible = false
 material_override = SubResource("StandardMaterial3D_t24bo")
 mesh = SubResource("ArrayMesh_4ckdt")
 
@@ -1686,6 +1691,7 @@ shape = SubResource("ConcavePolygonShape3D_sw34l")
 
 [node name="Ceiling5" type="MeshInstance3D" parent="NavigationRegion3D/Hallway" unique_id=760730413]
 transform = Transform3D(-4.032915e-05, -2.2516978, 0, -0.052914444, 0.0017162011, 0, 0, 0, 8.5507965, 5.207783, 10.765162, -5.6245804)
+visible = false
 material_override = SubResource("StandardMaterial3D_t24bo")
 mesh = SubResource("ArrayMesh_4ckdt")
 
@@ -1743,13 +1749,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, -3.024, -12.5)
 [node name="PatrolPoint4" type="Marker3D" parent="PatrolPoints" unique_id=363795084 groups=["patrol_observation"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -3.024, -17)
 
-[node name="ExtendedPatrolPoints" type="Node3D" parent="."]
+[node name="ExtendedPatrolPoints" type="Node3D" parent="." unique_id=1292198418]
 
-[node name="Room4_ExtendedPoint" type="Node3D" parent="ExtendedPatrolPoints" groups=["patrol_room4"]]
-position = Vector3(8.5, -3.024, -14)
+[node name="Room4_ExtendedPoint" type="Node3D" parent="ExtendedPatrolPoints" unique_id=1997746336 groups=["patrol_room4"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, -3.024, -14)
 
-[node name="Hallway_ExtendedPoint" type="Node3D" parent="ExtendedPatrolPoints" groups=["patrol_hallway"]]
-position = Vector3(6.5, -3.024, -27)
+[node name="Hallway_ExtendedPoint" type="Node3D" parent="ExtendedPatrolPoints" unique_id=1134813689 groups=["patrol_hallway"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, -3.024, -27)
 
 [node name="LowerToMainFloorStairLink" type="NavigationLink3D" parent="." unique_id=708135553]
 start_position = Vector3(6.5, -0.524, 0.5)
