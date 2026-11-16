@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://uwys1dvuql8n"]
+
+[ext_resource type="Texture2D" uid="uid://db3m5stctf2yd" path="res://blender/room2_props_WoodMetalBasket_Trim_A_Diffuse_1K_E.png" id="1_63lcw"]
+
+[resource]
+resource_name = "WoodMetalBaskets_C"
+cull_mode = 2
+albedo_texture = ExtResource("1_63lcw")
+metadata/_gltf_primary_texture_coord = 0

@@ -21,9 +21,14 @@ const PANT_SPEED_REDUCTION: float = 0.8
 const STAMINA_RECOVERY_TIME: float = 3.0
 
 # Peek settings
-const PEEK_ANGLE: float = 20.0
-const PEEK_OFFSET: float = 0.45
-const PEEK_SMOOTHING: float = 16.0
+const PEEK_ANGLE: float = 18.0
+const PEEK_OFFSET: float = 0.35
+const PEEK_SMOOTHING: float = 15.0
+const PEEK_COLLISION_RADIUS: float = 0.15
+
+# Flashlight settings
+var flashlight_offset := Vector3(0.28, -0.22, -0.45)
+const FLASHLIGHT_COLLISION_RADIUS: float = 0.12
 
 var mouse_pitch: float = 0.0
 var is_looking_behind: bool = false
@@ -39,12 +44,21 @@ var step_triggered: bool = false
 var sprint_timer: float = 0.0
 var _noise_footstep_timer: float = 0.0
 
+var peek_collision: ShapeCast3D
+var flashlight_collision: ShapeCast3D
+
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera
+
 @onready var stair_ray: RayCast3D = get_node_or_null("Leg/stair_ray") as RayCast3D
 @onready var stair_max: RayCast3D = get_node_or_null("Leg/stair_max") as RayCast3D
+
 @onready var footstep_sound: AudioStreamPlayer3D = get_node_or_null("FootstepSound") as AudioStreamPlayer3D
 @onready var breathing_sound: AudioStreamPlayer3D = get_node_or_null("BreathingSound") as AudioStreamPlayer3D
+
+# Flashlight
+@onready var flashlight: SpotLight3D = $Head/Camera/Flashlight/Light
+@onready var flashlight_mount: Node3D = $Head/Camera/Flashlight
 
 
 func _ready() -> void:
@@ -52,11 +66,49 @@ func _ready() -> void:
 	camera_start_position = camera.position
 	prev_bob_y = 0.0
 
+	# Initialize flashlight
+	_setup_flashlight_collision()
+	_update_flashlight()
+
+	# Peek collision detection
+	peek_collision = ShapeCast3D.new()
+	peek_collision.name = "PeekCollision"
+
+	var peek_shape := SphereShape3D.new()
+	peek_shape.radius = PEEK_COLLISION_RADIUS
+
+	peek_collision.shape = peek_shape
+	peek_collision.position = camera_start_position
+	peek_collision.collision_mask = collision_mask
+	peek_collision.add_exception(self)
+
+	head.add_child(peek_collision)
+
+
+# Setup flashlight collision radius
+func _setup_flashlight_collision() -> void:
+	flashlight_collision = ShapeCast3D.new()
+	flashlight_collision.name = "FlashlightCollision"
+
+	var flashlight_shape := SphereShape3D.new()
+	flashlight_shape.radius = FLASHLIGHT_COLLISION_RADIUS
+
+	flashlight_collision.shape = flashlight_shape
+	flashlight_collision.target_position = flashlight_offset
+	flashlight_collision.collision_mask = collision_mask
+	flashlight_collision.add_exception(self)
+
+	camera.add_child(flashlight_collision)
+
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and not is_looking_behind and Input.get_axis("peek_left", "peek_right") == 0.0:
+	if event is InputEventMouseMotion and not is_looking_behind:
 		rotate_y(-event.relative.x * SENSITIVITY)
-		mouse_pitch = clampf(mouse_pitch - event.relative.y * SENSITIVITY, deg_to_rad(-85.0), deg_to_rad(85.0))
+		mouse_pitch = clampf(
+			mouse_pitch - event.relative.y * SENSITIVITY,
+			deg_to_rad(-85.0),
+			deg_to_rad(85.0)
+		)
 		head.rotation.x = mouse_pitch
 
 	if event.is_action_pressed("ui_cancel"):
@@ -64,6 +116,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+
+	# Flashlight toggle
+	if Input.is_action_just_pressed("Light"):
+		flashlight.visible = not flashlight.visible
+
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
@@ -77,17 +134,14 @@ func _physics_process(delta: float) -> void:
 		sprint_timer += delta
 
 		if sprint_timer >= SPRINT_PANT_THRESHOLD:
-			# Start panting after 3 seconds
 			if breathing_sound != null and not breathing_sound.playing:
 				breathing_sound.play()
 
-			# Slightly reduce sprint speed
 			speed = SPRINT_SPEED - PANT_SPEED_REDUCTION
 		else:
 			speed = SPRINT_SPEED
 
 	else:
-		# Recover stamina while walking OR standing still
 		sprint_timer = move_toward(
 			sprint_timer,
 			0.0,
@@ -96,19 +150,13 @@ func _physics_process(delta: float) -> void:
 
 		speed = WALK_SPEED
 
-		# Stop panting when not sprinting
-		if breathing_sound != null and breathing_sound.playing:
-			breathing_sound.stop()
-
 		if breathing_sound != null and breathing_sound.playing:
 			breathing_sound.stop()
 
 	var has_stair_sensors: bool = stair_ray != null and stair_max != null
 	var is_stair_step_edge: bool = has_stair_sensors and input_dir.y > 0.1 and stair_ray.is_colliding() and not stair_max.is_colliding()
-	if is_stair_step_edge and not is_peeking:
-		# Keep a small upward assist active while the lower ray sees a riser that
-		# the upper ray clears. This lets the body climb consecutive steps instead
-		# of getting only one lift at the first riser.
+
+	if is_stair_step_edge:
 		velocity.y = maxf(velocity.y, 2.0)
 
 	var direction: Vector3 = -global_transform.basis.z * input_dir.y
@@ -116,45 +164,51 @@ func _physics_process(delta: float) -> void:
 	direction.y = 0.0
 	direction = direction.normalized()
 
-	# Stop player movement while peeking
-	if is_peeking:
-		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * delta * 10.0)
-		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * delta * 10.0)
+	# Player movement continues while peeking
+	if direction != Vector3.ZERO:
+		velocity.x = direction.x * speed
+		velocity.z = direction.z * speed
 	else:
-		if direction != Vector3.ZERO:
-			velocity.x = direction.x * speed
-			velocity.z = direction.z * speed
-		else:
-			velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * delta * 5.0)
-			velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * delta * 5.0)
+		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * delta * 5.0)
+		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * delta * 5.0)
 
 	var look_x: float = Input.get_axis("look_left", "look_right")
 	var look_y: float = Input.get_axis("look_up", "look_down")
+
 	if not is_peeking:
 		rotate_y(-look_x * CONTROLLER_SENSITIVITY * delta)
-		mouse_pitch = clampf(mouse_pitch - look_y * CONTROLLER_SENSITIVITY * delta, deg_to_rad(-85.0), deg_to_rad(85.0))
+		mouse_pitch = clampf(
+			mouse_pitch - look_y * CONTROLLER_SENSITIVITY * delta,
+			deg_to_rad(-85.0),
+			deg_to_rad(85.0)
+		)
 		head.rotation.x = mouse_pitch
 
 	is_looking_behind = Input.is_action_pressed("look_behind")
 	target_look_angle = -PI if is_looking_behind else 0.0
+
 	var look_blend: float = 1.0 - exp(-LOOK_BEHIND_SMOOTHING * delta)
-	current_look_angle = lerp_angle(current_look_angle, target_look_angle, look_blend)
+
+	current_look_angle = lerp_angle(
+		current_look_angle,
+		target_look_angle,
+		look_blend
+	)
+
 	head.rotation.y = current_look_angle
 
 	# Peek left and right
-	# Q = Peek left
-	# E = Peek right
-	# Peek only works when standing still and not looking behind
-	# Player movement and mouse movement are locked while peeking
-
 	var peek_input: float = 0.0
 
-	if not is_moving and not is_sprinting and not is_looking_behind:
+	if not is_looking_behind:
 		peek_input = Input.get_axis("peek_left", "peek_right")
 
 	target_peek_angle = deg_to_rad(PEEK_ANGLE) * peek_input
 
 	var peek_blend: float = 1.0 - exp(-PEEK_SMOOTHING * delta)
+
+	# Check wall collision before applying camera offset
+	var safe_peek_offset: float = _get_safe_peek_offset(peek_input)
 
 	current_peek_angle = lerp(
 		current_peek_angle,
@@ -164,7 +218,7 @@ func _physics_process(delta: float) -> void:
 
 	current_peek_offset = lerp(
 		current_peek_offset,
-		PEEK_OFFSET * peek_input,
+		safe_peek_offset,
 		peek_blend
 	)
 
@@ -175,61 +229,141 @@ func _physics_process(delta: float) -> void:
 
 	if horizontal_speed > 0.1:
 		t_bob += delta * horizontal_speed
+
 		var on_stairs: bool = is_stair_step_edge or (has_stair_sensors and (stair_ray.is_colliding() or stair_max.is_colliding()))
+
 		var camera_target: Vector3 = camera_start_position + _headbob(t_bob, on_stairs)
 		camera_target.x += current_peek_offset
+
 		var camera_follow_speed: float = 25.0 if on_stairs else 12.0
-		camera.position = camera.position.lerp(camera_target, minf(delta * camera_follow_speed, 1.0))
+
+		camera.position = camera.position.lerp(
+			camera_target,
+			minf(delta * camera_follow_speed, 1.0)
+		)
+
 		if is_on_floor():
 			_handle_footsteps(is_sprinting)
+
 	else:
 		t_bob = 0.0
+
 		var idle_camera_target: Vector3 = camera_start_position
 		idle_camera_target.x += current_peek_offset
-		camera.position = camera.position.lerp(idle_camera_target, minf(delta * 12.0, 1.0))
+
+		camera.position = camera.position.lerp(
+			idle_camera_target,
+			minf(delta * 12.0, 1.0)
+		)
+
 		step_triggered = false
 		prev_bob_y = 0.0
 
 	camera.rotation.z = lerp_angle(camera.rotation.z, -current_peek_angle, peek_blend)
 
 	move_and_slide()
+
+	# Update flashlight after camera movement and rotation
+	_update_flashlight()
+
 	_update_footstep_noise(delta, is_sprinting)
+
+
+# Update flashlight position with wall collision detection
+func _update_flashlight() -> void:
+	if flashlight_collision == null:
+		return
+
+	# Cast a sphere from the camera toward the flashlight position
+	flashlight_collision.target_position = flashlight_offset
+	flashlight_collision.force_shapecast_update()
+
+	var safe_fraction: float = 1.0
+
+	if flashlight_collision.is_colliding():
+		safe_fraction = flashlight_collision.get_closest_collision_safe_fraction()
+		safe_fraction = clampf(safe_fraction, 0.0, 1.0)
+
+	# Keep flashlight inside the safe collision distance
+	flashlight_mount.position = flashlight_offset * safe_fraction
+
+
+# Prevent camera from clipping through walls while peeking
+func _get_safe_peek_offset(peek_input: float) -> float:
+	if is_zero_approx(peek_input):
+		return 0.0
+
+	peek_collision.position = camera_start_position
+
+	peek_collision.target_position = Vector3(
+		PEEK_OFFSET * peek_input,
+		0.0,
+		0.0
+	)
+
+	peek_collision.force_shapecast_update()
+
+	var safe_fraction: float = peek_collision.get_closest_collision_safe_fraction()
+	safe_fraction = clampf(safe_fraction, 0.0, 1.0)
+
+	return PEEK_OFFSET * peek_input * safe_fraction
 
 
 func _headbob(time: float, on_stairs: bool = false) -> Vector3:
 	if on_stairs:
-		# Stairs use a visible vertical step rhythm with no sideways sway.
 		return Vector3(0.0, sin(time * BOB_FREQ * 0.85) * BOB_AMP * 0.8, 0.0)
-	return Vector3(cos(time * BOB_FREQ / 2.0) * BOB_AMP, sin(time * BOB_FREQ) * BOB_AMP, 0.0)
+
+	return Vector3(
+		cos(time * BOB_FREQ / 2.0) * BOB_AMP,
+		sin(time * BOB_FREQ) * BOB_AMP,
+		0.0
+	)
 
 
 func _handle_footsteps(is_sprinting: bool) -> void:
 	var bob_y: float = camera.position.y - camera_start_position.y
+
 	if bob_y < prev_bob_y and not step_triggered and bob_y < -BOB_AMP * 0.4:
 		_play_footstep_sound(is_sprinting)
 		step_triggered = true
 	elif bob_y > prev_bob_y:
 		step_triggered = false
+
 	prev_bob_y = bob_y
 
 
 func _play_footstep_sound(is_sprinting: bool) -> void:
 	if footstep_sound != null and footstep_sound.stream != null:
 		var base_pitch: float = 1.15 if is_sprinting else 0.95
-		footstep_sound.pitch_scale = randf_range(base_pitch - 0.05, base_pitch + 0.05)
+
+		footstep_sound.pitch_scale = randf_range(
+			base_pitch - 0.05,
+			base_pitch + 0.05
+		)
+
 		footstep_sound.play()
 
 
 func _update_footstep_noise(delta: float, is_sprinting: bool) -> void:
 	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+
 	if not is_on_floor() or horizontal_speed <= 0.1:
 		_noise_footstep_timer = 0.0
 		return
 
 	_noise_footstep_timer -= delta
+
 	if _noise_footstep_timer > 0.0:
 		return
 
 	var noise_strength: float = SPRINT_NOISE_STRENGTH if is_sprinting else WALK_NOISE_STRENGTH
-	get_tree().call_group(&"enemy_listeners", &"hear_noise", global_position + Vector3.UP * 0.7, noise_strength, self)
+
+	get_tree().call_group(
+		&"enemy_listeners",
+		&"hear_noise",
+		global_position + Vector3.UP * 0.7,
+		noise_strength,
+		self
+	)
+
 	_noise_footstep_timer = SPRINT_NOISE_STEP_INTERVAL if is_sprinting else WALK_NOISE_STEP_INTERVAL
