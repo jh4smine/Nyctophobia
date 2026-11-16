@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 
 [display]
 
+window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
@@ -113,3 +114,4 @@ Light={
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+scaling_3d/scale=0.75

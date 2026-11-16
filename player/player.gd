@@ -8,6 +8,11 @@ const SPRINT_SPEED: float = 3.8
 const CONTROLLER_SENSITIVITY: float = 5.0
 const SENSITIVITY: float = 0.003
 const LOOK_BEHIND_SMOOTHING: float = 7.0
+@export_range(0.0, 0.1, 0.001) var look_inertia_strength: float = 0.035
+@export_range(0.0, 10.0, 0.1) var max_horizontal_look_offset_degrees: float = 4.0
+@export_range(0.0, 10.0, 0.1) var max_vertical_look_offset_degrees: float = 3.0
+@export_range(1.0, 300.0, 1.0) var look_inertia_spring_strength: float = 100.0
+@export_range(0.0, 60.0, 0.1) var look_inertia_damping: float = 20.0
 const BOB_FREQ: float = 6.0
 const BOB_AMP: float = 0.08
 const SPRINT_PANT_THRESHOLD: float = 3.0
@@ -43,12 +48,16 @@ var prev_bob_y: float = 0.0
 var step_triggered: bool = false
 var sprint_timer: float = 0.0
 var _noise_footstep_timer: float = 0.0
+var _look_input_rotation_delta: Vector2 = Vector2.ZERO
+var _flashlight_look_offset: Vector2 = Vector2.ZERO
+var _flashlight_look_velocity: Vector2 = Vector2.ZERO
 
 var peek_collision: ShapeCast3D
 var flashlight_collision: ShapeCast3D
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera
+@onready var flashlight_motion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot
 
 @onready var stair_ray: RayCast3D = get_node_or_null("Leg/stair_ray") as RayCast3D
 @onready var stair_max: RayCast3D = get_node_or_null("Leg/stair_max") as RayCast3D
@@ -57,8 +66,8 @@ var flashlight_collision: ShapeCast3D
 @onready var breathing_sound: AudioStreamPlayer3D = get_node_or_null("BreathingSound") as AudioStreamPlayer3D
 
 # Flashlight
-@onready var flashlight: SpotLight3D = $Head/Camera/Flashlight/Light
-@onready var flashlight_mount: Node3D = $Head/Camera/Flashlight
+@onready var flashlight: SpotLight3D = $Head/Camera/FlashlightMotionPivot/Flashlight/Light
+@onready var flashlight_mount: Node3D = $Head/Camera/FlashlightMotionPivot/Flashlight
 
 
 func _ready() -> void:
@@ -103,13 +112,18 @@ func _setup_flashlight_collision() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not is_looking_behind:
-		rotate_y(-event.relative.x * SENSITIVITY)
+		var yaw_delta: float = -event.relative.x * SENSITIVITY
+		rotate_y(yaw_delta)
+		_look_input_rotation_delta.x += yaw_delta
+
+		var previous_pitch: float = mouse_pitch
 		mouse_pitch = clampf(
 			mouse_pitch - event.relative.y * SENSITIVITY,
 			deg_to_rad(-85.0),
 			deg_to_rad(85.0)
 		)
 		head.rotation.x = mouse_pitch
+		_look_input_rotation_delta.y += mouse_pitch - previous_pitch
 
 	if event.is_action_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
@@ -176,13 +190,18 @@ func _physics_process(delta: float) -> void:
 	var look_y: float = Input.get_axis("look_up", "look_down")
 
 	if not is_peeking:
-		rotate_y(-look_x * CONTROLLER_SENSITIVITY * delta)
+		var yaw_delta: float = -look_x * CONTROLLER_SENSITIVITY * delta
+		rotate_y(yaw_delta)
+		_look_input_rotation_delta.x += yaw_delta
+
+		var previous_pitch: float = mouse_pitch
 		mouse_pitch = clampf(
 			mouse_pitch - look_y * CONTROLLER_SENSITIVITY * delta,
 			deg_to_rad(-85.0),
 			deg_to_rad(85.0)
 		)
 		head.rotation.x = mouse_pitch
+		_look_input_rotation_delta.y += mouse_pitch - previous_pitch
 
 	is_looking_behind = Input.is_action_pressed("look_behind")
 	target_look_angle = -PI if is_looking_behind else 0.0
@@ -265,6 +284,7 @@ func _physics_process(delta: float) -> void:
 
 	# Update flashlight after camera movement and rotation
 	_update_flashlight()
+	_update_flashlight_look_inertia(delta)
 
 	_update_footstep_noise(delta, is_sprinting)
 
@@ -286,6 +306,44 @@ func _update_flashlight() -> void:
 
 	# Keep flashlight inside the safe collision distance
 	flashlight_mount.position = flashlight_offset * safe_fraction
+
+
+# Apply spring-damped look lag to the flashlight without affecting the camera.
+func _update_flashlight_look_inertia(delta: float) -> void:
+	if delta <= 0.0:
+		return
+
+	var target_offset := Vector2(
+		-_look_input_rotation_delta.y,
+		-_look_input_rotation_delta.x
+	) * (look_inertia_strength / delta)
+	_look_input_rotation_delta = Vector2.ZERO
+
+	var max_vertical_offset: float = deg_to_rad(max_vertical_look_offset_degrees)
+	var max_horizontal_offset: float = deg_to_rad(max_horizontal_look_offset_degrees)
+	target_offset.x = clampf(target_offset.x, -max_vertical_offset, max_vertical_offset)
+	target_offset.y = clampf(target_offset.y, -max_horizontal_offset, max_horizontal_offset)
+
+	# Small fixed substeps keep the spring stable across frame rates and brief hitches.
+	var remaining: float = delta
+	while remaining > 0.0:
+		var step: float = minf(remaining, 1.0 / 120.0)
+		var acceleration: Vector2 = (
+			(target_offset - _flashlight_look_offset) * look_inertia_spring_strength
+			- _flashlight_look_velocity * look_inertia_damping
+		)
+		_flashlight_look_velocity += acceleration * step
+		_flashlight_look_offset += _flashlight_look_velocity * step
+		remaining -= step
+
+		_flashlight_look_offset.x = clampf(_flashlight_look_offset.x, -max_vertical_offset, max_vertical_offset)
+		_flashlight_look_offset.y = clampf(_flashlight_look_offset.y, -max_horizontal_offset, max_horizontal_offset)
+
+	flashlight_motion_pivot.rotation = Vector3(
+		_flashlight_look_offset.x,
+		_flashlight_look_offset.y,
+		0.0
+	)
 
 
 # Prevent camera from clipping through walls while peeking
