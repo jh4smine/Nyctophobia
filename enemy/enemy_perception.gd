@@ -12,6 +12,7 @@ signal sound_heard(approximate_position: Vector3, intensity: float)
 @export var target_group: StringName = &"player"
 @export_flags_3d_physics var obstruction_collision_mask: int = 1
 @export_range(0.05, 0.95, 0.05) var wall_sound_transmission: float = 0.55
+@export_range(0.05, 1.0, 0.05) var minimum_visible_sample_ratio: float = 0.25
 
 @onready var _range_shape: CollisionShape3D = $CollisionShape3D
 
@@ -167,6 +168,137 @@ func _is_target_visible(target: Node3D) -> bool:
 
 
 func _has_clear_line_of_sight(target: Node3D, from_position: Vector3, to_position: Vector3) -> bool:
+	var collision_shape := _get_target_collision_shape(target)
+	if collision_shape == null or not collision_shape.shape is ConvexPolygonShape3D:
+		return _has_clear_line_of_sight_single(target, from_position, to_position)
+
+	var sample_points: Array[Vector3] = _generate_body_sample_points(collision_shape, global_position)
+	if sample_points.is_empty():
+		return _has_clear_line_of_sight_single(target, from_position, to_position)
+
+	var lower_from_position: Vector3 = global_position + Vector3.UP * 0.65
+	var excluded_rids: Array[RID] = []
+	var enemy_body := get_parent() as CollisionObject3D
+	if enemy_body != null:
+		excluded_rids.append(enemy_body.get_rid())
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var visible_sample_count: int = 0
+	for sample_index: int in range(sample_points.size()):
+		var sample_point: Vector3 = sample_points[sample_index]
+		var lower_query := PhysicsRayQueryParameters3D.create(
+			lower_from_position,
+			sample_point,
+			obstruction_collision_mask,
+			excluded_rids
+		)
+		var upper_query := PhysicsRayQueryParameters3D.create(
+			from_position,
+			sample_point,
+			obstruction_collision_mask,
+			excluded_rids
+		)
+		var lower_result: Dictionary = space_state.intersect_ray(lower_query)
+		var upper_result: Dictionary = space_state.intersect_ray(upper_query)
+		var sample_visible: bool = (
+			lower_result.get("collider") == target
+			or upper_result.get("collider") == target
+		)
+		if sample_visible:
+			visible_sample_count += 1
+
+	var visible_ratio: float = float(visible_sample_count) / float(sample_points.size())
+	var final_visible: bool = visible_ratio >= minimum_visible_sample_ratio
+	if not final_visible:
+		_last_visibility_failure_reason = "visible body sample ratio below threshold"
+	return final_visible
+
+
+func _get_target_collision_shape(target: Node3D) -> CollisionShape3D:
+	for child: Node in target.get_children():
+		var shape := child as CollisionShape3D
+		if shape != null and not shape.disabled and shape.shape != null:
+			return shape
+	return null
+
+
+func _generate_body_sample_points(shape_node: CollisionShape3D, view_origin: Vector3) -> Array[Vector3]:
+	var sample_points: Array[Vector3] = []
+	var convex_shape := shape_node.shape as ConvexPolygonShape3D
+	if convex_shape == null or convex_shape.points.is_empty():
+		return sample_points
+
+	var shape_points: PackedVector3Array = convex_shape.points
+	var min_y: float = shape_points[0].y
+	var max_y: float = shape_points[0].y
+	for point: Vector3 in shape_points:
+		min_y = minf(min_y, point.y)
+		max_y = maxf(max_y, point.y)
+	if max_y - min_y <= 0.001:
+		return sample_points
+
+	var horizontal_view: Vector3 = shape_node.global_position - view_origin
+	horizontal_view.y = 0.0
+	if horizontal_view.length_squared() <= 0.0001:
+		horizontal_view = Vector3.FORWARD
+	else:
+		horizontal_view = horizontal_view.normalized()
+	var world_lateral: Vector3 = Vector3.UP.cross(horizontal_view).normalized()
+	var local_lateral: Vector3 = shape_node.global_transform.basis.inverse() * world_lateral
+	if local_lateral.length_squared() <= 0.0001:
+		return sample_points
+	local_lateral = local_lateral.normalized()
+
+	# Five body-height bands, each sampled at three positions across the viewed silhouette.
+	var height_fractions: Array[float] = [0.12, 0.31, 0.5, 0.69, 0.88]
+	var lateral_fractions: Array[float] = [0.18, 0.5, 0.82]
+	var band_half_width: float = (max_y - min_y) * 0.1
+	for height_fraction: float in height_fractions:
+		var sample_y: float = lerpf(min_y, max_y, height_fraction)
+		var band_points: Array[Vector3] = []
+		for point: Vector3 in shape_points:
+			if absf(point.y - sample_y) <= band_half_width:
+				band_points.append(point)
+		if band_points.size() < 3:
+			band_points.clear()
+			var nearest_points: Array[Vector3] = []
+			for point: Vector3 in shape_points:
+				nearest_points.append(point)
+			nearest_points.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+				return absf(a.y - sample_y) < absf(b.y - sample_y)
+			)
+			for point_index: int in range(mini(6, nearest_points.size())):
+				band_points.append(nearest_points[point_index])
+		if band_points.is_empty():
+			continue
+
+		var center_x: float = 0.0
+		var center_z: float = 0.0
+		var lateral_min: float = INF
+		var lateral_max: float = -INF
+		for point: Vector3 in band_points:
+			center_x += point.x
+			center_z += point.z
+			var lateral_value: float = point.dot(local_lateral)
+			lateral_min = minf(lateral_min, lateral_value)
+			lateral_max = maxf(lateral_max, lateral_value)
+		center_x /= float(band_points.size())
+		center_z /= float(band_points.size())
+		var center_lateral: float = Vector3(center_x, sample_y, center_z).dot(local_lateral)
+		for lateral_fraction: float in lateral_fractions:
+			var lateral_value: float = lerpf(lateral_min, lateral_max, lateral_fraction)
+			var local_point := Vector3(center_x, sample_y, center_z) + local_lateral * (lateral_value - center_lateral)
+			var world_point: Vector3 = shape_node.global_transform * local_point
+			var is_duplicate: bool = false
+			for existing_point: Vector3 in sample_points:
+				if existing_point.distance_squared_to(world_point) < 0.0001:
+					is_duplicate = true
+					break
+			if not is_duplicate:
+				sample_points.append(world_point)
+	return sample_points
+
+
+func _has_clear_line_of_sight_single(target: Node3D, from_position: Vector3, to_position: Vector3) -> bool:
 	var excluded_rids: Array[RID] = []
 	var enemy_body := get_parent() as CollisionObject3D
 	if enemy_body != null:
