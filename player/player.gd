@@ -22,6 +22,9 @@ const LOOK_BEHIND_SMOOTHING: float = 7.0
 @export_range(0.1, 20.0, 0.1) var flashlight_locomotion_blend_speed: float = 8.0
 @export_range(1.0, 40.0, 0.1) var walking_flashlight_speed_smoothing: float = 14.0
 @export_range(1.0, 40.0, 0.1) var sprinting_flashlight_speed_smoothing: float = 12.0
+@export_range(0.0, 0.1, 0.001) var flashlight_strafe_max_lateral_offset: float = 0.025
+@export_range(0.0, 8.0, 0.1) var flashlight_strafe_max_rotation_degrees: float = 2.5
+@export_range(1.0, 30.0, 0.1) var flashlight_strafe_response_speed: float = 10.0
 const BOB_FREQ: float = 6.0
 const BOB_AMP: float = 0.08
 const SPRINT_PANT_THRESHOLD: float = 3.0
@@ -65,6 +68,7 @@ var _flashlight_locomotion_weight: float = 0.0
 var _flashlight_sprint_motion_blend: float = 0.0
 var _flashlight_smoothed_walking_speed: float = 0.0
 var _flashlight_smoothed_sprinting_speed: float = 0.0
+var _flashlight_strafe_amount: float = 0.0
 
 var peek_collision: ShapeCast3D
 var flashlight_collision: ShapeCast3D
@@ -73,6 +77,7 @@ var flashlight_collision: ShapeCast3D
 @onready var camera: Camera3D = $Head/Camera
 @onready var flashlight_motion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot
 @onready var flashlight_locomotion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot
+@onready var flashlight_strafe_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot
 
 @onready var stair_ray: RayCast3D = get_node_or_null("Leg/stair_ray") as RayCast3D
 @onready var stair_max: RayCast3D = get_node_or_null("Leg/stair_max") as RayCast3D
@@ -81,8 +86,8 @@ var flashlight_collision: ShapeCast3D
 @onready var breathing_sound: AudioStreamPlayer3D = get_node_or_null("BreathingSound") as AudioStreamPlayer3D
 
 # Flashlight
-@onready var flashlight: SpotLight3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/Flashlight/Light
-@onready var flashlight_mount: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/Flashlight
+@onready var flashlight: SpotLight3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/Flashlight/Light
+@onready var flashlight_mount: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/Flashlight
 
 
 func _ready() -> void:
@@ -301,6 +306,7 @@ func _physics_process(delta: float) -> void:
 	_update_flashlight()
 	_update_flashlight_look_inertia(delta)
 	_update_flashlight_locomotion(delta, is_sprinting)
+	_update_flashlight_strafe(delta)
 
 	_update_footstep_noise(delta, is_sprinting)
 
@@ -424,6 +430,30 @@ func _update_flashlight_locomotion(delta: float, is_sprinting: bool) -> void:
 		cos(phase) * rotation_amplitude * _flashlight_locomotion_weight,
 		0.0,
 		sin(phase) * rotation_amplitude * 0.35 * _flashlight_locomotion_weight
+	)
+
+
+# Add a subtle camera-relative sway based on actual lateral player velocity.
+func _update_flashlight_strafe(delta: float) -> void:
+	var target_strafe: float = 0.0
+	if is_on_floor():
+		var player_right_direction: Vector3 = global_transform.basis.x.normalized()
+		var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
+		target_strafe = clampf(horizontal_velocity.dot(player_right_direction) / maxf(speed, 0.1), -1.0, 1.0)
+
+	var blend: float = 1.0 - exp(-flashlight_strafe_response_speed * delta)
+	_flashlight_strafe_amount = lerpf(_flashlight_strafe_amount, target_strafe, blend)
+
+	var world_player_right: Vector3 = global_transform.basis.x.normalized()
+	var strafe_parent: Node3D = flashlight_strafe_pivot.get_parent_node_3d()
+	var local_player_right: Vector3 = (
+		strafe_parent.global_transform.basis.inverse() * world_player_right
+	).normalized()
+	flashlight_strafe_pivot.position = (
+		local_player_right * -_flashlight_strafe_amount * flashlight_strafe_max_lateral_offset
+	)
+	flashlight_strafe_pivot.rotation.z = -deg_to_rad(
+		_flashlight_strafe_amount * flashlight_strafe_max_rotation_degrees
 	)
 
 
