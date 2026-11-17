@@ -25,6 +25,9 @@ enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 @export_range(0.0, 3.0, 0.1) var hearing_retarget_cooldown: float = 0.8
 @export_range(0.2, 5.0, 0.1) var hearing_retarget_distance: float = 1.2
 
+@export_group("Patrol Selection Diagnostics")
+@export var patrol_selection_diagnostics_enabled: bool = false
+
 const PATROL_POINTS_PATH: NodePath = ^"../../PatrolPoints"
 const EXTENDED_PATROL_POINTS_PATH: NodePath = ^"../../ExtendedPatrolPoints"
 const PATROL_ROOM4_GROUP: StringName = &"patrol_room4"
@@ -104,6 +107,11 @@ func _physics_process(delta: float) -> void:
 
 func get_state_name() -> String:
 	return BehaviorState.keys()[_state]
+
+
+func _log_patrol_selection_diagnostic(event_name: String, detail: String) -> void:
+	if patrol_selection_diagnostics_enabled:
+		print("[PatrolSelectionDiag] %s | %s" % [event_name, detail])
 
 
 func _tick_patrol(delta: float) -> void:
@@ -405,29 +413,116 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 		_wait_after_all_reachable_patrol_points_failed()
 		return
 
-	var total_weight: float = 0.0
+	var non_arrival_candidates: Array[Dictionary] = []
+	var preferred_candidates: Array[Dictionary] = []
+	var non_last_visit_candidates: Array[Dictionary] = []
+	var non_last_nonrecent_candidates: Array[Dictionary] = []
+	var last_visited_point: Node3D = null
+	if not _recent_patrol_points.is_empty() and is_instance_valid(_recent_patrol_points.front()):
+		last_visited_point = _recent_patrol_points.front()
+
+	var arrival_distance: float = navigation_agent.target_desired_distance
 	for candidate: Dictionary in eligible_candidates:
-		var weight: float = candidate["weight"]
+		var point: Node3D = candidate["point"] as Node3D
+		var destination: Vector3 = candidate["destination"]
+		var distance_to_destination: float = _enemy.global_position.distance_to(destination)
+		var inside_arrival_envelope: bool = distance_to_destination <= arrival_distance
+		var recently_visited: bool = _recent_patrol_points.has(point)
+
+		if inside_arrival_envelope:
+			_log_patrol_selection_diagnostic(
+				"patrol_candidate_rejected",
+				"%s reason=inside_arrival_envelope distance=%.3f threshold=%.3f" % [
+					point.name, distance_to_destination, arrival_distance,
+				]
+			)
+		else:
+			non_arrival_candidates.append(candidate)
+			if not recently_visited:
+				preferred_candidates.append(candidate)
+
+		if recently_visited:
+			_log_patrol_selection_diagnostic(
+				"patrol_candidate_recently_visited",
+				"%s history_size=%d is_last_visit=%s" % [
+					point.name, _recent_patrol_points.size(), point == last_visited_point,
+				]
+			)
+
+		if point != last_visited_point:
+			non_last_visit_candidates.append(candidate)
+			if not recently_visited:
+				non_last_nonrecent_candidates.append(candidate)
+
+	var selection_candidates: Array[Dictionary] = preferred_candidates
+	if selection_candidates.is_empty():
+		# Keep the arrival protection and last-visit exclusion first. If all such
+		# candidates are recent, progressively allow an older visit, then allow
+		# points inside the arrival envelope while continuing to avoid the last visit.
+		var non_arrival_nonlast_candidates: Array[Dictionary] = []
+		for candidate: Dictionary in non_arrival_candidates:
+			if candidate["point"] != last_visited_point:
+				non_arrival_nonlast_candidates.append(candidate)
+		if not non_arrival_nonlast_candidates.is_empty():
+			selection_candidates = non_arrival_nonlast_candidates
+			_log_patrol_selection_diagnostic(
+				"patrol_selection_fallback",
+				"relaxed=older_recent_history kept_arrival_filter=true kept_last_visit_exclusion=true candidates=%d" % selection_candidates.size()
+			)
+		elif not non_last_nonrecent_candidates.is_empty():
+			selection_candidates = non_last_nonrecent_candidates
+			_log_patrol_selection_diagnostic(
+				"patrol_selection_fallback",
+				"relaxed=arrival_envelope kept_recent_visit_preference=true kept_last_visit_exclusion=true candidates=%d" % selection_candidates.size()
+			)
+		elif not non_last_visit_candidates.is_empty():
+			selection_candidates = non_last_visit_candidates
+			_log_patrol_selection_diagnostic(
+				"patrol_selection_fallback",
+				"relaxed=arrival_envelope_and_older_recent_history kept_last_visit_exclusion=true candidates=%d" % selection_candidates.size()
+			)
+
+	if selection_candidates.is_empty():
+		# A single reachable point can be both the last visit and already within
+		# arrival range. Reuse it rather than leaving patrol without a destination.
+		selection_candidates = eligible_candidates
+		_log_patrol_selection_diagnostic(
+			"patrol_selection_fallback",
+			"relaxed=arrival_and_last_visit_restrictions reason=no_other_reachable_candidate candidates=%d" % selection_candidates.size()
+		)
+
+	var selected_candidate: Dictionary = _select_weighted_patrol_candidate(selection_candidates)
+	if selected_candidate.is_empty():
+		_handle_no_reachable_patrol_points()
+		return
+	_activate_patrol_destination(selected_candidate)
+
+
+func _select_weighted_patrol_candidate(candidates: Array[Dictionary]) -> Dictionary:
+	if candidates.is_empty():
+		return {}
+
+	var total_weight: float = 0.0
+	for candidate: Dictionary in candidates:
+		var weight: float = float(candidate["weight"])
 		if _recent_patrol_points.has(candidate["point"]):
 			weight *= RECENT_VISIT_PENALTY
 		total_weight += weight
 
 	if total_weight <= 0.0:
-		_handle_no_reachable_patrol_points()
-		return
+		return candidates.back()
 
 	var choice: float = randf() * total_weight
-	var selected_candidate: Dictionary = eligible_candidates.back()
-	for candidate: Dictionary in eligible_candidates:
-		var weight: float = candidate["weight"]
+	var selected_candidate: Dictionary = candidates.back()
+	for candidate: Dictionary in candidates:
+		var weight: float = float(candidate["weight"])
 		if _recent_patrol_points.has(candidate["point"]):
 			weight *= RECENT_VISIT_PENALTY
 		choice -= weight
 		if choice < 0.0:
 			selected_candidate = candidate
 			break
-
-	_activate_patrol_destination(selected_candidate)
+	return selected_candidate
 
 
 func _get_reachable_patrol_candidate(

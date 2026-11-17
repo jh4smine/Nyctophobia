@@ -27,7 +27,7 @@ adjustment_saturation = 0.8
 [node name="MainHouseNew" type="Node3D" unique_id=1979598751]
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=1623844148]
-transform = Transform3D(0.999997, -9.742398e-06, 0.0024261214, 1.008362e-05, 1, -0.00013933824, -0.0024261202, 0.00013936251, 0.99999714, 0.0005078316, -0.00012087822, -0.03133619)
+transform = Transform3D(0.999997, -9.742398e-06, 0.0024261214, 1.008362e-05, 1, -0.00013933824, -0.0024261202, 0.00013936251, 0.99999714, -0.0038866997, -0.008299589, -0.05990064)
 navigation_mesh = SubResource("NavigationMesh_ktb4s")
 
 [node name="Door4LeafNavCut" type="NavigationObstacle3D" parent="NavigationRegion3D" unique_id=180099396]
@@ -64,10 +64,276 @@ transform = Transform3D(1, -5.684342e-14, -2.3283064e-10, -1.364242e-12, 1, 0, 0
 transform = Transform3D(1, -5.684342e-14, 0, -4.5474735e-13, 1, 0, 0, 0, 1.0000001, 31.873478, -4.8329835, -2.8294494)
 
 [node name="Room3" parent="NavigationRegion3D" unique_id=1588537094 instance=ExtResource("6_aw1qi")]
-transform = Transform3D(1, -5.684342e-14, 0, -1.364242e-12, 1, 0, 0, 0, 1.0000002, 14.993992, -4.4683146, -20.6213)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.815644, -4.4683456, -20.8549)
+
+[node name="PlainWall_004" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=1927476067]
+transform = Transform3D(0.1, 0, 0, 0, 1.2, 0, 0, 0, 0.5500009, -0.9835806, 2.1510081, 1.5889635)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_4ckdt")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room3/PlainWall_004" unique_id=1900399798]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room3/PlainWall_004/StaticBody3D" unique_id=1749722025]
+shape = SubResource("ConcavePolygonShape3D_bms6b")
+
+[node name="PlainWall9" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=586309689]
+transform = Transform3D(0.1, 0, 0, 0, 1.2, 0, 0, 0, 5.5052238, 8.900697, 2.1469295, 6.646683)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_g3viq")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room3/PlainWall9" unique_id=894979072]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room3/PlainWall9/StaticBody3D" unique_id=1875726007]
+shape = SubResource("ConcavePolygonShape3D_dtfbn")
+
+[node name="PlainWall14" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=774267796]
+transform = Transform3D(-0.00091452897, 0, -4.993023, 0, 1.2, 0, 0.09999582, 0, -0.04566457, 3.9346523, 2.1469295, 1.1722305)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_g3viq")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room3/PlainWall14" unique_id=773029807]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room3/PlainWall14/StaticBody3D" unique_id=1392590055]
+shape = SubResource("ConcavePolygonShape3D_a3w06")
+
+[node name="PlainWall15" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=327631426]
+transform = Transform3D(-0.00091452897, 0, -3.6067386, 0, 1.2, 0, 0.09999582, 0, -0.03298606, 2.5953434, 2.1469295, 12.200379)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_g3viq")
+
+[node name="PlainWall2" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=831459672]
+transform = Transform3D(0.1, 0, 0, 0, 1.2, 0, 0, 0, 4.2695003, -0.9860878, 2.1469295, 7.875576)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_g3viq")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room3/PlainWall2" unique_id=501654969]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room3/PlainWall2/StaticBody3D" unique_id=2072279013]
+shape = SubResource("ConcavePolygonShape3D_0hc2y")
+
+[node name="PlainWall_003" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=1370650241]
+transform = Transform3D(0.1, 0, 0, 0, 1.2, 0, 0, 0, 0.9900005, -0.98269176, 2.151996, 2.801362)
+visible = false
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_toyot")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room3/PlainWall_003" unique_id=1280440769]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room3/PlainWall_003/StaticBody3D" unique_id=707513861]
+shape = SubResource("ConcavePolygonShape3D_d3gs1")
+disabled = true
+
+[node name="Wall30" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=444248444]
+transform = Transform3D(5.1581806e-05, 0, -1.4999884, 0, 1.2, 0, 0.0131628625, 0, 0.005878091, 6.0172853, 0.9569652, 12.129428)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_ou6le")
+
+[node name="Ceiling3" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=350665742]
+transform = Transform3D(-4.032915e-05, -4.995987, 0, -0.052914444, 0.0038078458, 0, 0, 0, 5.60289, 4.0123014, 3.4019969, 6.69639)
+visible = false
+material_override = SubResource("StandardMaterial3D_t24bo")
+mesh = SubResource("ArrayMesh_4ckdt")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room3/Ceiling3" unique_id=205242925]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room3/Ceiling3/StaticBody3D" unique_id=1016344579]
+shape = SubResource("ConcavePolygonShape3D_r23t7")
+
+[node name="Ceiling4" type="Node3D" parent="NavigationRegion3D/Room3" unique_id=352456829]
+transform = Transform3D(-4.032915e-05, -4.4212627, 0, -0.052914444, 0.003369802, 0, 0, 0, 0.06449382, 4.555167, 3.3075638, 11.465322)
+visible = false
 
 [node name="Room4" type="Node3D" parent="NavigationRegion3D" unique_id=703337321]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9391241, -5.120779, -15.059895)
+
+[node name="Floor3" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=2058936366]
+transform = Transform3D(-0.05147897, 0, -5.061063, -1.8189894e-11, 0.06814955, -9.313226e-10, 5.628779, 0, -0.046286862, 7.7511063, 1.5597034, 0.9452276)
+material_override = SubResource("StandardMaterial3D_aw1qi")
+mesh = SubResource("ArrayMesh_g3viq")
+skeleton = NodePath("../../LivingRoom")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/Floor3" unique_id=2103106713]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/Floor3/StaticBody3D" unique_id=1555513334]
+shape = SubResource("ConcavePolygonShape3D_3glmq")
+
+[node name="Ceiling5" type="Node3D" parent="NavigationRegion3D/Room4" unique_id=2110929621]
+transform = Transform3D(-4.032915e-05, -4.4212627, 0, -0.052914444, 0.003369802, 0, 0, 0, 0.06569164, 8.4351425, 3.9599972, 5.8126163)
+visible = false
+
+[node name="Ceiling5" type="MeshInstance3D" parent="NavigationRegion3D/Room4/Ceiling5" unique_id=528425186]
+transform = Transform3D(1, 0, 0, 0, 1.1550652, 0, 0, 0, 1.0000001, -6.9849193e-10, 0.1433891, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_05fro")
+mesh = SubResource("ArrayMesh_4ckdt")
+skeleton = NodePath("../../Ceiling5")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling5" unique_id=1917895164]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling5/StaticBody3D" unique_id=2096815010]
+shape = SubResource("ConcavePolygonShape3D_r23t7")
+
+[node name="Ceiling6" type="MeshInstance3D" parent="NavigationRegion3D/Room4/Ceiling5" unique_id=1588000472]
+transform = Transform3D(1, 0, 0, 0, 1.1550652, 0, 0, 0, 1.0000001, -6.9849193e-10, 0.1433891, -34.734627)
+visible = false
+material_override = SubResource("StandardMaterial3D_05fro")
+mesh = SubResource("ArrayMesh_4ckdt")
+skeleton = NodePath("../../Ceiling5")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling6" unique_id=979547851]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling6/StaticBody3D" unique_id=2076069765]
+shape = SubResource("ConcavePolygonShape3D_r23t7")
+
+[node name="Ceiling7" type="MeshInstance3D" parent="NavigationRegion3D/Room4/Ceiling5" unique_id=2057067730]
+transform = Transform3D(1, 0, 0, 0, 1.1550652, 0, 0, 0, 1.0000001, -6.9849193e-10, 0.1433891, -67.756096)
+visible = false
+material_override = SubResource("StandardMaterial3D_05fro")
+mesh = SubResource("ArrayMesh_4ckdt")
+skeleton = NodePath("../../Ceiling5")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling7" unique_id=13254463]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling7/StaticBody3D" unique_id=724217905]
+shape = SubResource("ConcavePolygonShape3D_r23t7")
+
+[node name="Ceiling8" type="MeshInstance3D" parent="NavigationRegion3D/Room4/Ceiling5" unique_id=1755304987]
+transform = Transform3D(1, 0, 0, 0, 1.1550652, 0, 0, 0, 1.0000001, -6.9849193e-10, 0.1433891, -103.890366)
+visible = false
+material_override = SubResource("StandardMaterial3D_05fro")
+mesh = SubResource("ArrayMesh_4ckdt")
+skeleton = NodePath("../../Ceiling5")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling8" unique_id=1830285089]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling8/StaticBody3D" unique_id=1281510496]
+shape = SubResource("ConcavePolygonShape3D_r23t7")
+
+[node name="Ceiling9" type="MeshInstance3D" parent="NavigationRegion3D/Room4/Ceiling5" unique_id=1353742279]
+transform = Transform3D(1, 0, 0, 0, 1.1550652, 0, 0, 0, 1.0000001, -6.9849193e-10, 0.1433891, -136.87659)
+visible = false
+material_override = SubResource("StandardMaterial3D_05fro")
+mesh = SubResource("ArrayMesh_4ckdt")
+skeleton = NodePath("../../Ceiling5")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling9" unique_id=1823821162]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling9/StaticBody3D" unique_id=589370323]
+shape = SubResource("ConcavePolygonShape3D_r23t7")
+
+[node name="Ceiling11" type="MeshInstance3D" parent="NavigationRegion3D/Room4/Ceiling5" unique_id=2019672886]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.0000001, 0, 0, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_05fro")
+mesh = SubResource("ArrayMesh_4ckdt")
+skeleton = NodePath("../../Ceiling5")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling11" unique_id=474831927]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling11/StaticBody3D" unique_id=1406333482]
+shape = SubResource("ConcavePolygonShape3D_r23t7")
+
+[node name="Ceiling12" type="MeshInstance3D" parent="NavigationRegion3D/Room4/Ceiling5" unique_id=430517168]
+transform = Transform3D(-1.4422951, 1.1641532e-10, 0, 0, 0.027468296, 0, 0, 0, 88.75893, 0.33246994, 0.34821415, -71.90812)
+visible = false
+material_override = SubResource("StandardMaterial3D_05fro")
+mesh = SubResource("ArrayMesh_4ckdt")
+skeleton = NodePath("../../Ceiling5")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling12" unique_id=259305918]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling12/StaticBody3D" unique_id=1939206740]
+shape = SubResource("ConcavePolygonShape3D_r23t7")
+
+[node name="Ceiling13" type="MeshInstance3D" parent="NavigationRegion3D/Room4/Ceiling5" unique_id=2042052106]
+transform = Transform3D(-1.4422951, 1.1641532e-10, 0, 0, 0.027468296, 0, 0, 0, 88.75893, 0.33246803, -0.41662407, -71.90812)
+visible = false
+material_override = SubResource("StandardMaterial3D_05fro")
+mesh = SubResource("ArrayMesh_4ckdt")
+skeleton = NodePath("../../Ceiling5")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling13" unique_id=1759348146]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/Ceiling5/Ceiling13/StaticBody3D" unique_id=1095573130]
+shape = SubResource("ConcavePolygonShape3D_r23t7")
+
+[node name="PlainWall_005" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=1457383227]
+transform = Transform3D(-0.00013126922, 0, 0.9899996, 0, 1.2, 0, -0.09999991, 0, -0.0012995601, 4.8506513, 2.8049119, -4.6016073)
+visible = false
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_toyot")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/PlainWall_005" unique_id=1804927121]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/PlainWall_005/StaticBody3D" unique_id=1221474645]
+shape = SubResource("ConcavePolygonShape3D_qvdva")
+disabled = true
+
+[node name="PlainWall17" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=1408824548]
+transform = Transform3D(0.1, 0, 0, 0, 1.2, 0, 0, 0, 5.5870476, 2.7040882, 2.799363, 0.9338684)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_g3viq")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/PlainWall17" unique_id=2074394547]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/PlainWall17/StaticBody3D" unique_id=1852250105]
+shape = SubResource("ConcavePolygonShape3D_dtq27")
+
+[node name="PlainWall19" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=1737643572]
+transform = Transform3D(0.10000001, -2.5579538e-13, 0, -4.2632564e-14, 1.2, 0, 0, 0, 4.3282866, 12.781305, 2.799311, 1.9392929)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_g3viq")
+
+[node name="PlainWall21" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=733050598]
+transform = Transform3D(-0.00091452897, 0, -3.248381, 0, 1.2, 0, 0.09999582, 0, -0.029708643, 9.6776085, 2.8025432, -4.5586042)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_g3viq")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/PlainWall21" unique_id=718735520]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/PlainWall21/StaticBody3D" unique_id=1183500565]
+shape = SubResource("ConcavePolygonShape3D_bdr1s")
+
+[node name="PlainWall_007" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=198795669]
+transform = Transform3D(-0.0006175088, 0, -0.5499904, 0, 1.2, 0, 0.099998094, 0, -0.0033963034, 3.3557405, 2.8034415, -4.6108336)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_4ckdt")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/PlainWall_007" unique_id=258932486]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/PlainWall_007/StaticBody3D" unique_id=761740447]
+shape = SubResource("ConcavePolygonShape3D_v0t42")
+
+[node name="PlainWall_009" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=1608607579]
+transform = Transform3D(-0.0006175088, 0, -0.5499904, 0, 1.2, 0, 0.099998094, 0, -0.0033963034, 6.014749, 2.8034415, -4.5944138)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_4ckdt")
+
+[node name="PlainWall18" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=978647799]
+transform = Transform3D(-0.0011075595, 0, -5.22297, 0, 1.2, 0, 0.09999386, 0, -0.057851046, 7.8641586, 2.799363, 6.507059)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_g3viq")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/PlainWall18" unique_id=266421190]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/PlainWall18/StaticBody3D" unique_id=222150278]
+shape = SubResource("ConcavePolygonShape3D_voaah")
+
+[node name="PlainWall_010" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=604378955]
+transform = Transform3D(0.1, 0, 0, 0, 1.2, 0, 0, 0, 0.5500009, 12.781797, 2.8034415, -4.2060432)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_4ckdt")
+
+[node name="Ceiling4" type="MeshInstance3D" parent="NavigationRegion3D/Room4" unique_id=1577645247]
+transform = Transform3D(-4.032915e-05, -5.142939, 0, -0.052914444, 0.00391985, 0, 0, 0, 5.60289, 7.823166, 4.062102, 0.90138435)
+visible = false
+material_override = SubResource("StandardMaterial3D_t24bo")
+mesh = SubResource("ArrayMesh_4ckdt")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room4/Ceiling4" unique_id=85767096]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room4/Ceiling4/StaticBody3D" unique_id=1418836740]
+shape = SubResource("ConcavePolygonShape3D_r23t7")
 
 [node name="Hallway" type="Node3D" parent="NavigationRegion3D" unique_id=998197479]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6082096, -11.821594, -22.54163)

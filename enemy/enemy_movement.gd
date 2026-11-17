@@ -2,9 +2,13 @@ extends CharacterBody3D
 
 ## Horizontal movement speed while following a navigation path.
 @export_range(0.0, 10.0, 0.1) var move_speed: float = 2.0
+@export_range(0.1, 10.0, 0.1) var horizontal_acceleration: float = 3.0
+@export_range(0.1, 20.0, 0.1) var horizontal_deceleration: float = 5.0
+@export_range(30.0, 360.0, 5.0) var turn_speed_degrees: float = 180.0
 @export_range(0.1, 1.0, 0.05) var step_up_height: float = 0.35
 
 const TARGET_CHANGE_EPSILON: float = 0.1
+const SETTLED_SPEED_THRESHOLD: float = 0.05
 
 @onready var navigation_agent: NavigationAgent3D = $NavigationAgent3D
 
@@ -12,6 +16,7 @@ var _door_body_shape: CollisionShape3D
 var _has_destination: bool = false
 var _destination_reached: bool = false
 var _destination_failed: bool = false
+var _destination_arrival_pending: bool = false
 var _path_update_frames_remaining: int = 0
 var _door_waiting: bool = false
 var _waiting_door: StaticBody3D
@@ -29,15 +34,15 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 
 	if _door_waiting:
-		_stop_horizontal_movement()
+		_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 	elif _has_destination:
 		if _path_update_frames_remaining > 0:
 			navigation_agent.get_next_path_position()
 			_path_update_frames_remaining -= 1
 		else:
-			_follow_navigation_path()
+			_follow_navigation_path(delta)
 	else:
-		_stop_horizontal_movement()
+		_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 
 	var stepped_up: bool = _try_step_up(delta)
 	move_and_slide()
@@ -55,6 +60,7 @@ func move_to(target_position: Vector3) -> void:
 	_has_destination = true
 	_destination_reached = false
 	_destination_failed = false
+	_destination_arrival_pending = false
 	_path_update_frames_remaining = 2
 	navigation_agent.target_position = target_position
 
@@ -64,8 +70,8 @@ func stop_moving() -> void:
 	_has_destination = false
 	_destination_reached = false
 	_destination_failed = false
+	_destination_arrival_pending = false
 	_path_update_frames_remaining = 0
-	_stop_horizontal_movement()
 
 
 ## Returns true only after the NavigationAgent3D reports that the target was reached.
@@ -78,17 +84,50 @@ func has_failed_destination() -> bool:
 	return _destination_failed
 
 
-func _follow_navigation_path() -> void:
+func _follow_navigation_path(delta: float) -> void:
+	if _destination_arrival_pending:
+		var distance_to_target: float = navigation_agent.distance_to_target()
+		if distance_to_target > navigation_agent.target_desired_distance:
+			# If residual momentum carried the body back outside the arrival radius,
+			# approach the final target again with a stopping-distance speed limit.
+			var correction_direction: Vector3 = navigation_agent.target_position - global_position
+			correction_direction.y = 0.0
+			var correction_speed: float = sqrt(
+				2.0 * horizontal_deceleration *
+				maxf(distance_to_target - navigation_agent.target_desired_distance, 0.0)
+			)
+			_approach_horizontal_speed(correction_direction, minf(move_speed, correction_speed), delta)
+		else:
+			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
+
+		if _horizontal_speed() <= SETTLED_SPEED_THRESHOLD and distance_to_target <= navigation_agent.target_desired_distance:
+			_stop_horizontal_movement()
+			_destination_reached = true
+			_destination_failed = false
+			_destination_arrival_pending = false
+			_has_destination = false
+		return
+
 	# Ask the agent for its current waypoint before checking completion. This also
 	# lets it refresh a newly assigned path before we decide it has no route.
 	var next_path_position: Vector3 = navigation_agent.get_next_path_position()
 
 	if navigation_agent.is_navigation_finished():
-		_destination_reached = navigation_agent.is_target_reached()
-		_destination_failed = not _destination_reached
-		_has_destination = false
-		_stop_horizontal_movement()
-		if not _destination_reached:
+		if navigation_agent.is_target_reached():
+			_destination_arrival_pending = true
+			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
+			if _horizontal_speed() <= SETTLED_SPEED_THRESHOLD:
+				_stop_horizontal_movement()
+				_destination_reached = true
+				_destination_failed = false
+				_destination_arrival_pending = false
+				_has_destination = false
+		else:
+			_destination_reached = false
+			_destination_failed = true
+			_destination_arrival_pending = false
+			_has_destination = false
+			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 			push_warning("Enemy stopped because its navigation target is unreachable.")
 		return
 
@@ -98,12 +137,66 @@ func _follow_navigation_path() -> void:
 	if direction.length_squared() > 0.0001:
 		direction = direction.normalized()
 		if _request_door_ahead(direction):
+			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 			return
-		look_at(global_position + direction, Vector3.UP)
-		velocity.x = direction.x * move_speed
-		velocity.z = direction.z * move_speed
+		var desired_yaw: float = atan2(-direction.x, -direction.z)
+		var maximum_turn: float = deg_to_rad(turn_speed_degrees) * delta
+		var smoothed_yaw: float = rotate_toward(global_rotation.y, desired_yaw, maximum_turn)
+		global_rotation = Vector3(0.0, smoothed_yaw, 0.0)
+		# Use the remaining full path length so a nearby intermediate corner does
+		# not trigger braking; subtract the arrival radius before computing the
+		# physical stopping speed for the final target.
+		var remaining_braking_distance: float = maxf(
+			_get_remaining_path_distance(next_path_position) - navigation_agent.target_desired_distance,
+			0.0
+		)
+		var stopping_speed: float = sqrt(2.0 * horizontal_deceleration * remaining_braking_distance)
+		_approach_horizontal_speed(direction, minf(move_speed, stopping_speed), delta)
 	else:
-		_stop_horizontal_movement()
+		_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
+
+
+func _get_remaining_path_distance(next_path_position: Vector3) -> float:
+	var path: PackedVector3Array = navigation_agent.get_current_navigation_path()
+	if path.is_empty():
+		return navigation_agent.distance_to_target()
+
+	var next_path_index: int = clampi(
+		navigation_agent.get_current_navigation_path_index(),
+		0,
+		path.size() - 1
+	)
+	var remaining_distance: float = global_position.distance_to(next_path_position)
+	for path_index: int in range(next_path_index + 1, path.size()):
+		remaining_distance += path[path_index - 1].distance_to(path[path_index])
+	return remaining_distance
+
+
+func _approach_horizontal_speed(direction: Vector3, target_speed: float, delta: float) -> void:
+	var current_horizontal_velocity := Vector2(velocity.x, velocity.z)
+	var current_speed: float = current_horizontal_velocity.length()
+	var clamped_target_speed: float = maxf(target_speed, 0.0)
+	var rate: float = horizontal_deceleration if clamped_target_speed < current_speed else horizontal_acceleration
+	var next_speed: float = move_toward(current_speed, clamped_target_speed, rate * delta)
+
+	if next_speed <= 0.0:
+		velocity.x = 0.0
+		velocity.z = 0.0
+	elif Vector2(direction.x, direction.z).length_squared() > 0.0001:
+		# Preserve the current path-following direction while changing speed.
+		var horizontal_direction := Vector2(direction.x, direction.z).normalized()
+		velocity.x = horizontal_direction.x * next_speed
+		velocity.z = horizontal_direction.y * next_speed
+	else:
+		# There is no requested heading; retain the current one while slowing down.
+		if current_speed > 0.0:
+			var coast_direction: Vector2 = current_horizontal_velocity / current_speed
+			velocity.x = coast_direction.x * next_speed
+			velocity.z = coast_direction.y * next_speed
+
+
+func _horizontal_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
 
 
 ## CharacterBody3D cannot climb stair risers by itself. If the current horizontal
@@ -174,7 +267,6 @@ func _request_door_ahead(direction: Vector3) -> bool:
 
 func _begin_door_passage(door: StaticBody3D) -> bool:
 	if _door_waiting and _waiting_door == door:
-		_stop_horizontal_movement()
 		return true
 
 	var ready_callback := Callable(self, "_on_enemy_passage_ready").bind(door)
@@ -185,7 +277,6 @@ func _begin_door_passage(door: StaticBody3D) -> bool:
 
 	_waiting_door = door
 	_door_waiting = true
-	_stop_horizontal_movement()
 	var passage_ready: bool = bool(door.call(&"request_enemy_passage", self))
 	if passage_ready:
 		_track_open_door(door)
