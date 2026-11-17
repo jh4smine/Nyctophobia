@@ -4,6 +4,7 @@ extends CharacterBody3D
 @export_range(0.0, 10.0, 0.1) var move_speed: float = 2.0
 @export_range(0.1, 10.0, 0.1) var horizontal_acceleration: float = 3.0
 @export_range(0.1, 20.0, 0.1) var horizontal_deceleration: float = 5.0
+@export_range(30.0, 360.0, 5.0) var turn_speed_degrees: float = 180.0
 @export_range(0.1, 1.0, 0.05) var step_up_height: float = 0.35
 
 const TARGET_CHANGE_EPSILON: float = 0.1
@@ -138,7 +139,10 @@ func _follow_navigation_path(delta: float) -> void:
 		if _request_door_ahead(direction):
 			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 			return
-		look_at(global_position + direction, Vector3.UP)
+		var desired_yaw: float = atan2(-direction.x, -direction.z)
+		var maximum_turn: float = deg_to_rad(turn_speed_degrees) * delta
+		var smoothed_yaw: float = rotate_toward(global_rotation.y, desired_yaw, maximum_turn)
+		global_rotation = Vector3(0.0, smoothed_yaw, 0.0)
 		# Use the remaining full path length so a nearby intermediate corner does
 		# not trigger braking; subtract the arrival radius before computing the
 		# physical stopping speed for the final target.
