@@ -65,7 +65,16 @@ const PEEK_COLLISION_RADIUS: float = 0.15
 
 # Flashlight settings
 var flashlight_offset := Vector3(0.28, -0.22, -0.45)
-const FLASHLIGHT_COLLISION_RADIUS: float = 0.12
+const FLASHLIGHT_COLLISION_PROXY_RADIUS: float = 0.11
+const FLASHLIGHT_COLLISION_PROXY_HEIGHT: float = 0.70
+const FLASHLIGHT_COLLISION_PROXY_FORWARD_OFFSET: float = 0.13
+const FLASHLIGHT_NO_CLEARANCE_REENTRY_DELAY: float = 0.30
+const FLASHLIGHT_MODEL_FADE_OUT_DURATION: float = 0.12
+const FLASHLIGHT_MODEL_FADE_IN_DURATION: float = 0.26
+const FLASHLIGHT_LIGHT_SOURCE_CLEARANCE: float = 0.04
+@export_range(0.0, 0.2, 0.01) var flashlight_collision_max_retraction: float = 0.20
+@export_range(0.1, 20.0, 0.1) var flashlight_collision_retraction_speed: float = 5.0
+@export_range(0.1, 10.0, 0.1) var flashlight_collision_recovery_speed: float = 1.5
 
 var mouse_pitch: float = 0.0
 var is_looking_behind: bool = false
@@ -83,6 +92,7 @@ var _noise_footstep_timer: float = 0.0
 
 # Look inertia
 var _look_input_rotation_delta: Vector2 = Vector2.ZERO
+var _pending_mouse_motion: Vector2 = Vector2.ZERO
 var _flashlight_look_offset: Vector2 = Vector2.ZERO
 var _flashlight_look_velocity: Vector2 = Vector2.ZERO
 
@@ -100,14 +110,37 @@ var _flashlight_inertia_position: Vector3 = Vector3.ZERO
 var _flashlight_inertia_velocity: Vector3 = Vector3.ZERO
 var _flashlight_inertia_rotation: Vector3 = Vector3.ZERO
 var _flashlight_inertia_rotation_velocity: Vector3 = Vector3.ZERO
-var _flashlight_base_rotation: Vector3 = Vector3.ZERO
 
 # Phase 5 - Idle breathing variables
 var _flashlight_breathing_time: float = 0.0
 var _flashlight_idle_weight: float = 0.0
 
 var peek_collision: ShapeCast3D
-var flashlight_collision: ShapeCast3D
+var _flashlight_collision_shape: CapsuleShape3D
+var _flashlight_collision_query: PhysicsShapeQueryParameters3D
+var _flashlight_light_source_ray_query: PhysicsRayQueryParameters3D
+var _flashlight_light_source_point_query: PhysicsPointQueryParameters3D
+var _flashlight_collision_retraction: float = 0.0
+var _flashlight_collision_blocked: bool = false
+var _flashlight_no_clearance_fallback_active: bool = false
+var _flashlight_no_clearance_clear_time: float = 0.0
+var _flashlight_fallback_transparency: float = 0.0
+var _flashlight_fade_start_transparency: float = 0.0
+var _flashlight_fade_elapsed: float = 0.0
+var _flashlight_fade_target_transparency: float = 0.0
+var _flashlight_fallback_shadows_disabled: bool = false
+var _flashlight_lens_original_cast_shadow: Variant
+var _flashlight_body_original_cast_shadow: Variant
+var _flashlight_lens_original_visible: bool = true
+var _flashlight_body_original_visible: bool = true
+var _flashlight_original_light_visible: bool = true
+var _flashlight_light_user_visible: bool = true
+var _flashlight_lens_original_transparency: float = 0.0
+var _flashlight_body_original_transparency: float = 0.0
+var _flashlight_light_authored_local_transform: Transform3D
+var _flashlight_light_last_safe_world_position: Vector3 = Vector3.ZERO
+var _flashlight_light_has_last_safe_position: bool = false
+var _flashlight_light_source_failure_reported: bool = false
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera
@@ -115,6 +148,8 @@ var flashlight_collision: ShapeCast3D
 @onready var flashlight_motion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot
 @onready var flashlight_locomotion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot
 @onready var flashlight_strafe_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot
+@onready var flashlight_collision_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot
+@onready var flashlight_physical_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot
 
 @onready var stair_ray: RayCast3D = get_node_or_null("Leg/stair_ray") as RayCast3D
 @onready var stair_max: RayCast3D = get_node_or_null("Leg/stair_max") as RayCast3D
@@ -123,8 +158,10 @@ var flashlight_collision: ShapeCast3D
 @onready var breathing_sound: AudioStreamPlayer3D = get_node_or_null("BreathingSound") as AudioStreamPlayer3D
 
 # Flashlight
-@onready var flashlight: SpotLight3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/Flashlight/Light
-@onready var flashlight_mount: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/Flashlight
+@onready var flashlight: SpotLight3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light
+@onready var flashlight_mount: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight
+@onready var flashlight_lens_mesh: MeshInstance3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Lens
+@onready var flashlight_body_mesh: MeshInstance3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Body
 
 
 func _ready() -> void:
@@ -134,10 +171,20 @@ func _ready() -> void:
 
 	# Initialize flashlight
 	_setup_flashlight_collision()
-	_update_flashlight()
-
+	_flashlight_lens_original_cast_shadow = flashlight_lens_mesh.cast_shadow
+	_flashlight_body_original_cast_shadow = flashlight_body_mesh.cast_shadow
+	_flashlight_lens_original_visible = flashlight_lens_mesh.visible
+	_flashlight_body_original_visible = flashlight_body_mesh.visible
+	_flashlight_original_light_visible = flashlight.visible
+	_flashlight_light_user_visible = _flashlight_original_light_visible
+	_flashlight_lens_original_transparency = flashlight_lens_mesh.transparency
+	_flashlight_body_original_transparency = flashlight_body_mesh.transparency
+	_flashlight_light_authored_local_transform = flashlight.transform
 	_flashlight_previous_velocity = velocity
-	_flashlight_base_rotation = flashlight_mount.rotation
+	# Keep the mount point anchored at the hand-space offset; obstruction
+	# handling pivots around this point instead of pulling the model toward camera.
+	flashlight_collision_pivot.position = flashlight_offset
+	flashlight_mount.position = Vector3.ZERO
 
 	# Peek collision detection
 	peek_collision = ShapeCast3D.new()
@@ -154,46 +201,69 @@ func _ready() -> void:
 	head.add_child(peek_collision)
 
 
-# Setup flashlight collision radius
+# Setup a capsule proxy for the flashlight body, lens, and light origin.
 func _setup_flashlight_collision() -> void:
-	flashlight_collision = ShapeCast3D.new()
-	flashlight_collision.name = "FlashlightCollision"
+	_flashlight_collision_shape = CapsuleShape3D.new()
+	_flashlight_collision_shape.radius = FLASHLIGHT_COLLISION_PROXY_RADIUS
+	_flashlight_collision_shape.height = FLASHLIGHT_COLLISION_PROXY_HEIGHT
 
-	var flashlight_shape := SphereShape3D.new()
-	flashlight_shape.radius = FLASHLIGHT_COLLISION_RADIUS
+	_flashlight_collision_query = PhysicsShapeQueryParameters3D.new()
+	_flashlight_collision_query.shape = _flashlight_collision_shape
+	_flashlight_collision_query.collision_mask = collision_mask
+	_flashlight_collision_query.collide_with_bodies = true
+	_flashlight_collision_query.collide_with_areas = false
+	var excluded_rids: Array[RID] = [get_rid()]
+	_flashlight_collision_query.exclude = excluded_rids
 
-	flashlight_collision.shape = flashlight_shape
-	flashlight_collision.target_position = flashlight_offset
-	flashlight_collision.collision_mask = collision_mask
-	flashlight_collision.add_exception(self)
+	_flashlight_light_source_ray_query = PhysicsRayQueryParameters3D.new()
+	_flashlight_light_source_ray_query.collision_mask = collision_mask
+	_flashlight_light_source_ray_query.collide_with_bodies = true
+	_flashlight_light_source_ray_query.collide_with_areas = false
+	_flashlight_light_source_ray_query.hit_from_inside = true
+	_flashlight_light_source_ray_query.exclude = excluded_rids
 
-	camera.add_child(flashlight_collision)
+	_flashlight_light_source_point_query = PhysicsPointQueryParameters3D.new()
+	_flashlight_light_source_point_query.collision_mask = collision_mask
+	_flashlight_light_source_point_query.collide_with_bodies = true
+	_flashlight_light_source_point_query.collide_with_areas = false
+	_flashlight_light_source_point_query.exclude = excluded_rids
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not is_looking_behind:
-		var yaw_delta: float = -event.relative.x * SENSITIVITY
-		rotate_y(yaw_delta)
-		_look_input_rotation_delta.x += yaw_delta
-
-		var previous_pitch: float = mouse_pitch
-		mouse_pitch = clampf(
-			mouse_pitch - event.relative.y * SENSITIVITY,
-			deg_to_rad(-85.0),
-			deg_to_rad(85.0)
-		)
-		head.rotation.x = mouse_pitch
-		_look_input_rotation_delta.y += mouse_pitch - previous_pitch
+		_pending_mouse_motion += event.relative
 
 	if event.is_action_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
+func _apply_pending_mouse_look() -> void:
+	var mouse_motion: Vector2 = _pending_mouse_motion
+	_pending_mouse_motion = Vector2.ZERO
+	if is_looking_behind or mouse_motion.length_squared() <= 0.0:
+		return
+
+	var yaw_delta: float = -mouse_motion.x * SENSITIVITY
+	rotate_y(yaw_delta)
+	_look_input_rotation_delta.x += yaw_delta
+
+	var previous_pitch: float = mouse_pitch
+	mouse_pitch = clampf(
+		mouse_pitch - mouse_motion.y * SENSITIVITY,
+		deg_to_rad(-85.0),
+		deg_to_rad(85.0)
+	)
+	head.rotation.x = mouse_pitch
+	_look_input_rotation_delta.y += mouse_pitch - previous_pitch
+
+
 func _physics_process(delta: float) -> void:
+	_apply_pending_mouse_look()
 
 	# Flashlight toggle
 	if Input.is_action_just_pressed("Light"):
-		flashlight.visible = not flashlight.visible
+		_flashlight_light_user_visible = not _flashlight_light_user_visible
+		flashlight.visible = _flashlight_light_user_visible
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
@@ -357,34 +427,385 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	# Update flashlight systems after camera movement and rotation
-	_update_flashlight()
 	_update_flashlight_look_inertia(delta)
 	_update_flashlight_locomotion(delta, is_sprinting)
 	_update_flashlight_strafe(delta)
 
 	# Phase 4 and Phase 5
 	_update_flashlight_physical_motion(delta)
+	_update_flashlight_collision(delta)
+	_update_flashlight_light_source_occlusion()
 
 	_update_footstep_noise(delta, is_sprinting)
 
 
-# Update flashlight position with wall collision detection
-func _update_flashlight() -> void:
-	if flashlight_collision == null:
+# Resolve the complete intended flashlight pose against nearby geometry.
+func _update_flashlight_collision(delta: float) -> void:
+	if _flashlight_collision_query == null:
 		return
 
-	# Cast a sphere from the camera toward the flashlight position
-	flashlight_collision.target_position = flashlight_offset
-	flashlight_collision.force_shapecast_update()
+	# Reset to the original hand-space anchor before calculating the intended pose.
+	flashlight_collision_pivot.position = flashlight_offset
+	flashlight_collision_pivot.rotation = Vector3.ZERO
+	var intended_transform: Transform3D = _get_flashlight_proxy_transform()
+	var mount_basis: Basis = flashlight_mount.global_transform.basis.orthonormalized()
+	# The lens/beam points along local -Z, so local +Z is backward toward the player.
+	var backward_direction: Vector3 = mount_basis.z
 
-	var safe_fraction: float = 1.0
+	if _flashlight_proxy_intersects(intended_transform):
+		var solution: Dictionary = _find_safe_flashlight_retraction(
+			intended_transform,
+			backward_direction
+		)
+		var target_retraction: float = float(solution["distance"])
+		var has_clear_pose: bool = bool(solution["clear"])
+		var was_blocked: bool = _flashlight_collision_blocked
+		_flashlight_collision_blocked = not has_clear_pose
+		if _flashlight_collision_blocked:
+			# The maximum candidate is still obstructed; keep the bounded retreat,
+			# but mark it unsafe and hide the model immediately.
+			if not was_blocked:
+				push_warning("Flashlight remains obstructed at its maximum retraction distance.")
+			_flashlight_collision_retraction = target_retraction
+			_apply_flashlight_collision_retraction(backward_direction)
+			_update_flashlight_no_clearance_fallback(delta, false)
+			return
+		else:
+			var retracted_step: float = move_toward(
+				_flashlight_collision_retraction,
+				target_retraction,
+				flashlight_collision_retraction_speed * delta
+			)
+			if _flashlight_retraction_pose_is_clear(intended_transform, backward_direction, retracted_step):
+				_flashlight_collision_retraction = retracted_step
+			else:
+				# If the eased step still overlaps, take the nearest known clear pose
+				# immediately; collision safety takes priority over easing.
+				_flashlight_collision_retraction = target_retraction
+		_apply_flashlight_collision_retraction(backward_direction)
+		_update_flashlight_no_clearance_fallback(delta, true)
+		return
 
-	if flashlight_collision.is_colliding():
-		safe_fraction = flashlight_collision.get_closest_collision_safe_fraction()
-		safe_fraction = clampf(safe_fraction, 0.0, 1.0)
+	_flashlight_collision_blocked = false
+	# Smoothly recover only if the candidate pose remains clear.
+	var recovered_retraction: float = move_toward(
+		_flashlight_collision_retraction,
+		0.0,
+		flashlight_collision_recovery_speed * delta
+	)
+	if _flashlight_retraction_pose_is_clear(intended_transform, backward_direction, recovered_retraction):
+		_flashlight_collision_retraction = recovered_retraction
+	else:
+		# The unretracted intended pose was verified clear, so snap to that known-safe
+		# candidate instead of keeping a stale retraction from an earlier orientation.
+		_flashlight_collision_retraction = 0.0
+	_apply_flashlight_collision_retraction(backward_direction)
+	_update_flashlight_no_clearance_fallback(delta, true)
 
-	# Keep flashlight inside the safe collision distance
-	flashlight_mount.position = flashlight_offset * safe_fraction
+
+func _update_flashlight_no_clearance_fallback(delta: float, pose_is_clear: bool) -> void:
+	if not pose_is_clear:
+		_flashlight_no_clearance_clear_time = 0.0
+		if not _flashlight_no_clearance_fallback_active:
+			_flashlight_no_clearance_fallback_active = true
+			_set_flashlight_fallback_shadow_casting_disabled(true)
+		_set_flashlight_model_fade_target(1.0)
+		_advance_flashlight_model_fade(delta)
+		return
+
+	if _flashlight_no_clearance_fallback_active:
+		_flashlight_no_clearance_clear_time += maxf(delta, 0.0)
+		if _flashlight_no_clearance_clear_time < FLASHLIGHT_NO_CLEARANCE_REENTRY_DELAY:
+			_advance_flashlight_model_fade(delta)
+			return
+
+		# Restore original shadow and visibility settings before fading the model in.
+		_set_flashlight_fallback_shadow_casting_disabled(false)
+		flashlight_lens_mesh.visible = _flashlight_lens_original_visible
+		flashlight_body_mesh.visible = _flashlight_body_original_visible
+		_flashlight_no_clearance_fallback_active = false
+		_flashlight_no_clearance_clear_time = 0.0
+		_set_flashlight_model_fade_target(0.0)
+
+	_advance_flashlight_model_fade(delta)
+
+
+func _set_flashlight_model_fade_target(target_transparency: float) -> void:
+	if is_equal_approx(_flashlight_fade_target_transparency, target_transparency):
+		return
+	_flashlight_fade_start_transparency = _flashlight_fallback_transparency
+	_flashlight_fade_elapsed = 0.0
+	_flashlight_fade_target_transparency = target_transparency
+
+
+func _advance_flashlight_model_fade(delta: float) -> void:
+	if is_equal_approx(
+		_flashlight_fallback_transparency,
+		_flashlight_fade_target_transparency
+	):
+		return
+
+	var fading_out: bool = _flashlight_fade_target_transparency > _flashlight_fade_start_transparency
+	var duration: float = (
+		FLASHLIGHT_MODEL_FADE_OUT_DURATION
+		if fading_out
+		else FLASHLIGHT_MODEL_FADE_IN_DURATION
+	)
+	_flashlight_fade_elapsed = minf(
+		_flashlight_fade_elapsed + maxf(delta, 0.0),
+		duration
+	)
+	var t: float = _flashlight_fade_elapsed / duration
+	var eased_t: float
+	if fading_out:
+		# Ease-out quadratic: quick initial retreat from view, with a soft finish.
+		eased_t = 1.0 - (1.0 - t) * (1.0 - t)
+	else:
+		# Smoothstep gives the recovery fade a gentle start and finish.
+		eased_t = t * t * (3.0 - 2.0 * t)
+
+	_flashlight_fallback_transparency = lerpf(
+		_flashlight_fade_start_transparency,
+		_flashlight_fade_target_transparency,
+		eased_t
+	)
+	_apply_flashlight_model_transparency()
+
+	if (
+		_flashlight_fade_target_transparency >= 1.0
+		and _flashlight_fallback_transparency >= 1.0
+	):
+		if _flashlight_lens_original_visible:
+			flashlight_lens_mesh.visible = false
+		if _flashlight_body_original_visible:
+			flashlight_body_mesh.visible = false
+
+
+func _apply_flashlight_model_transparency() -> void:
+	var lens_transparency: float = lerpf(
+		_flashlight_lens_original_transparency,
+		1.0,
+		_flashlight_fallback_transparency
+	)
+	var body_transparency: float = lerpf(
+		_flashlight_body_original_transparency,
+		1.0,
+		_flashlight_fallback_transparency
+	)
+	if not is_equal_approx(flashlight_lens_mesh.transparency, lens_transparency):
+		flashlight_lens_mesh.transparency = lens_transparency
+	if not is_equal_approx(flashlight_body_mesh.transparency, body_transparency):
+		flashlight_body_mesh.transparency = body_transparency
+
+
+func _set_flashlight_fallback_shadow_casting_disabled(disabled: bool) -> void:
+	if _flashlight_fallback_shadows_disabled == disabled:
+		return
+
+	if disabled:
+		flashlight_lens_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flashlight_body_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		flashlight_lens_mesh.cast_shadow = _flashlight_lens_original_cast_shadow
+		flashlight_body_mesh.cast_shadow = _flashlight_body_original_cast_shadow
+	_flashlight_fallback_shadows_disabled = disabled
+
+
+# Keep the enabled light source on the player side of geometry after the full
+# procedural pose is applied, without depending on the model fallback state.
+func _update_flashlight_light_source_occlusion() -> void:
+	if _flashlight_light_source_ray_query == null:
+		return
+
+	# A manually disabled light needs no collision query. Restore its authored
+	# transform so a prior correction cannot persist through the OFF state.
+	if not flashlight.visible:
+		flashlight.transform = _flashlight_light_authored_local_transform
+		return
+
+	# Always begin from the Inspector-authored transform so corrections never stack.
+	flashlight.transform = _flashlight_light_authored_local_transform
+	var intended_transform: Transform3D = flashlight.global_transform
+	var intended_position: Vector3 = intended_transform.origin
+	var anchor_position: Vector3 = head.global_position
+	var anchor_to_source: Vector3 = intended_position - anchor_position
+	var anchor_distance: float = anchor_to_source.length()
+	if anchor_distance <= 0.0001:
+		_flashlight_light_source_failure_reported = true
+		_handle_unverified_flashlight_light_source(intended_transform)
+		return
+
+	_flashlight_light_source_ray_query.from = anchor_position
+	_flashlight_light_source_ray_query.to = intended_position
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(
+		_flashlight_light_source_ray_query
+	)
+	if hit.is_empty():
+		_flashlight_light_last_safe_world_position = intended_position
+		_flashlight_light_has_last_safe_position = true
+		_flashlight_light_source_failure_reported = false
+		return
+
+	var hit_position: Vector3 = hit.get("position", intended_position)
+	var hit_normal: Vector3 = hit.get("normal", Vector3.ZERO)
+	var ray_direction: Vector3 = anchor_to_source / anchor_distance
+	var distance_to_hit: float = anchor_position.distance_to(hit_position)
+	if hit_normal.length_squared() <= 0.000001 or distance_to_hit <= FLASHLIGHT_LIGHT_SOURCE_CLEARANCE:
+		_handle_unverified_flashlight_light_source(intended_transform)
+		return
+
+	# Stop just before the first surface, on the player-facing side of the hit.
+	flashlight.global_position = hit_position - ray_direction * FLASHLIGHT_LIGHT_SOURCE_CLEARANCE
+	_flashlight_light_last_safe_world_position = flashlight.global_position
+	_flashlight_light_has_last_safe_position = true
+	_flashlight_light_source_failure_reported = false
+
+
+func _handle_unverified_flashlight_light_source(intended_transform: Transform3D) -> void:
+	var direct_space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var fallback_position: Vector3 = intended_transform.origin
+	var has_safe_fallback: bool = false
+
+	# Only use point checks in this exceptional path (for example, when the ray
+	# begins inside a collider and cannot provide a usable surface normal).
+	if _flashlight_light_has_last_safe_position:
+		if _flashlight_position_is_reachable_from_anchor(
+			_flashlight_light_last_safe_world_position,
+			direct_space_state
+		):
+			fallback_position = _flashlight_light_last_safe_world_position
+			has_safe_fallback = true
+
+	if not has_safe_fallback:
+		var body_center: Vector3 = global_position + Vector3.UP * 0.8
+		if _flashlight_point_is_clear(body_center, direct_space_state):
+			fallback_position = body_center
+			has_safe_fallback = true
+
+	if not has_safe_fallback:
+		var lower_body_point: Vector3 = global_position + Vector3.UP * 0.35
+		if _flashlight_point_is_clear(lower_body_point, direct_space_state):
+			fallback_position = lower_body_point
+			has_safe_fallback = true
+
+	if has_safe_fallback:
+		flashlight.global_position = fallback_position
+		_flashlight_light_last_safe_world_position = fallback_position
+		_flashlight_light_has_last_safe_position = true
+		# The point is clear, but an obstructed anchor prevented proving a clear
+		# path from the player. Keep that exceptional condition visible in Output.
+		if not _flashlight_light_source_failure_reported:
+			push_warning(
+				"Flashlight light-source anchor is obstructed; using a point-validated player-side fallback."
+			)
+		_flashlight_light_source_failure_reported = true
+		return
+
+	# No point has been verified clear. Keep the light enabled and report the
+	# unresolved anchor condition instead of claiming this position is safe.
+	if not _flashlight_light_source_failure_reported:
+		push_warning(
+			"Flashlight light-source anchor is obstructed; no safe source position was verified."
+		)
+	_flashlight_light_source_failure_reported = true
+
+
+func _flashlight_point_is_clear(
+	point: Vector3,
+	direct_space_state: PhysicsDirectSpaceState3D
+) -> bool:
+	_flashlight_light_source_point_query.position = point
+	return direct_space_state.intersect_point(_flashlight_light_source_point_query, 1).is_empty()
+
+
+func _flashlight_position_is_reachable_from_anchor(
+	point: Vector3,
+	direct_space_state: PhysicsDirectSpaceState3D
+) -> bool:
+	if not _flashlight_point_is_clear(point, direct_space_state):
+		return false
+	var anchor_position: Vector3 = head.global_position
+	var anchor_to_point: Vector3 = point - anchor_position
+	if anchor_to_point.length_squared() <= 0.000001:
+		return false
+	_flashlight_light_source_ray_query.from = anchor_position
+	_flashlight_light_source_ray_query.to = point
+	return direct_space_state.intersect_ray(_flashlight_light_source_ray_query).is_empty()
+
+
+func _get_flashlight_proxy_transform() -> Transform3D:
+	var mount_basis: Basis = flashlight_mount.global_transform.basis.orthonormalized()
+	var proxy_basis := Basis(mount_basis.x, mount_basis.z, -mount_basis.y)
+	var proxy_position: Vector3 = (
+		flashlight_mount.global_position
+		+ mount_basis.z * FLASHLIGHT_COLLISION_PROXY_FORWARD_OFFSET
+	)
+	return Transform3D(proxy_basis, proxy_position)
+
+
+func _find_safe_flashlight_retraction(
+	intended_transform: Transform3D,
+	backward_direction: Vector3
+) -> Dictionary:
+	var max_retraction: float = flashlight_collision_max_retraction
+	var colliding_distance: float = 0.0
+	var clear_distance: float = max_retraction
+	var found_clear_pose: bool = false
+	var probe_distance: float = minf(0.02, max_retraction)
+
+	# Exponential search followed by a short binary refinement finds the nearest
+	# clear candidate without sweeping from the camera or testing every increment.
+	while probe_distance > 0.0:
+		if _flashlight_retraction_pose_is_clear(intended_transform, backward_direction, probe_distance):
+			clear_distance = probe_distance
+			found_clear_pose = true
+			break
+
+		colliding_distance = probe_distance
+		if probe_distance >= max_retraction:
+			break
+		probe_distance = minf(probe_distance * 2.0, max_retraction)
+
+	if not found_clear_pose:
+		return {"distance": max_retraction, "clear": false}
+
+	for _iteration: int in range(6):
+		var midpoint: float = (colliding_distance + clear_distance) * 0.5
+		if _flashlight_retraction_pose_is_clear(intended_transform, backward_direction, midpoint):
+			clear_distance = midpoint
+		else:
+			colliding_distance = midpoint
+	return {"distance": clear_distance, "clear": true}
+
+
+func _flashlight_retraction_pose_is_clear(
+	intended_transform: Transform3D,
+	backward_direction: Vector3,
+	retraction_distance: float
+) -> bool:
+	var candidate_transform := intended_transform
+	candidate_transform.origin += backward_direction * retraction_distance
+	return not _flashlight_proxy_intersects(candidate_transform)
+
+
+func _apply_flashlight_collision_retraction(backward_direction: Vector3) -> void:
+	var collision_parent := flashlight_collision_pivot.get_parent_node_3d()
+	var local_retraction: Vector3 = (
+		collision_parent.global_transform.basis.inverse()
+		* backward_direction
+		* _flashlight_collision_retraction
+	)
+	flashlight_collision_pivot.position = flashlight_offset + local_retraction
+	# This pivot is positional only: preserve its intended rotation and scale.
+	flashlight_collision_pivot.rotation = Vector3.ZERO
+
+
+func _flashlight_proxy_intersects(proxy_transform: Transform3D) -> bool:
+	_flashlight_collision_query.transform = proxy_transform
+	return not get_world_3d().direct_space_state.intersect_shape(
+		_flashlight_collision_query,
+		1
+	).is_empty()
 
 
 # Apply spring-damped look lag to the flashlight without affecting the camera.
@@ -660,28 +1081,13 @@ func _update_flashlight_physical_motion(delta: float) -> void:
 		* _flashlight_idle_weight
 	)
 
-	# Combine physical inertia and breathing with the existing flashlight position
-	var final_position: Vector3 = (
-		flashlight_offset
-		+ _flashlight_inertia_position
+	# Physical inertia and breathing share one pivot; the mount remains at its
+	# initialized baseline while collision correction owns the parent pivot.
+	flashlight_physical_pivot.position = (
+		_flashlight_inertia_position + Vector3(0.0, breathing_position, 0.0)
 	)
-
-	final_position.y += breathing_position
-
-	# Preserve the existing wall collision safety calculation
-	var safe_fraction: float = 1.0
-
-	if flashlight_collision != null and flashlight_collision.is_colliding():
-		safe_fraction = flashlight_collision.get_closest_collision_safe_fraction()
-		safe_fraction = clampf(safe_fraction, 0.0, 1.0)
-
-	flashlight_mount.position = final_position * safe_fraction
-
-	# Apply physical rotation without changing the existing pivot hierarchy
-	flashlight_mount.rotation = (
-		_flashlight_base_rotation
-		+ _flashlight_inertia_rotation
-		+ Vector3(breathing_rotation, 0.0, 0.0)
+	flashlight_physical_pivot.rotation = (
+		_flashlight_inertia_rotation + Vector3(breathing_rotation, 0.0, 0.0)
 	)
 
 
