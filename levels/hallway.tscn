@@ -90,6 +90,42 @@ shape = SubResource("ConcavePolygonShape3D_771mp")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/PlainWall30/StaticBody3D" unique_id=195328481]
 shape = SubResource("ConcavePolygonShape3D_mnivd")
 
+[node name="Plane_011" parent="hallway_shell" index="24" unique_id=1428170971]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1574311, 1.7542944, 0.3002128)
+
+[node name="Plane_015" parent="hallway_shell" index="28" unique_id=1448957430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5180907, 1.7880182, -14.09059)
+
+[node name="Plane_017" parent="hallway_shell" index="30" unique_id=1431564780]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.725467, 1.8131151, -14.014853)
+
+[node name="Plane_018" parent="hallway_shell" index="31" unique_id=1672927195]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.75054, 1.7880793, -14.014853)
+
+[node name="Plane_019" parent="hallway_shell" index="32" unique_id=293262534]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.98693, 1.8661327, -13.9515085)
+
+[node name="Plane_020" parent="hallway_shell" index="33" unique_id=679826596]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2105904, 1.8382835, -5.4128866)
+
+[node name="Plane_021" parent="hallway_shell" index="34" unique_id=43269510]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2105904, 1.8527098, -2.326443)
+
+[node name="Plane_022" parent="hallway_shell" index="35" unique_id=1034398601]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2242837, 1.8050661, 1.184036)
+
+[node name="Plane_023" parent="hallway_shell" index="36" unique_id=907580533]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2103496, 1.7515106, -7.9073377)
+
+[node name="Plane_024" parent="hallway_shell" index="37" unique_id=193835598]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.963978, 1.829113, -9.660148)
+
+[node name="Plane_025" parent="hallway_shell" index="38" unique_id=1457810719]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.372079, 1.8316622, -9.669521)
+
+[node name="Plane_026" parent="hallway_shell" index="39" unique_id=728378965]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.018383, 1.7990751, -9.669521)
+
 [node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Stairs2_002" parent_id_path=PackedInt32Array(947677814, 1145231371) index="0" unique_id=574651533]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/Stairs2_002/StaticBody3D" unique_id=309989559]
