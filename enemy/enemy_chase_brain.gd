@@ -332,7 +332,44 @@ func _to_navigation_point(world_position: Vector3) -> Vector3:
 	var navigation_map: RID = navigation_agent.get_navigation_map()
 	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
 		return world_position
-	return NavigationServer3D.map_get_closest_point(navigation_map, world_position)
+	var projection: Dictionary = _get_closest_navigation_point(
+		navigation_map,
+		world_position,
+		navigation_agent.navigation_layers
+	)
+	if projection.is_empty():
+		return world_position
+	return projection["position"]
+
+
+func _get_closest_navigation_point(
+	navigation_map: RID,
+	world_position: Vector3,
+	navigation_layers: int
+) -> Dictionary:
+	var found_projection: bool = false
+	var closest_point: Vector3 = Vector3.ZERO
+	var closest_distance: float = INF
+	for region: RID in NavigationServer3D.map_get_regions(navigation_map):
+		if not region.is_valid():
+			continue
+		if NavigationServer3D.region_get_map(region) != navigation_map:
+			continue
+		if not NavigationServer3D.region_get_enabled(region):
+			continue
+		if (NavigationServer3D.region_get_navigation_layers(region) & navigation_layers) == 0:
+			continue
+
+		var region_point: Vector3 = NavigationServer3D.region_get_closest_point(region, world_position)
+		var region_distance: float = world_position.distance_to(region_point)
+		if not found_projection or region_distance < closest_distance:
+			found_projection = true
+			closest_point = region_point
+			closest_distance = region_distance
+
+	if not found_projection:
+		return {}
+	return {"position": closest_point, "distance": closest_distance}
 
 
 func _horizontal_distance(first: Vector3, second: Vector3) -> float:
@@ -531,8 +568,17 @@ func _get_reachable_patrol_candidate(
 	navigation_agent: NavigationAgent3D,
 	navigation_map: RID
 ) -> Dictionary:
-	var destination: Vector3 = NavigationServer3D.map_get_closest_point(navigation_map, point.global_position)
-	var snap_distance: float = point.global_position.distance_to(destination)
+	var projection: Dictionary = _get_closest_navigation_point(
+		navigation_map,
+		point.global_position,
+		navigation_agent.navigation_layers
+	)
+	if projection.is_empty():
+		push_warning("Skipping patrol point %s: no enabled navigation region matches the enemy's navigation layers." % point.name)
+		return {}
+
+	var destination: Vector3 = projection["position"]
+	var snap_distance: float = float(projection["distance"])
 	if snap_distance > MAX_PATROL_SNAP_DISTANCE:
 		push_warning("Skipping patrol point %s: its navigation projection is %.1f m away." % [point.name, snap_distance])
 		return {}
@@ -667,7 +713,15 @@ func _try_investigation_recovery() -> bool:
 		return false
 
 	var nearby_position: Vector3 = _last_known_position + toward_enemy.normalized() * INVESTIGATION_RECOVERY_OFFSET
-	var recovery_destination: Vector3 = NavigationServer3D.map_get_closest_point(navigation_map, nearby_position)
+	var recovery_projection: Dictionary = _get_closest_navigation_point(
+		navigation_map,
+		nearby_position,
+		navigation_agent.navigation_layers
+	)
+	if recovery_projection.is_empty():
+		push_warning("Enemy could not recover its investigation: no enabled navigation region matches its navigation layers.")
+		return false
+	var recovery_destination: Vector3 = recovery_projection["position"]
 	var target_offset: float = recovery_destination.distance_to(_last_known_position)
 	if target_offset < 0.2 or target_offset > INVESTIGATION_RECOVERY_MAX_TARGET_DISTANCE:
 		push_warning("Enemy could not recover its investigation: the nearby navigation point is not close enough to the original target.")

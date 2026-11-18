@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://nkdvg1o42d81"]
 
 [ext_resource type="PackedScene" uid="uid://drte3kvod7v55" path="res://levels/room_2.tscn" id="1_d2pa4"]
-[ext_resource type="Script" uid="uid://nbtp0gtardcu" path="res://player/player.gd" id="1_qm5cn"]
+[ext_resource type="Script" uid="uid://dxhsqh1f2gkek" path="res://player/player.gd" id="1_qm5cn"]
 [ext_resource type="PackedScene" uid="uid://dt6xn86ixgpp2" path="res://levels/room_3.tscn" id="2_mj00m"]
 [ext_resource type="PackedScene" uid="uid://dgmh1nofspug2" path="res://levels/room_4.tscn" id="3_japt6"]
 [ext_resource type="PackedScene" uid="uid://dqd3outtib4h2" path="res://scenes/grass.tscn" id="5_10hv1"]
