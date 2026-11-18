@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 ## Horizontal movement speed while following a navigation path.
 @export_range(0.0, 10.0, 0.1) var move_speed: float = 2.0
+@export_range(0.0, 10.0, 0.1) var chase_move_speed: float = 3.2
 @export_range(0.1, 10.0, 0.1) var horizontal_acceleration: float = 3.0
 @export_range(0.1, 20.0, 0.1) var horizontal_deceleration: float = 5.0
 @export_range(30.0, 360.0, 5.0) var turn_speed_degrees: float = 180.0
@@ -20,6 +21,7 @@ var _has_destination: bool = false
 var _destination_reached: bool = false
 var _destination_failed: bool = false
 var _destination_arrival_pending: bool = false
+var _chase_mode: bool = false
 var _path_update_frames_remaining: int = 0
 var _door_waiting: bool = false
 var _waiting_door: StaticBody3D
@@ -68,6 +70,16 @@ func move_to(target_position: Vector3) -> void:
 	navigation_agent.target_position = target_position
 
 
+## Selects the higher speed cap used during pursuit without changing current velocity.
+func set_chase_mode(enabled: bool) -> void:
+	_chase_mode = enabled
+
+
+## Returns the speed ceiling currently used by navigation and braking calculations.
+func get_active_move_speed() -> float:
+	return chase_move_speed if _chase_mode else move_speed
+
+
 ## Stops horizontal movement while leaving gravity active.
 func stop_moving() -> void:
 	_has_destination = false
@@ -100,7 +112,7 @@ func _follow_navigation_path(delta: float) -> void:
 				maxf(distance_to_target - navigation_agent.target_desired_distance, 0.0)
 			)
 			var facing_direction: Vector3 = _turn_toward_direction(correction_direction, delta)
-			_approach_horizontal_speed(facing_direction, minf(move_speed, correction_speed), delta)
+			_approach_horizontal_speed(facing_direction, minf(get_active_move_speed(), correction_speed), delta)
 		else:
 			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 
@@ -164,7 +176,7 @@ func _follow_navigation_path(delta: float) -> void:
 			direction
 		)
 		var target_speed: float = minf(
-			move_speed,
+			get_active_move_speed(),
 			minf(destination_speed_limit, minf(corner_speed_limit, turn_alignment_speed_limit))
 		)
 		_approach_horizontal_speed(facing_direction, target_speed, delta)
@@ -212,14 +224,14 @@ func _get_corner_speed_limit(
 	corner_position: Vector3
 ) -> float:
 	if path.is_empty() or corner_path_index <= 0 or corner_path_index + 1 >= path.size():
-		return move_speed
+		return get_active_move_speed()
 
 	var incoming_direction: Vector3 = corner_position - path[corner_path_index - 1]
 	var outgoing_direction: Vector3 = path[corner_path_index + 1] - corner_position
 	incoming_direction.y = 0.0
 	outgoing_direction.y = 0.0
 	if incoming_direction.length_squared() <= 0.0001 or outgoing_direction.length_squared() <= 0.0001:
-		return move_speed
+		return get_active_move_speed()
 	incoming_direction = incoming_direction.normalized()
 	outgoing_direction = outgoing_direction.normalized()
 	var direction_dot: float = clampf(incoming_direction.dot(outgoing_direction), -1.0, 1.0)
@@ -243,7 +255,7 @@ func _get_turn_alignment_speed_limit(facing_direction: Vector3, desired_directio
 	horizontal_facing.y = 0.0
 	horizontal_desired.y = 0.0
 	if horizontal_facing.length_squared() <= 0.0001 or horizontal_desired.length_squared() <= 0.0001:
-		return move_speed
+		return get_active_move_speed()
 	horizontal_facing = horizontal_facing.normalized()
 	horizontal_desired = horizontal_desired.normalized()
 	var alignment_dot: float = clampf(horizontal_facing.dot(horizontal_desired), -1.0, 1.0)
@@ -252,8 +264,9 @@ func _get_turn_alignment_speed_limit(facing_direction: Vector3, desired_directio
 
 
 func _get_speed_limit_for_turn_angle(angle_degrees: float) -> float:
+	var active_move_speed: float = get_active_move_speed()
 	if angle_degrees <= CORNER_SLOWDOWN_START_ANGLE_DEGREES:
-		return move_speed
+		return active_move_speed
 	var turn_severity: float = clampf(
 		(angle_degrees - CORNER_SLOWDOWN_START_ANGLE_DEGREES)
 			/ (CORNER_FULL_SLOWDOWN_ANGLE_DEGREES - CORNER_SLOWDOWN_START_ANGLE_DEGREES),
@@ -261,7 +274,7 @@ func _get_speed_limit_for_turn_angle(angle_degrees: float) -> float:
 		1.0
 	)
 	var speed_ratio: float = lerpf(1.0, MIN_CORNER_SPEED_RATIO, turn_severity)
-	return move_speed * speed_ratio
+	return active_move_speed * speed_ratio
 
 
 func _approach_horizontal_speed(direction: Vector3, target_speed: float, delta: float) -> void:

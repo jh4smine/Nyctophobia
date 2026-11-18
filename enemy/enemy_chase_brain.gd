@@ -82,6 +82,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 
+	_set_behavior_state(_state)
 	_perception.connect(&"target_detected", Callable(self, "_on_target_detected"))
 	_perception.connect(&"target_lost", Callable(self, "_on_target_lost"))
 	_perception.connect(&"sound_heard", Callable(self, "_on_sound_heard"))
@@ -107,6 +108,11 @@ func _physics_process(delta: float) -> void:
 
 func get_state_name() -> String:
 	return BehaviorState.keys()[_state]
+
+
+func _set_behavior_state(next_state: BehaviorState) -> void:
+	_state = next_state
+	_enemy.call(&"set_chase_mode", next_state == BehaviorState.CHASE)
 
 
 func _log_patrol_selection_diagnostic(event_name: String, detail: String) -> void:
@@ -203,7 +209,7 @@ func _tick_search(delta: float) -> void:
 		_enemy.call(&"stop_moving")
 		_investigation_active = false
 		_has_last_known_position = false
-		_state = BehaviorState.PATROL
+		_set_behavior_state(BehaviorState.PATROL)
 		print("Enemy search failed; returning to patrol.")
 		return
 
@@ -679,10 +685,10 @@ func _begin_investigation() -> void:
 	_patrol_destination_active = false
 	_active_patrol_point = null
 	if not _has_last_known_position:
-		_state = BehaviorState.PATROL
+		_set_behavior_state(BehaviorState.PATROL)
 		return
 
-	_state = BehaviorState.INVESTIGATE
+	_set_behavior_state(BehaviorState.INVESTIGATE)
 	_investigation_active = true
 	_investigation_recovery_attempted = false
 	_enemy.call(&"move_to", _last_known_position)
@@ -758,14 +764,14 @@ func _end_investigation() -> void:
 	_active_patrol_point = null
 	_has_chase_destination = false
 	_has_last_known_position = false
-	_state = BehaviorState.PATROL
+	_set_behavior_state(BehaviorState.PATROL)
 	print("Enemy could not reach the last known area after one recovery attempt; returning to patrol.")
 
 
 func _begin_search() -> void:
 	_enemy.call(&"stop_moving")
 	_investigation_active = false
-	_state = BehaviorState.SEARCH
+	_set_behavior_state(BehaviorState.SEARCH)
 	_search_elapsed = 0.0
 	_search_scan_state = _new_turn_scan_state()
 	print("Enemy searching the last known area.")
@@ -778,10 +784,11 @@ func _on_target_detected(target: Node3D) -> void:
 		return
 	if _state == BehaviorState.CHASE and _current_target == target:
 		_sight_loss_grace_remaining = chase_sight_loss_grace
+		_set_behavior_state(BehaviorState.CHASE)
 		return
 
 	_current_target = target
-	_state = BehaviorState.CHASE
+	_set_behavior_state(BehaviorState.CHASE)
 	_sight_loss_grace_remaining = chase_sight_loss_grace
 	_enemy.call(&"stop_moving")
 	_cancel_observation()
