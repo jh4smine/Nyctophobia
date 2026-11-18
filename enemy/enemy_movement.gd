@@ -9,6 +9,9 @@ extends CharacterBody3D
 
 const TARGET_CHANGE_EPSILON: float = 0.1
 const SETTLED_SPEED_THRESHOLD: float = 0.05
+const CORNER_SLOWDOWN_START_ANGLE_DEGREES: float = 25.0
+const CORNER_FULL_SLOWDOWN_ANGLE_DEGREES: float = 110.0
+const MIN_CORNER_SPEED_RATIO: float = 0.5
 
 @onready var navigation_agent: NavigationAgent3D = $NavigationAgent3D
 
@@ -96,7 +99,8 @@ func _follow_navigation_path(delta: float) -> void:
 				2.0 * horizontal_deceleration *
 				maxf(distance_to_target - navigation_agent.target_desired_distance, 0.0)
 			)
-			_approach_horizontal_speed(correction_direction, minf(move_speed, correction_speed), delta)
+			var facing_direction: Vector3 = _turn_toward_direction(correction_direction, delta)
+			_approach_horizontal_speed(facing_direction, minf(move_speed, correction_speed), delta)
 		else:
 			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 
@@ -139,37 +143,125 @@ func _follow_navigation_path(delta: float) -> void:
 		if _request_door_ahead(direction):
 			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 			return
-		var desired_yaw: float = atan2(-direction.x, -direction.z)
-		var maximum_turn: float = deg_to_rad(turn_speed_degrees) * delta
-		var smoothed_yaw: float = rotate_toward(global_rotation.y, desired_yaw, maximum_turn)
-		global_rotation = Vector3(0.0, smoothed_yaw, 0.0)
-		# Use the remaining full path length so a nearby intermediate corner does
-		# not trigger braking; subtract the arrival radius before computing the
-		# physical stopping speed for the final target.
+		var facing_direction: Vector3 = _turn_toward_direction(direction, delta)
+		var current_navigation_path: PackedVector3Array = navigation_agent.get_current_navigation_path()
+		var current_path_index: int = navigation_agent.get_current_navigation_path_index()
+		# Use the remaining path length for final-destination braking. Corner
+		# braking is calculated separately from the next path vertex below.
 		var remaining_braking_distance: float = maxf(
-			_get_remaining_path_distance(next_path_position) - navigation_agent.target_desired_distance,
+			_get_remaining_path_distance(next_path_position, current_navigation_path, current_path_index)
+				- navigation_agent.target_desired_distance,
 			0.0
 		)
-		var stopping_speed: float = sqrt(2.0 * horizontal_deceleration * remaining_braking_distance)
-		_approach_horizontal_speed(direction, minf(move_speed, stopping_speed), delta)
+		var destination_speed_limit: float = sqrt(2.0 * horizontal_deceleration * remaining_braking_distance)
+		var corner_speed_limit: float = _get_corner_speed_limit(
+			current_navigation_path,
+			current_path_index,
+			next_path_position
+		)
+		var turn_alignment_speed_limit: float = _get_turn_alignment_speed_limit(
+			facing_direction,
+			direction
+		)
+		var target_speed: float = minf(
+			move_speed,
+			minf(destination_speed_limit, minf(corner_speed_limit, turn_alignment_speed_limit))
+		)
+		_approach_horizontal_speed(facing_direction, target_speed, delta)
 	else:
 		_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 
 
-func _get_remaining_path_distance(next_path_position: Vector3) -> float:
-	var path: PackedVector3Array = navigation_agent.get_current_navigation_path()
+func _turn_toward_direction(direction: Vector3, delta: float) -> Vector3:
+	var horizontal_direction: Vector3 = direction
+	horizontal_direction.y = 0.0
+	if horizontal_direction.length_squared() <= 0.0001:
+		return Vector3.ZERO
+	horizontal_direction = horizontal_direction.normalized()
+	var desired_yaw: float = atan2(-horizontal_direction.x, -horizontal_direction.z)
+	var maximum_turn: float = deg_to_rad(turn_speed_degrees) * delta
+	var smoothed_yaw: float = rotate_toward(global_rotation.y, desired_yaw, maximum_turn)
+	global_rotation = Vector3(0.0, smoothed_yaw, 0.0)
+	var facing_direction: Vector3 = -global_basis.z
+	facing_direction.y = 0.0
+	return facing_direction.normalized()
+
+
+func _get_remaining_path_distance(
+	next_path_position: Vector3,
+	path: PackedVector3Array,
+	next_path_index: int
+) -> float:
 	if path.is_empty():
 		return navigation_agent.distance_to_target()
 
-	var next_path_index: int = clampi(
-		navigation_agent.get_current_navigation_path_index(),
+	var clamped_path_index: int = clampi(
+		next_path_index,
 		0,
 		path.size() - 1
 	)
 	var remaining_distance: float = global_position.distance_to(next_path_position)
-	for path_index: int in range(next_path_index + 1, path.size()):
+	for path_index: int in range(clamped_path_index + 1, path.size()):
 		remaining_distance += path[path_index - 1].distance_to(path[path_index])
 	return remaining_distance
+
+
+func _get_corner_speed_limit(
+	path: PackedVector3Array,
+	corner_path_index: int,
+	corner_position: Vector3
+) -> float:
+	if path.is_empty() or corner_path_index <= 0 or corner_path_index + 1 >= path.size():
+		return move_speed
+
+	var incoming_direction: Vector3 = corner_position - path[corner_path_index - 1]
+	var outgoing_direction: Vector3 = path[corner_path_index + 1] - corner_position
+	incoming_direction.y = 0.0
+	outgoing_direction.y = 0.0
+	if incoming_direction.length_squared() <= 0.0001 or outgoing_direction.length_squared() <= 0.0001:
+		return move_speed
+	incoming_direction = incoming_direction.normalized()
+	outgoing_direction = outgoing_direction.normalized()
+	var direction_dot: float = clampf(incoming_direction.dot(outgoing_direction), -1.0, 1.0)
+	var corner_angle_degrees: float = rad_to_deg(acos(direction_dot))
+	var corner_target_speed: float = _get_speed_limit_for_turn_angle(corner_angle_degrees)
+	var distance_to_corner: Vector3 = corner_position - global_position
+	distance_to_corner.y = 0.0
+	var braking_distance: float = maxf(
+		distance_to_corner.length() - navigation_agent.path_desired_distance,
+		0.0
+	)
+	return sqrt(
+		corner_target_speed * corner_target_speed
+			+ 2.0 * horizontal_deceleration * braking_distance
+	)
+
+
+func _get_turn_alignment_speed_limit(facing_direction: Vector3, desired_direction: Vector3) -> float:
+	var horizontal_facing: Vector3 = facing_direction
+	var horizontal_desired: Vector3 = desired_direction
+	horizontal_facing.y = 0.0
+	horizontal_desired.y = 0.0
+	if horizontal_facing.length_squared() <= 0.0001 or horizontal_desired.length_squared() <= 0.0001:
+		return move_speed
+	horizontal_facing = horizontal_facing.normalized()
+	horizontal_desired = horizontal_desired.normalized()
+	var alignment_dot: float = clampf(horizontal_facing.dot(horizontal_desired), -1.0, 1.0)
+	var misalignment_degrees: float = rad_to_deg(acos(alignment_dot))
+	return _get_speed_limit_for_turn_angle(misalignment_degrees)
+
+
+func _get_speed_limit_for_turn_angle(angle_degrees: float) -> float:
+	if angle_degrees <= CORNER_SLOWDOWN_START_ANGLE_DEGREES:
+		return move_speed
+	var turn_severity: float = clampf(
+		(angle_degrees - CORNER_SLOWDOWN_START_ANGLE_DEGREES)
+			/ (CORNER_FULL_SLOWDOWN_ANGLE_DEGREES - CORNER_SLOWDOWN_START_ANGLE_DEGREES),
+		0.0,
+		1.0
+	)
+	var speed_ratio: float = lerpf(1.0, MIN_CORNER_SPEED_RATIO, turn_severity)
+	return move_speed * speed_ratio
 
 
 func _approach_horizontal_speed(direction: Vector3, target_speed: float, delta: float) -> void:
@@ -183,7 +275,7 @@ func _approach_horizontal_speed(direction: Vector3, target_speed: float, delta: 
 		velocity.x = 0.0
 		velocity.z = 0.0
 	elif Vector2(direction.x, direction.z).length_squared() > 0.0001:
-		# Preserve the current path-following direction while changing speed.
+		# Follow the smoothed facing direction while changing speed.
 		var horizontal_direction := Vector2(direction.x, direction.z).normalized()
 		velocity.x = horizontal_direction.x * next_speed
 		velocity.z = horizontal_direction.y * next_speed
