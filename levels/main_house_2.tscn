@@ -64,7 +64,7 @@ transform = Transform3D(1, -5.684342e-14, -2.3283064e-10, -1.364242e-12, 1, 0, 0
 transform = Transform3D(1, -5.684342e-14, 0, -4.5474735e-13, 1, 0, 0, 0, 1.0000001, 31.873478, -4.8329835, -2.8294494)
 
 [node name="Room3" parent="NavigationRegion3D" unique_id=1588537094 instance=ExtResource("6_aw1qi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.815644, -4.4683456, -20.8549)
+transform = Transform3D(1, -5.684342e-14, -2.3283064e-10, -1.364242e-12, 1, 0, 0, 0, 1.0000004, 14.990859, -4.468329, -20.723177)
 
 [node name="Room4" type="Node3D" parent="NavigationRegion3D" unique_id=703337321]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9391241, -5.120779, -15.059895)
