@@ -17,6 +17,8 @@ var _closed_collision_layer: int
 var _closed_collision_mask: int
 var _enemy_passage_enemies: Array[CharacterBody3D] = []
 var _enemy_passage_waiters: Array[CharacterBody3D] = []
+var _requested_enemy_open_animation: StringName = &"open"
+var _active_close_animation: StringName = &"close"
 
 
 func _ready() -> void:
@@ -49,6 +51,56 @@ func get_enemy_safe_approach_distance(enemy_radius: float) -> float:
 			swing_offset.y = 0.0
 			swing_radius = maxf(swing_radius, swing_offset.length())
 	return swing_radius + enemy_radius * 1.5
+
+
+## Describes the door's actual swing side and the minimum safe distance before
+## an enemy passage request can start an animation that may sweep toward it.
+func get_enemy_swing_plan(enemy_body: CharacterBody3D, enemy_radius: float) -> Dictionary:
+	var door_root := get_parent().get_parent() as Node3D
+	var box_shape := _collision_shape.shape as BoxShape3D
+	if door_root == null or box_shape == null or not is_instance_valid(enemy_body):
+		return {"valid": false, "safe_to_open": false}
+
+	var normal: Vector3 = door_root.global_basis.z
+	normal.y = 0.0
+	normal = normal.normalized()
+	if normal.length_squared() <= 0.0001:
+		return {"valid": false, "safe_to_open": false}
+	var signed_side: float = (enemy_body.global_position - door_root.global_position).dot(normal)
+	var side_sign: float = signf(signed_side)
+	# The existing positive-Y clip swings the leaf's local +X axis toward local
+	# -Z, which is the negative side of this root's doorway normal.
+	var away_open_animation: StringName = &"open_away" if side_sign < 0.0 else &"open"
+	var leaf_half_depth: float = box_shape.size.z * _collision_shape.global_basis.z.length() * 0.5
+	var required_standoff: float = leaf_half_depth + enemy_radius
+	var swept_volume_clearance: float = get_enemy_safe_approach_distance(enemy_radius)
+	var animation_name: StringName = animation_player.current_animation if animation_player != null else &""
+	var animation_sweeps_negative_side: bool = animation_name in [&"open", &"close"]
+	var animation_sweeps_positive_side: bool = animation_name in [&"open_away", &"close_away"]
+	var active_swing_toward_enemy: bool = animation_player != null \
+		and animation_player.is_playing() \
+		and ((side_sign < 0.0 and animation_sweeps_negative_side) \
+		or (side_sign > 0.0 and animation_sweeps_positive_side))
+	if active_swing_toward_enemy:
+		# The leaf is already moving on the enemy's side (for example, a player
+		# opened it first). Keep the capsule outside the full swept radius.
+		required_standoff = maxf(required_standoff, swept_volume_clearance)
+	var is_fully_open: bool = toggle and interactable
+	if is_fully_open:
+		required_standoff = 0.0
+	var swing_direction: Vector3 = normal if away_open_animation == &"open_away" else -normal
+	return {
+		"valid": true,
+		"signed_side": signed_side,
+		"open_animation": away_open_animation,
+		"active_animation": animation_name,
+		"active_swing_toward_enemy": active_swing_toward_enemy,
+		"swing_direction": swing_direction,
+		"required_standoff": required_standoff,
+		"safe_to_open": is_fully_open or absf(signed_side) >= required_standoff,
+		"opens_away_from_enemy": side_sign != 0.0
+			and swing_direction.dot(normal * side_sign) < 0.0
+	}
 
 
 ## Tests the enemy's horizontal travel corridor against the actual door leaf bounds.
@@ -90,19 +142,103 @@ func is_enemy_in_approach_corridor(
 	return absf(enemy_center_y - _collision_shape.global_position.y) <= enemy_height * 0.5 + door_half_height
 
 
+## Measures the physical opening across the door's local width axis. The door leaf is
+## excluded so the frame jambs define the clear span when the leaf is open or closed.
+func get_enemy_passage_geometry(
+	enemy_radius: float,
+	enemy_center: Vector3,
+	excluded_body: CollisionObject3D = null
+) -> Dictionary:
+	var door_root := get_parent().get_parent() as Node3D
+	var box_shape := _collision_shape.shape as BoxShape3D
+	if door_root == null or box_shape == null:
+		return {"valid": false, "reason": "door_root_or_box_shape_unavailable"}
+
+	var lateral_axis: Vector3 = door_root.global_basis.x.normalized()
+	var traversal_normal: Vector3 = door_root.global_basis.z.normalized()
+	lateral_axis.y = 0.0
+	traversal_normal.y = 0.0
+	lateral_axis = lateral_axis.normalized()
+	traversal_normal = traversal_normal.normalized()
+	if lateral_axis.length_squared() <= 0.0001 or traversal_normal.length_squared() <= 0.0001:
+		return {"valid": false, "reason": "door_axes_degenerate"}
+
+	var probe_origin: Vector3 = door_root.global_position
+	probe_origin.y = enemy_center.y
+	var leaf_width: float = box_shape.size.x * _collision_shape.global_basis.x.length()
+	var probe_distance: float = maxf(leaf_width * 1.5, leaf_width + enemy_radius * 2.0)
+	var excluded_rids: Array[RID] = [get_rid()]
+	if is_instance_valid(excluded_body):
+		excluded_rids.append(excluded_body.get_rid())
+	var negative_hit: Dictionary = _raycast_doorway_width_side(
+		probe_origin, -lateral_axis, probe_distance, excluded_rids
+	)
+	var positive_hit: Dictionary = _raycast_doorway_width_side(
+		probe_origin, lateral_axis, probe_distance, excluded_rids
+	)
+
+	var centerline: Vector3 = probe_origin
+	var opening_width: float = leaf_width
+	var geometry_source: String = "door_leaf_width_fallback"
+	if not negative_hit.is_empty() and not positive_hit.is_empty():
+		var negative_distance: float = (probe_origin - negative_hit["position"]).dot(lateral_axis)
+		var positive_distance: float = (positive_hit["position"] - probe_origin).dot(lateral_axis)
+		if negative_distance > 0.0 and positive_distance > 0.0:
+			opening_width = negative_distance + positive_distance
+			centerline += lateral_axis * ((positive_distance - negative_distance) * 0.5)
+			geometry_source = "physical_frame_raycast"
+
+	var remaining_half_clearance: float = opening_width * 0.5 - enemy_radius
+	var safety_margin: float = minf(enemy_radius * 0.15, maxf(remaining_half_clearance, 0.0) * 0.25)
+	var safe_lateral_tolerance: float = maxf(remaining_half_clearance - safety_margin, 0.0)
+	var leaf_depth: float = box_shape.size.z * _collision_shape.global_basis.z.length()
+	var minimum_standoff: float = leaf_depth * 0.5 + enemy_radius * 1.5
+	return {
+		"valid": opening_width > enemy_radius * 2.0,
+		"reason": "opening_narrower_than_enemy" if opening_width <= enemy_radius * 2.0 else "",
+		"centerline": centerline,
+		"traversal_normal": traversal_normal,
+		"lateral_axis": lateral_axis,
+		"opening_width": opening_width,
+		"safe_lateral_tolerance": safe_lateral_tolerance,
+		"minimum_standoff": minimum_standoff,
+		"geometry_source": geometry_source
+	}
+
+
+func _raycast_doorway_width_side(
+	origin: Vector3,
+	direction: Vector3,
+	distance: float,
+	excluded_rids: Array[RID]
+) -> Dictionary:
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		origin,
+		origin + direction * distance
+	)
+	query.exclude = excluded_rids
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	return space_state.intersect_ray(query)
+
+
 func open_for_enemy(enemy_body: CharacterBody3D) -> void:
 	request_enemy_passage(enemy_body)
 
 
 ## Returns true when an already-open door is ready for immediate enemy passage.
 ## Otherwise, the enemy is queued and notified when the opening animation finishes.
-func request_enemy_passage(enemy_body: CharacterBody3D) -> bool:
+func request_enemy_passage(enemy_body: CharacterBody3D, enemy_radius: float = 0.0) -> bool:
 	if not is_instance_valid(enemy_body):
 		return false
 
 	if toggle and interactable:
 		_track_enemy_passage(enemy_body)
 		return true
+	var swing_plan: Dictionary = get_enemy_swing_plan(enemy_body, enemy_radius)
+	if bool(swing_plan.get("valid", false)):
+		_requested_enemy_open_animation = swing_plan["open_animation"]
 
 	_queue_enemy_passage(enemy_body)
 	if interactable and not toggle:
@@ -126,10 +262,16 @@ func interact():
 	toggle = !toggle
 
 	if toggle:
-		animation_player.play("open")
+		if not _enemy_passage_waiters.is_empty():
+			var enemy_open_animation: StringName = _requested_enemy_open_animation
+			_active_close_animation = &"close_away" if enemy_open_animation == &"open_away" else &"close"
+			animation_player.play(enemy_open_animation)
+		else:
+			_active_close_animation = &"close"
+			animation_player.play("open")
 	else:
 		_notify_enemy_passage_closing()
-		animation_player.play("close")
+		animation_player.play(_active_close_animation)
 		# Disable collision while closing so the leaf cannot trap either character.
 		_collision_shape.set_deferred(&"disabled", true)
 

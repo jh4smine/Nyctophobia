@@ -25,9 +25,6 @@ enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 @export_range(0.0, 3.0, 0.1) var hearing_retarget_cooldown: float = 0.8
 @export_range(0.2, 5.0, 0.1) var hearing_retarget_distance: float = 1.2
 
-@export_group("Patrol Selection Diagnostics")
-@export var patrol_selection_diagnostics_enabled: bool = false
-
 const PATROL_POINTS_PATH: NodePath = ^"../../PatrolPoints"
 const EXTENDED_PATROL_POINTS_PATH: NodePath = ^"../../ExtendedPatrolPoints"
 const PATROL_ROOM4_GROUP: StringName = &"patrol_room4"
@@ -113,11 +110,6 @@ func get_state_name() -> String:
 func _set_behavior_state(next_state: BehaviorState) -> void:
 	_state = next_state
 	_enemy.call(&"set_chase_mode", next_state == BehaviorState.CHASE)
-
-
-func _log_patrol_selection_diagnostic(event_name: String, detail: String) -> void:
-	if patrol_selection_diagnostics_enabled:
-		print("[PatrolSelectionDiag] %s | %s" % [event_name, detail])
 
 
 func _tick_patrol(delta: float) -> void:
@@ -365,14 +357,12 @@ func _get_closest_navigation_point(
 			continue
 		if (NavigationServer3D.region_get_navigation_layers(region) & navigation_layers) == 0:
 			continue
-
 		var region_point: Vector3 = NavigationServer3D.region_get_closest_point(region, world_position)
 		var region_distance: float = world_position.distance_to(region_point)
 		if not found_projection or region_distance < closest_distance:
 			found_projection = true
 			closest_point = region_point
 			closest_distance = region_distance
-
 	if not found_projection:
 		return {}
 	return {"position": closest_point, "distance": closest_distance}
@@ -472,25 +462,10 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 		var inside_arrival_envelope: bool = distance_to_destination <= arrival_distance
 		var recently_visited: bool = _recent_patrol_points.has(point)
 
-		if inside_arrival_envelope:
-			_log_patrol_selection_diagnostic(
-				"patrol_candidate_rejected",
-				"%s reason=inside_arrival_envelope distance=%.3f threshold=%.3f" % [
-					point.name, distance_to_destination, arrival_distance,
-				]
-			)
-		else:
+		if not inside_arrival_envelope:
 			non_arrival_candidates.append(candidate)
 			if not recently_visited:
 				preferred_candidates.append(candidate)
-
-		if recently_visited:
-			_log_patrol_selection_diagnostic(
-				"patrol_candidate_recently_visited",
-				"%s history_size=%d is_last_visit=%s" % [
-					point.name, _recent_patrol_points.size(), point == last_visited_point,
-				]
-			)
 
 		if point != last_visited_point:
 			non_last_visit_candidates.append(candidate)
@@ -508,31 +483,15 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 				non_arrival_nonlast_candidates.append(candidate)
 		if not non_arrival_nonlast_candidates.is_empty():
 			selection_candidates = non_arrival_nonlast_candidates
-			_log_patrol_selection_diagnostic(
-				"patrol_selection_fallback",
-				"relaxed=older_recent_history kept_arrival_filter=true kept_last_visit_exclusion=true candidates=%d" % selection_candidates.size()
-			)
 		elif not non_last_nonrecent_candidates.is_empty():
 			selection_candidates = non_last_nonrecent_candidates
-			_log_patrol_selection_diagnostic(
-				"patrol_selection_fallback",
-				"relaxed=arrival_envelope kept_recent_visit_preference=true kept_last_visit_exclusion=true candidates=%d" % selection_candidates.size()
-			)
 		elif not non_last_visit_candidates.is_empty():
 			selection_candidates = non_last_visit_candidates
-			_log_patrol_selection_diagnostic(
-				"patrol_selection_fallback",
-				"relaxed=arrival_envelope_and_older_recent_history kept_last_visit_exclusion=true candidates=%d" % selection_candidates.size()
-			)
 
 	if selection_candidates.is_empty():
 		# A single reachable point can be both the last visit and already within
 		# arrival range. Reuse it rather than leaving patrol without a destination.
 		selection_candidates = eligible_candidates
-		_log_patrol_selection_diagnostic(
-			"patrol_selection_fallback",
-			"relaxed=arrival_and_last_visit_restrictions reason=no_other_reachable_candidate candidates=%d" % selection_candidates.size()
-		)
 
 	var selected_candidate: Dictionary = _select_weighted_patrol_candidate(selection_candidates)
 	if selected_candidate.is_empty():
@@ -790,7 +749,7 @@ func _on_target_detected(target: Node3D) -> void:
 	_current_target = target
 	_set_behavior_state(BehaviorState.CHASE)
 	_sight_loss_grace_remaining = chase_sight_loss_grace
-	_enemy.call(&"stop_moving")
+	_enemy.call(&"stop_moving", true)
 	_cancel_observation()
 	_investigation_active = false
 	_has_chase_destination = false
