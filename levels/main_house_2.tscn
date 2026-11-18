@@ -92,26 +92,6 @@ data = PackedVector3Array(-1, -1, 1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1,
 [sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_0hc2y"]
 data = PackedVector3Array(-1, -1, 1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, -1, 1, -1, -1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, -1, 1, -1, -1, 1, 1, -1, 1, -1, -1, 1, 1, 1, 1, 1, -1, 1, -1, -1, 1, -1, 1, 1, 1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1, 1, -1, 1, -1, -1, 1, -1, 1, 1, -1, -1, -1, 1, -1, 1, 1, -1, -1, -1, -1, -1, -1, -1, 1, 1, -1, 1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1, 1, -1, 1, 1, 1, -1, 1, 1)
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_toyot"]
-resource_name = "Walls_Cube_034"
-_surfaces = [{
-"aabb": AABB(-1, -1, -1, 2, 2, 2),
-"attribute_data": PackedByteArray("/1////+f/7//n////1//v/9f/7//n/9//5//v/9f/3//X/9//5//P/+f/3//X/8//1//P/+fAAD/n/8//18AAP8f/3//X/8//1//f/8f/z//n/9//9//P//f/3//n/8/"),
-"format": 34896613399,
-"index_count": 36,
-"index_data": PackedByteArray("AAABAAIAAAADAAEABAAFAAYABAAHAAUACAAJAAoACAALAAkADAANAA4ADAAPAA0AEAARABIAEAATABEAFAAVABYAFAAXABUA"),
-"material": SubResource("StandardMaterial3D_qujm4"),
-"primitive": 3,
-"uv_scale": Vector4(0, 0, 0, 0),
-"vertex_count": 24,
-"vertex_data": PackedByteArray("AAAAAP//VNUAAP//AABU1QAA/////1TVAAAAAAAAVNUAAAAAAAD///////8AAP//AAD//wAA/////wAAAAD/////AAAAAFTV////////VNX/////AABU1f//AAD//1TV//8AAP///78AAP//////v/////////+/AAAAAP///78AAAAAAAD/v///AAD///+///8AAAAA/78AAAAA////v/////8AAP//AAD///////8AAP//AAD/////////////VNVU1VTVVNVU1VTVVNVU1f+//7//v/+//7//v/+//7+qKqoqqiqqKqoqqiqqKqoq/////////////////////wAA/38AAP9/AAD/fwAA/3//f/+//3//v/9//7//f/+/")
-}]
-blend_shape_mode = 0
-shadow_mesh = SubResource("ArrayMesh_juka0")
-
-[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_d3gs1"]
-data = PackedVector3Array(-1, -1, 1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, -1, 1, -1, -1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, -1, 1, -1, -1, 1, 1, -1, 1, -1, -1, 1, 1, 1, 1, 1, -1, 1, -1, -1, 1, -1, 1, 1, 1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1, 1, -1, 1, -1, -1, 1, -1, 1, 1, -1, -1, -1, 1, -1, 1, 1, -1, -1, -1, -1, -1, -1, -1, 1, 1, -1, 1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1, 1, -1, 1, 1, 1, -1, 1, 1)
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ma4xy"]
 resource_name = "Material"
 cull_mode = 2
@@ -188,6 +168,23 @@ data = PackedVector3Array(-1, -1, 1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1,
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_05fro"]
 albedo_color = Color(1.1579998, 1.1234562, 1.0746317, 0.957)
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_toyot"]
+resource_name = "Walls_Cube_034"
+_surfaces = [{
+"aabb": AABB(-1, -1, -1, 2, 2, 2),
+"attribute_data": PackedByteArray("/1////+f/7//n////1//v/9f/7//n/9//5//v/9f/3//X/9//5//P/+f/3//X/8//1//P/+fAAD/n/8//18AAP8f/3//X/8//1//f/8f/z//n/9//9//P//f/3//n/8/"),
+"format": 34896613399,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAAADAAEABAAFAAYABAAHAAUACAAJAAoACAALAAkADAANAA4ADAAPAA0AEAARABIAEAATABEAFAAVABYAFAAXABUA"),
+"material": SubResource("StandardMaterial3D_qujm4"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAAAAP//VNUAAP//AABU1QAA/////1TVAAAAAAAAVNUAAAAAAAD///////8AAP//AAD//wAA/////wAAAAD/////AAAAAFTV////////VNX/////AABU1f//AAD//1TV//8AAP///78AAP//////v/////////+/AAAAAP///78AAAAAAAD/v///AAD///+///8AAAAA/78AAAAA////v/////8AAP//AAD///////8AAP//AAD/////////////VNVU1VTVVNVU1VTVVNVU1f+//7//v/+//7//v/+//7+qKqoqqiqqKqoqqiqqKqoq/////////////////////wAA/38AAP9/AAD/fwAA/3//f/+//3//v/9//7//f/+/")
+}]
+blend_shape_mode = 0
+shadow_mesh = SubResource("ArrayMesh_juka0")
 
 [sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_qvdva"]
 data = PackedVector3Array(-1, -1, 1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, -1, 1, -1, -1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, -1, 1, -1, -1, 1, 1, -1, 1, -1, -1, 1, 1, 1, 1, 1, -1, 1, -1, -1, 1, -1, 1, 1, 1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1, 1, -1, 1, -1, -1, 1, -1, 1, 1, -1, -1, -1, 1, -1, 1, 1, -1, -1, -1, -1, -1, -1, -1, 1, 1, -1, 1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1, 1, -1, 1, 1, 1, -1, 1, 1)
@@ -302,18 +299,6 @@ mesh = SubResource("ArrayMesh_g3viq")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room3/PlainWall2/StaticBody3D" unique_id=2072279013]
 shape = SubResource("ConcavePolygonShape3D_0hc2y")
-
-[node name="PlainWall_003" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=1370650241]
-transform = Transform3D(0.1, 0, 0, 0, 1.2, 0, 0, 0, 0.9900005, -0.98269176, 2.151996, 2.801362)
-visible = false
-material_override = SubResource("StandardMaterial3D_toyot")
-mesh = SubResource("ArrayMesh_toyot")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Room3/PlainWall_003" unique_id=1280440769]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Room3/PlainWall_003/StaticBody3D" unique_id=707513861]
-shape = SubResource("ConcavePolygonShape3D_d3gs1")
-disabled = true
 
 [node name="Wall30" type="MeshInstance3D" parent="NavigationRegion3D/Room3" unique_id=444248444]
 transform = Transform3D(5.1581806e-05, 0, -1.4999884, 0, 1.2, 0, 0.0131628625, 0, 0.005878091, 6.0172853, 0.9569652, 12.129428)
@@ -578,8 +563,8 @@ start_position = Vector3(22.3, -3.024, -9.3)
 end_position = Vector3(22.3, -3.024, -8)
 
 [node name="Door4NavigationLink" type="NavigationLink3D" parent="." unique_id=75844596]
-start_position = Vector3(13.2, -3.024, -18.1)
-end_position = Vector3(14.5, -3.024, -18.1)
+start_position = Vector3(13.2, -3.024, -18.2)
+end_position = Vector3(14.5, -3.024, -18.2)
 
 [node name="Door5NavigationLink" type="NavigationLink3D" parent="." unique_id=1617820847]
 start_position = Vector3(5.75, -3.024, -18.9)

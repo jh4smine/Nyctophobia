@@ -19,6 +19,16 @@
 [ext_resource type="Material" uid="uid://dus1brqpth6jy" path="res://blender/WoodMetalBaskets_E.tres" id="16_gaj6p"]
 [ext_resource type="Material" uid="uid://da6mvkos37i58" path="res://blender/WoodMetalBaskets_C.001.tres" id="17_a83ch"]
 [ext_resource type="PackedScene" uid="uid://cxkl3nfix4xhi" path="res://assets/props/radio.glb" id="19_qyxvw"]
+[ext_resource type="ArrayMesh" path="res://levels/door4_wall25_room_local.tres" id="20_door4wall"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door4_left"]
+size = Vector3(0.35, 2.4048, 0.98596)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door4_right"]
+size = Vector3(0.35, 2.4048, 0.93404)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door4_header"]
+size = Vector3(0.35, 0.05, 1.08)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_toyot"]
 albedo_texture = ExtResource("2_ivecm")
@@ -1170,7 +1180,7 @@ points = PackedVector3Array(-0.5000001, 0, -0.25374633, 0.49990213, 0, -0.253746
 [node name="Room3" type="Node3D" unique_id=1588537094]
 
 [node name="Door4" parent="." unique_id=1462434571 instance=ExtResource("1_kygwv")]
-transform = Transform3D(-9.293041e-08, 0, 2.091, 0, 2.185, 0, -2.126, 0, -9.1400516e-08, -0.95309126, 2.0545802, 2.6932552)
+transform = Transform3D(-9.293041e-08, 0, 2.091, 0, 2.185, 0, -2.126, 0, -9.1400516e-08, -0.95309126, 2.0545802, 2.746286)
 
 [node name="Wall29" type="MeshInstance3D" parent="." unique_id=1384871028]
 transform = Transform3D(5.1581806e-05, 0, -1.4999884, 0, 1.2, 0, 0.0131628625, 0, 0.005878091, 6.0172853, 0.9569652, 12.129428)
@@ -1352,11 +1362,25 @@ shape = SubResource("ConcavePolygonShape3D_iujtm")
 
 [node name="Wall25" parent="room3_shell" index="40" unique_id=64333004]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.65808, 1.3204737, 8.101274)
+mesh = ExtResource("20_door4wall")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/Wall25" index="0" unique_id=918447794]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/Wall25/StaticBody3D" unique_id=521701430]
 shape = SubResource("ConcavePolygonShape3D_28h0n")
+disabled = true
+
+[node name="DoorwayLeftCollision" type="CollisionShape3D" parent="room3_shell/Wall25/StaticBody3D" unique_id=2147000001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.175, 1.1976, -2.50702)
+shape = SubResource("BoxShape3D_door4_left")
+
+[node name="DoorwayRightCollision" type="CollisionShape3D" parent="room3_shell/Wall25/StaticBody3D" unique_id=2147000002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.175, 1.1976, -0.46702)
+shape = SubResource("BoxShape3D_door4_right")
+
+[node name="DoorwayHeaderCollision" type="CollisionShape3D" parent="room3_shell/Wall25/StaticBody3D" unique_id=2147000004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.175, 2.375, -1.47404)
+shape = SubResource("BoxShape3D_door4_header")
 
 [node name="Wall26" parent="room3_shell" index="41" unique_id=2060267099]
 transform = Transform3D(0.0039185286, 0, -0.9999923, 0, 1, 0, 0.9999923, 0, 0.0039185286, -10.905721, 1.3149376, 2.1734686)
