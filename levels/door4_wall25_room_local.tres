@@ -1,6 +1,6 @@
-[gd_resource type="ArrayMesh" format=4]
+[gd_resource type="ArrayMesh" format=4 uid="uid://edgv2ttbbqfv"]
 
-[ext_resource type="Texture2D" path="res://blender/room2_shell_Mat_Concrete_Gray_05-512x512.png" id="1_vafbi"]
+[ext_resource type="Texture2D" uid="uid://ci1hgpbddtk30" path="res://blender/room2_shell_Mat_Concrete_Gray_05-512x512.png" id="1_vafbi"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pptcs"]
 resource_name = "Material_4"
