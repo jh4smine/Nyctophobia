@@ -30,7 +30,7 @@ adjustment_contrast = 1.1
 adjustment_saturation = 0.8
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ok3pq"]
-size = Vector3(0.90063477, 1, 1)
+size = Vector3(0.9807129, 1, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_es8pg"]
 size = Vector3(1.8780518, 1, 1)
@@ -184,7 +184,7 @@ autoplay = true
 [node name="BasementTrigger" type="Area3D" parent="." unique_id=614780374]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="BasementTrigger" unique_id=1511868455]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.7437315, 0.8392793, -0.6253724)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.343194, 0.8392793, -0.6253724)
 shape = SubResource("BoxShape3D_ok3pq")
 
 [node name="DoorThud" type="AudioStreamPlayer" parent="." unique_id=215744080]
