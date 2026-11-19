@@ -99,6 +99,8 @@ target_position = Vector3(0, 0, -0.31)
 
 [node name="BreathingSound" type="AudioStreamPlayer3D" parent="." unique_id=339052029]
 stream = ExtResource("4_yw30f")
+volume_db = 80.0
 
 [node name="FootstepSound" type="AudioStreamPlayer3D" parent="." unique_id=1536276394]
 stream = ExtResource("5_walk")
+volume_db = 80.0
