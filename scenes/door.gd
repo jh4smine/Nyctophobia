@@ -17,7 +17,6 @@ var _closed_collision_layer: int
 var _closed_collision_mask: int
 var _enemy_passage_enemies: Array[CharacterBody3D] = []
 var _enemy_passage_waiters: Array[CharacterBody3D] = []
-var _requested_enemy_open_animation: StringName = &"open"
 var _active_close_animation: StringName = &"close"
 
 
@@ -68,9 +67,8 @@ func get_enemy_swing_plan(enemy_body: CharacterBody3D, enemy_radius: float) -> D
 		return {"valid": false, "safe_to_open": false}
 	var signed_side: float = (enemy_body.global_position - door_root.global_position).dot(normal)
 	var side_sign: float = signf(signed_side)
-	# The existing positive-Y clip swings the leaf's local +X axis toward local
-	# -Z, which is the negative side of this root's doorway normal.
-	var away_open_animation: StringName = &"open_away" if side_sign < 0.0 else &"open"
+	# Enemy passage always uses the same fixed positive-Y swing as player interaction.
+	var open_animation: StringName = &"open"
 	var leaf_half_depth: float = box_shape.size.z * _collision_shape.global_basis.z.length() * 0.5
 	var required_standoff: float = leaf_half_depth + enemy_radius
 	var swept_volume_clearance: float = get_enemy_safe_approach_distance(enemy_radius)
@@ -88,11 +86,11 @@ func get_enemy_swing_plan(enemy_body: CharacterBody3D, enemy_radius: float) -> D
 	var is_fully_open: bool = toggle and interactable
 	if is_fully_open:
 		required_standoff = 0.0
-	var swing_direction: Vector3 = normal if away_open_animation == &"open_away" else -normal
+	var swing_direction: Vector3 = -normal
 	return {
 		"valid": true,
 		"signed_side": signed_side,
-		"open_animation": away_open_animation,
+		"open_animation": open_animation,
 		"active_animation": animation_name,
 		"active_swing_toward_enemy": active_swing_toward_enemy,
 		"swing_direction": swing_direction,
@@ -229,16 +227,13 @@ func open_for_enemy(enemy_body: CharacterBody3D) -> void:
 
 ## Returns true when an already-open door is ready for immediate enemy passage.
 ## Otherwise, the enemy is queued and notified when the opening animation finishes.
-func request_enemy_passage(enemy_body: CharacterBody3D, enemy_radius: float = 0.0) -> bool:
+func request_enemy_passage(enemy_body: CharacterBody3D, _enemy_radius: float = 0.0) -> bool:
 	if not is_instance_valid(enemy_body):
 		return false
 
 	if toggle and interactable:
 		_track_enemy_passage(enemy_body)
 		return true
-	var swing_plan: Dictionary = get_enemy_swing_plan(enemy_body, enemy_radius)
-	if bool(swing_plan.get("valid", false)):
-		_requested_enemy_open_animation = swing_plan["open_animation"]
 
 	_queue_enemy_passage(enemy_body)
 	if interactable and not toggle:
@@ -262,13 +257,8 @@ func interact():
 	toggle = !toggle
 
 	if toggle:
-		if not _enemy_passage_waiters.is_empty():
-			var enemy_open_animation: StringName = _requested_enemy_open_animation
-			_active_close_animation = &"close_away" if enemy_open_animation == &"open_away" else &"close"
-			animation_player.play(enemy_open_animation)
-		else:
-			_active_close_animation = &"close"
-			animation_player.play("open")
+		_active_close_animation = &"close"
+		animation_player.play("open")
 	else:
 		_notify_enemy_passage_closing()
 		animation_player.play(_active_close_animation)

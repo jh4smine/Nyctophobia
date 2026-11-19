@@ -206,7 +206,25 @@ func _follow_doorway_alignment(delta: float) -> void:
 		_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 		return
 
-	desired_direction = desired_direction.normalized()
+	var alignment_outward_direction: Vector3 = Vector3.ZERO
+	var alignment_outward_is_valid: bool = true
+	if _doorway_maneuver_stage == DoorwayStage.ALIGN:
+		alignment_outward_direction = normal * _doorway_maneuver_side_sign
+		alignment_outward_direction.y = 0.0
+		if alignment_outward_direction.length_squared() > 0.0001:
+			alignment_outward_direction = alignment_outward_direction.normalized()
+			var inward_heading_component: float = desired_direction.dot(alignment_outward_direction)
+			if inward_heading_component < 0.0:
+				desired_direction -= alignment_outward_direction * inward_heading_component
+		else:
+			alignment_outward_is_valid = false
+			desired_direction = Vector3.ZERO
+		if desired_direction.length_squared() > 0.0001:
+			desired_direction = desired_direction.normalized()
+		else:
+			desired_direction = Vector3.ZERO
+	else:
+		desired_direction = desired_direction.normalized()
 	var facing_direction: Vector3 = _turn_toward_direction(desired_direction, delta)
 	var facing_dot: float = facing_direction.dot(desired_direction)
 	var remaining_distance: float = maxf(distance_to_stage_target - position_tolerance, 0.0)
@@ -217,9 +235,10 @@ func _follow_doorway_alignment(delta: float) -> void:
 	# aligned. Translation may stay lateral or move farther from the opening, but
 	# it must not carry the capsule inward toward the swinging leaf.
 	if _doorway_maneuver_stage == DoorwayStage.ALIGN:
-		var outward_direction: Vector3 = normal * _doorway_maneuver_side_sign
-		var outward_facing_dot: float = facing_direction.dot(outward_direction)
-		if facing_dot < DOORWAY_FACE_MOVE_ALIGNMENT_DOT or outward_facing_dot < -0.01:
+		var outward_facing_dot: float = facing_direction.dot(alignment_outward_direction)
+		if not alignment_outward_is_valid:
+			target_speed = 0.0
+		elif facing_dot < DOORWAY_FACE_MOVE_ALIGNMENT_DOT or outward_facing_dot < -0.01:
 			target_speed = 0.0
 		else:
 			var blend: float = clampf(
