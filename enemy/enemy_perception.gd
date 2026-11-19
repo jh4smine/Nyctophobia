@@ -4,6 +4,8 @@ signal target_detected(target: Node3D)
 signal target_lost(target: Node3D)
 signal sound_heard(approximate_position: Vector3, intensity: float)
 
+const AI_TRACE_ENABLED: bool = true
+
 @export_range(0.1, 100.0, 0.1) var sight_range: float = 12.0
 @export_range(0.0, 360.0, 1.0) var field_of_view_degrees: float = 90.0
 @export_range(0.0, 3.0, 0.05) var eye_height: float = 1.5
@@ -20,6 +22,11 @@ var _candidate_targets: Array[Node3D] = []
 var _candidate_last_visible_positions: Array[Vector3] = []
 var _visible_targets: Array[Node3D] = []
 var _last_visibility_failure_reason: String = ""
+
+
+func _trace(event: String) -> void:
+	if AI_TRACE_ENABLED:
+		print("[AI_TRACE][frame=%d][perception] %s" % [Engine.get_physics_frames(), event])
 
 
 func _ready() -> void:
@@ -40,6 +47,7 @@ func _physics_process(_delta: float) -> void:
 	for index: int in range(_candidate_targets.size() - 1, -1, -1):
 		var target: Node3D = _candidate_targets[index]
 		if not is_instance_valid(target):
+			_trace("CANDIDATE_REMOVED reason=target_invalid")
 			_candidate_targets.remove_at(index)
 			_candidate_last_visible_positions.remove_at(index)
 			_visible_targets.erase(target)
@@ -52,9 +60,11 @@ func _physics_process(_delta: float) -> void:
 			_candidate_last_visible_positions[index] = get_target_aim_point(target)
 			if not was_visible:
 				_visible_targets.append(target)
+				_trace("TARGET_DETECTED target=%s confirmed_position=%s" % [target.name, _candidate_last_visible_positions[index]])
 				target_detected.emit(target)
 		elif was_visible:
 			_visible_targets.erase(target)
+			_trace("TARGET_LOST_EMIT target=%s last_confirmed_position=%s reason=%s" % [target.name, _candidate_last_visible_positions[index], _last_visibility_failure_reason])
 			print("Perception lost visibility: %s." % _last_visibility_failure_reason)
 			target_lost.emit(target)
 
@@ -104,6 +114,7 @@ func hear_noise(source_position: Vector3, intensity: float, source_body: Collisi
 	var angle: float = randf_range(0.0, TAU)
 	var offset_distance: float = randf_range(0.0, uncertainty)
 	var approximate_position: Vector3 = source_position + Vector3(cos(angle) * offset_distance, 0.0, sin(angle) * offset_distance)
+	_trace("SOUND_EMIT source=%s approximate_source=%s distance=%.3f intensity=%.3f transmission=%.3f uncertainty=%.3f" % [source_position, approximate_position, distance, intensity, transmission, offset_distance])
 	sound_heard.emit(approximate_position, intensity * transmission)
 
 

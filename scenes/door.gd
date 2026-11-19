@@ -3,6 +3,8 @@ extends StaticBody3D
 signal enemy_passage_ready(enemy_body: CharacterBody3D)
 signal enemy_passage_closing(enemy_body: CharacterBody3D)
 
+const AI_TRACE_ENABLED: bool = true
+
 var toggle = false
 var interactable = true
 
@@ -19,6 +21,11 @@ var _enemy_passage_enemies: Array[CharacterBody3D] = []
 var _enemy_passage_waiters: Array[CharacterBody3D] = []
 var _requested_enemy_open_animation: StringName = &"open"
 var _active_close_animation: StringName = &"close"
+
+
+func _trace(event: String) -> void:
+	if AI_TRACE_ENABLED:
+		print("[AI_TRACE][frame=%d][door:%s] %s" % [Engine.get_physics_frames(), name, event])
 
 
 func _ready() -> void:
@@ -70,7 +77,7 @@ func get_enemy_swing_plan(enemy_body: CharacterBody3D, enemy_radius: float) -> D
 	var side_sign: float = signf(signed_side)
 	# The existing positive-Y clip swings the leaf's local +X axis toward local
 	# -Z, which is the negative side of this root's doorway normal.
-	var away_open_animation: StringName = &"open_away" if side_sign < 0.0 else &"open"
+	var enemy_open_animation: StringName = &"open"
 	var leaf_half_depth: float = box_shape.size.z * _collision_shape.global_basis.z.length() * 0.5
 	var required_standoff: float = leaf_half_depth + enemy_radius
 	var swept_volume_clearance: float = get_enemy_safe_approach_distance(enemy_radius)
@@ -81,18 +88,21 @@ func get_enemy_swing_plan(enemy_body: CharacterBody3D, enemy_radius: float) -> D
 		and animation_player.is_playing() \
 		and ((side_sign < 0.0 and animation_sweeps_negative_side) \
 		or (side_sign > 0.0 and animation_sweeps_positive_side))
-	if active_swing_toward_enemy:
+	var swing_direction: Vector3 = -normal
+	var planned_swing_toward_enemy: bool = side_sign == 0.0 \
+		or swing_direction.dot(normal * side_sign) > 0.0
+	if active_swing_toward_enemy or planned_swing_toward_enemy:
 		# The leaf is already moving on the enemy's side (for example, a player
-		# opened it first). Keep the capsule outside the full swept radius.
+		# opened it first), or the fixed enemy swing will sweep toward the capsule.
+		# Keep the capsule outside the full swept radius in either case.
 		required_standoff = maxf(required_standoff, swept_volume_clearance)
 	var is_fully_open: bool = toggle and interactable
 	if is_fully_open:
 		required_standoff = 0.0
-	var swing_direction: Vector3 = normal if away_open_animation == &"open_away" else -normal
 	return {
 		"valid": true,
 		"signed_side": signed_side,
-		"open_animation": away_open_animation,
+		"open_animation": enemy_open_animation,
 		"active_animation": animation_name,
 		"active_swing_toward_enemy": active_swing_toward_enemy,
 		"swing_direction": swing_direction,
@@ -230,11 +240,14 @@ func open_for_enemy(enemy_body: CharacterBody3D) -> void:
 ## Returns true when an already-open door is ready for immediate enemy passage.
 ## Otherwise, the enemy is queued and notified when the opening animation finishes.
 func request_enemy_passage(enemy_body: CharacterBody3D, enemy_radius: float = 0.0) -> bool:
+	_trace("PASSAGE_REQUEST enemy=%s enemy_valid=%s toggle=%s interactable=%s radius=%.3f waiters=%d" % [enemy_body.name if is_instance_valid(enemy_body) else "invalid", str(is_instance_valid(enemy_body)), str(toggle), str(interactable), enemy_radius, _enemy_passage_waiters.size()])
 	if not is_instance_valid(enemy_body):
+		_trace("PASSAGE_REQUEST_RESULT ready=false reason=invalid_enemy")
 		return false
 
 	if toggle and interactable:
 		_track_enemy_passage(enemy_body)
+		_trace("PASSAGE_REQUEST_RESULT ready=true reason=already_open tracked_enemies=%d" % _enemy_passage_enemies.size())
 		return true
 	var swing_plan: Dictionary = get_enemy_swing_plan(enemy_body, enemy_radius)
 	if bool(swing_plan.get("valid", false)):
@@ -242,7 +255,10 @@ func request_enemy_passage(enemy_body: CharacterBody3D, enemy_radius: float = 0.
 
 	_queue_enemy_passage(enemy_body)
 	if interactable and not toggle:
+		_trace("PASSAGE_REQUEST_START_OPEN animation=%s" % _requested_enemy_open_animation)
 		interact()
+	else:
+		_trace("PASSAGE_REQUEST_QUEUED reason=door_not_ready toggle=%s interactable=%s waiters=%d" % [str(toggle), str(interactable), _enemy_passage_waiters.size()])
 	return false
 
 
@@ -256,8 +272,10 @@ func release_enemy_passage(enemy_body: CharacterBody3D) -> void:
 
 func interact():
 	if not interactable:
+		_trace("INTERACT_IGNORED reason=not_interactable toggle=%s waiters=%d" % [str(toggle), _enemy_passage_waiters.size()])
 		return
 
+	_trace("INTERACT_BEGIN toggle_before=%s waiters=%d requested_open_animation=%s" % [str(toggle), _enemy_passage_waiters.size(), _requested_enemy_open_animation])
 	interactable = false
 	toggle = !toggle
 
@@ -276,6 +294,7 @@ func interact():
 		_collision_shape.set_deferred(&"disabled", true)
 
 	await animation_player.animation_finished
+	_trace("ANIMATION_FINISHED toggle=%s waiters=%d animation=%s" % [str(toggle), _enemy_passage_waiters.size(), animation_player.current_animation])
 	if not toggle:
 		_enemy_passage_enemies.clear()
 	collision_layer = _closed_collision_layer
@@ -295,8 +314,10 @@ func _notify_enemy_passage_ready() -> void:
 		var enemy_body: CharacterBody3D = _enemy_passage_waiters[index]
 		_enemy_passage_waiters.remove_at(index)
 		if not is_instance_valid(enemy_body):
+			_trace("PASSAGE_READY_SIGNAL_SKIPPED reason=invalid_waiter")
 			continue
 		_track_enemy_passage(enemy_body)
+		_trace("PASSAGE_READY_SIGNAL_EMIT enemy=%s enemy_valid=true" % enemy_body.name)
 		enemy_passage_ready.emit(enemy_body)
 
 
@@ -311,6 +332,7 @@ func _notify_enemy_passage_closing() -> void:
 		if not is_instance_valid(enemy_body):
 			_enemy_passage_enemies.remove_at(index)
 		else:
+			_trace("PASSAGE_CLOSING_SIGNAL_EMIT enemy=%s" % enemy_body.name)
 			enemy_passage_closing.emit(enemy_body)
 
 
