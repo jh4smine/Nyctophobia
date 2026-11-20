@@ -522,7 +522,7 @@ func _physics_process(delta: float) -> void:
 		)
 
 		if is_on_floor():
-			_handle_footsteps(is_sprinting)
+			_handle_footsteps(is_sprinting, is_slow_moving)
 
 	else:
 		t_bob = 0.0
@@ -557,7 +557,7 @@ func _physics_process(delta: float) -> void:
 	_update_flashlight_collision(delta)
 	_update_flashlight_light_source_occlusion()
 
-	_update_footstep_noise(delta, is_sprinting)
+	_update_footstep_noise(delta, is_sprinting, is_slow_moving)
 
 
 # Resolve the complete intended flashlight pose against nearby geometry.
@@ -1248,7 +1248,11 @@ func _headbob(time: float, on_stairs: bool = false) -> Vector3:
 	)
 
 
-func _handle_footsteps(is_sprinting: bool) -> void:
+func _handle_footsteps(is_sprinting: bool, is_slow_moving: bool = false) -> void:
+	if is_slow_moving:
+		step_triggered = false
+		return
+
 	var bob_y: float = camera.position.y - camera_start_position.y
 
 	if bob_y < prev_bob_y and not step_triggered and bob_y < -BOB_AMP * 0.4:
@@ -1272,10 +1276,10 @@ func _play_footstep_sound(is_sprinting: bool) -> void:
 		footstep_sound.play()
 
 
-func _update_footstep_noise(delta: float, is_sprinting: bool) -> void:
+func _update_footstep_noise(delta: float, is_sprinting: bool, is_slow_moving: bool = false) -> void:
 	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
 
-	if not is_on_floor() or horizontal_speed <= 0.1:
+	if not is_on_floor() or horizontal_speed <= 0.1 or is_slow_moving:
 		_noise_footstep_timer = 0.0
 		return
 
