@@ -142,6 +142,10 @@ func _ready() -> void:
 	_perception.connect(&"target_detected", Callable(self, "_on_target_detected"))
 	_perception.connect(&"target_lost", Callable(self, "_on_target_lost"))
 	_perception.connect(&"sound_heard", Callable(self, "_on_sound_heard"))
+	if _perception.has_signal(&"target_suspicious"):
+		_perception.connect(&"target_suspicious", Callable(self, "_on_target_suspicious"))
+	if _perception.has_signal(&"target_suspicion_lost"):
+		_perception.connect(&"target_suspicion_lost", Callable(self, "_on_target_suspicion_lost"))
 	_collect_patrol_points()
 	_wait_until_navigation_is_ready()
 
@@ -972,6 +976,28 @@ func _begin_search() -> void:
 	_search_moving_to_reposition = false
 
 
+## Milestone 3.1: Triggered when visual awareness passes the suspicion threshold.
+func _on_target_suspicious(target: Node3D, approximate_position: Vector3) -> void:
+	if _state == BehaviorState.PATROL:
+		var awareness_pct: int = 40
+		if _perception != null and _perception.has_method(&"get_target_awareness"):
+			awareness_pct = int(float(_perception.call(&"get_target_awareness", target)) * 100.0)
+		_log("Noticed suspicious movement nearby (awareness %d%%)..." % awareness_pct)
+		# Briefly pause in place to look/listen toward the disturbance.
+		_patrol_wait_timer = maxf(_patrol_wait_timer, 0.75)
+		_enemy.call(&"stop_moving")
+		_patrol_destination_active = false
+
+
+## Milestone 3.1: Triggered when player breaks line of sight after being glimpsed suspiciously.
+func _on_target_suspicion_lost(target: Node3D, last_seen_position: Vector3) -> void:
+	if _state == BehaviorState.PATROL:
+		_log("Suspicious movement vanished into hiding — investigating spot...")
+		_last_known_position = _to_navigation_point(last_seen_position, "suspicious_glimpse")
+		_has_last_known_position = true
+		_begin_investigation("suspicious_glimpse")
+
+
 func _on_target_detected(target: Node3D) -> void:
 	if not chase_enabled or target == null:
 		return
@@ -983,7 +1009,7 @@ func _on_target_detected(target: Node3D) -> void:
 		_set_behavior_state(BehaviorState.CHASE, "target_visible_again")
 		return
 
-	_log("Spotted the player — beginning chase!")
+	_log("Spotted the player (100% awareness) — beginning chase!")
 	_current_target = target
 	var last_visible_position: Vector3 = _perception.call(&"get_last_visible_position", target)
 	_last_known_position = _to_navigation_point(last_visible_position, "target_detected")
