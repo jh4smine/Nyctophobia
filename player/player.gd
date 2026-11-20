@@ -185,6 +185,8 @@ var _flashlight_light_source_failure_reported: bool = false
 
 @onready var footstep_sound: AudioStreamPlayer3D = get_node_or_null("FootstepSound") as AudioStreamPlayer3D
 @onready var breathing_sound: AudioStreamPlayer3D = get_node_or_null("BreathingSound") as AudioStreamPlayer3D
+@onready var flashlight_toggle_sound: AudioStreamPlayer = get_node_or_null("FlashlightToggleSound") as AudioStreamPlayer
+@onready var flashlight_off_sound: AudioStreamPlayer = get_node_or_null("FlashlightOffSound") as AudioStreamPlayer
 
 # Flashlight
 @onready var flashlight: SpotLight3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light
@@ -351,6 +353,10 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("Light"):
 		_flashlight_light_user_visible = not _flashlight_light_user_visible
 		flashlight.visible = _flashlight_light_user_visible
+		if _flashlight_light_user_visible and flashlight_toggle_sound != null:
+			flashlight_toggle_sound.play()
+		elif not _flashlight_light_user_visible and flashlight_off_sound != null:
+			flashlight_off_sound.play()
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
