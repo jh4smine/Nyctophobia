@@ -180,21 +180,26 @@ func is_target_visible(target: Node3D) -> bool:
 
 ## Receives a single footstep event. The enemy gets only an imprecise source
 ## point, never a reference to the player's current position.
+## Milestone 3.2: Directional uncertainty scales inversely with intensity (loud sounds are localized more accurately).
 func hear_noise(source_position: Vector3, intensity: float, source_body: CollisionObject3D = null) -> void:
 	if intensity <= 0.0:
 		return
 
 	var transmission: float = _get_sound_transmission(source_position, source_body)
+	var effective_intensity: float = intensity * transmission
 	var distance: float = global_position.distance_to(source_position)
-	if distance > hearing_range * intensity * transmission:
+	if distance > hearing_range * effective_intensity:
 		return
 
-	var uncertainty: float = clampf(distance * 0.12, 0.45, 1.5)
+	# Milestone 3.2: High-intensity noises give sharper acoustic localization;
+	# muffled/quiet noises have wider positional fuzziness.
+	var intensity_clarity: float = clampf(1.0 / maxf(effective_intensity, 0.5), 0.6, 2.0)
+	var uncertainty: float = clampf((distance * 0.10) * intensity_clarity, 0.3, 2.5)
 	var angle: float = randf_range(0.0, TAU)
 	var offset_distance: float = randf_range(0.0, uncertainty)
 	var approximate_position: Vector3 = source_position + Vector3(cos(angle) * offset_distance, 0.0, sin(angle) * offset_distance)
-	_trace("SOUND_EMIT source=%s approximate_source=%s distance=%.3f intensity=%.3f transmission=%.3f uncertainty=%.3f" % [source_position, approximate_position, distance, intensity, transmission, offset_distance])
-	sound_heard.emit(approximate_position, intensity * transmission)
+	_trace("SOUND_EMIT source=%s approximate_source=%s distance=%.3f intensity=%.3f transmission=%.3f effective=%.3f uncertainty=%.3f" % [source_position, approximate_position, distance, intensity, transmission, effective_intensity, offset_distance])
+	sound_heard.emit(approximate_position, effective_intensity)
 
 
 func _get_sound_transmission(source_position: Vector3, source_body: CollisionObject3D) -> float:

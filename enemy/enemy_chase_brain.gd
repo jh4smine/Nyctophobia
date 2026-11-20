@@ -18,6 +18,7 @@ extends Node
 enum BehaviorState { PATROL, CHASE, INVESTIGATE, SEARCH }
 enum SearchPhase { TURN_LEFT, PAUSE_LEFT, TURN_RIGHT, PAUSE_RIGHT }
 enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
+enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 
 @export var patrol_enabled: bool = true
 @export var chase_enabled: bool = true
@@ -37,6 +38,15 @@ enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 @export_range(0.1, 3.0, 0.05) var search_pause_duration: float = 0.4
 @export_range(0.0, 3.0, 0.1) var hearing_retarget_cooldown: float = 0.8
 @export_range(0.2, 5.0, 0.1) var hearing_retarget_distance: float = 1.2
+
+@export_group("Sound Perception Tiers")
+## Below this effective intensity, sound is treated as background ambience and ignored.
+@export_range(0.05, 0.5, 0.05) var sound_ignore_threshold: float = 0.15
+## Faint sounds (below this threshold) pause patrol to listen and softly bias future pathing.
+@export_range(0.1, 0.8, 0.05) var sound_faint_threshold: float = 0.48
+## Clear sounds (between faint and urgent) trigger deliberate walking investigation.
+## Urgent sounds (above this threshold) trigger fast alarm investigation.
+@export_range(0.8, 2.5, 0.05) var sound_urgent_threshold: float = 0.95
 ## Step 1 — minimum sound intensity that triggers a soft patrol bias (not investigation).
 @export_range(0.0, 1.0, 0.05) var patrol_sound_bias_intensity_threshold: float = 0.35
 ## Step 1 — extra weight multiplier applied to candidates near the heard position.
@@ -125,6 +135,9 @@ var _has_patrol_interrupted_position: bool = false
 ## Step 6 — post-encounter alert bias state.
 var _alert_region_position: Vector3 = Vector3.ZERO
 var _alert_region_cycles_remaining: int = 0
+
+## Milestone 3.2: Sound tier of the current active investigation.
+var _active_investigation_tier: SoundTier = SoundTier.NONE
 
 
 func _ready() -> void:
@@ -216,6 +229,9 @@ func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 				_log("Searching the area for the player...")
 	_state = next_state
 	_enemy.call(&"set_chase_mode", next_state == BehaviorState.CHASE)
+	if next_state != BehaviorState.INVESTIGATE:
+		_active_investigation_tier = SoundTier.NONE
+		_enemy.call(&"set_urgent_investigate_mode", false)
 
 
 func _tick_patrol(delta: float) -> void:
@@ -959,6 +975,8 @@ func _end_investigation(reason: String) -> void:
 	_active_patrol_point = null
 	_has_chase_destination = false
 	_has_last_known_position = false
+	_active_investigation_tier = SoundTier.NONE
+	_enemy.call(&"set_urgent_investigate_mode", false)
 	# Step 6 — record alert bias position when investigation ends without a full chase.
 	_start_alert_bias(_last_known_position)
 	_set_behavior_state(BehaviorState.PATROL, "investigation_ended:%s" % reason)
@@ -968,6 +986,8 @@ func _begin_search() -> void:
 	_trace("INVESTIGATION_END reason=destination_reached outcome=enter_search destination=%s" % _last_known_position)
 	_enemy.call(&"stop_moving")
 	_investigation_active = false
+	_active_investigation_tier = SoundTier.NONE
+	_enemy.call(&"set_urgent_investigate_mode", false)
 	_set_behavior_state(BehaviorState.SEARCH, "investigation_destination_reached")
 	_search_elapsed = 0.0
 	_search_scan_state = _new_turn_scan_state()
@@ -1050,9 +1070,15 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	if not _navigation_ready:
 		_trace("SOUND_IGNORED reason=navigation_not_ready approximate_source=%s" % approximate_position)
 		return
+
+	# Milestone 3.2: Filter out background/ambient sounds.
+	if _intensity < sound_ignore_threshold:
+		_trace("SOUND_IGNORED reason=below_ignore_threshold intensity=%.3f threshold=%.3f" % [_intensity, sound_ignore_threshold])
+		return
+
 	_trace("SOUND_RECEIVED approximate_source=%s intensity=%.3f state=%s investigating=%s" % [approximate_position, _intensity, get_state_name(), str(_investigation_active)])
-	# Sight wins over sound. The brain only receives an approximate point from
-	# Perception and never queries a hidden player's live position.
+
+	# Sight takes precedence over sound while actively chasing a visible player.
 	if _state == BehaviorState.CHASE and is_instance_valid(_current_target):
 		if bool(_perception.call(&"is_target_visible", _current_target)):
 			_trace("SOUND_IGNORED reason=player_visible approximate_source=%s" % approximate_position)
@@ -1064,39 +1090,106 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 			return
 
 	var heard_point: Vector3 = _to_navigation_point(approximate_position, "sound_event")
+
+	# Milestone 3.2: Classify acoustic urgency tier based on effective intensity.
+	var tier: SoundTier = SoundTier.CLEAR
+	if _intensity < sound_faint_threshold:
+		tier = SoundTier.FAINT
+	elif _intensity >= sound_urgent_threshold:
+		tier = SoundTier.URGENT
+
 	if _state == BehaviorState.INVESTIGATE:
-		if _hearing_cooldown_remaining > 0.0 or _horizontal_distance(heard_point, _last_known_position) < hearing_retarget_distance:
-			_trace("SOUND_IGNORED reason=%s cooldown_remaining=%.3f distance_to_investigation=%.3f" % ["hearing_cooldown" if _hearing_cooldown_remaining > 0.0 else "within_retarget_distance", _hearing_cooldown_remaining, _horizontal_distance(heard_point, _last_known_position)])
-			return
+		# Milestone 3.2: Acoustic Urgency Preemption — louder noises override cooldown/distance filters!
+		var preemption: bool = tier > _active_investigation_tier
+		if not preemption:
+			if _hearing_cooldown_remaining > 0.0 or _horizontal_distance(heard_point, _last_known_position) < hearing_retarget_distance:
+				_trace("SOUND_IGNORED reason=%s cooldown_remaining=%.3f distance_to_investigation=%.3f" % ["hearing_cooldown" if _hearing_cooldown_remaining > 0.0 else "within_retarget_distance", _hearing_cooldown_remaining, _horizontal_distance(heard_point, _last_known_position)])
+				return
+
+		_active_investigation_tier = tier
 		_last_known_position = heard_point
 		_has_last_known_position = true
 		_investigation_recovery_attempted = false
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
-		_log("Heard another sound — redirecting investigation")
-		_trace("SOUND_INVESTIGATION_RETARGET destination=%s" % _last_known_position)
+
+		if tier == SoundTier.URGENT:
+			_enemy.call(&"set_urgent_investigate_mode", true)
+			_log("Heard loud running noise during investigation — urgently redirecting!")
+		elif preemption:
+			_log("Heard clearer noise during investigation — redirecting route!")
+		else:
+			_log("Heard another sound — updating investigation route")
+
+		_trace("SOUND_INVESTIGATION_RETARGET destination=%s tier=%s preemption=%s" % [_last_known_position, SoundTier.keys()[tier], str(preemption)])
 		_trace_investigation_path(_last_known_position, "sound_retarget")
 		_enemy.call(&"move_to", _last_known_position, "INVESTIGATE:sound_retarget")
 		return
 
-	# Step 1 — during patrol, a mid-intensity sound sets a soft positional bias
-	# toward the heard area rather than triggering a full investigation.
 	if _state == BehaviorState.PATROL:
-		if _intensity >= patrol_sound_bias_intensity_threshold:
+		if tier == SoundTier.FAINT:
+			# Faint noise: soft disturbance only. Pause to listen, drift future patrol.
 			_patrol_sound_bias_position = heard_point
 			_has_patrol_sound_bias = true
-			_log("Heard a suspicious sound — drifting patrol toward that area")
+			_patrol_wait_timer = maxf(_patrol_wait_timer, 1.2)
+			_enemy.call(&"stop_moving")
+			_patrol_destination_active = false
+			_log("Heard faint muffled sound — pausing patrol to listen, drifting route")
 			_trace("PATROL_SOUND_BIAS set position=%s intensity=%.3f" % [heard_point, _intensity])
+			return
+
+		# Clear or Urgent noise from patrol triggers an active investigation.
+		_active_investigation_tier = tier
+		_last_known_position = heard_point
+		_has_last_known_position = true
+		_hearing_cooldown_remaining = hearing_retarget_cooldown
+
+		if tier == SoundTier.URGENT:
+			_enemy.call(&"set_urgent_investigate_mode", true)
+			_log("HEARD LOUD RUNNING NOISE! Urgently investigating disturbance!")
 		else:
-			_trace("SOUND_IGNORED reason=patrol_intensity_below_bias_threshold intensity=%.3f threshold=%.3f" % [_intensity, patrol_sound_bias_intensity_threshold])
+			_enemy.call(&"set_urgent_investigate_mode", false)
+			_log("Heard clear footsteps — walking to investigate...")
+
+		_trace("SOUND_INVESTIGATION_START destination=%s tier=%s" % [_last_known_position, SoundTier.keys()[tier]])
+		_begin_investigation("sound_event_%s" % SoundTier.keys()[tier].to_lower())
+		return
+
+	if _state == BehaviorState.SEARCH:
+		if tier == SoundTier.FAINT:
+			_log("Heard faint noise while searching — paying attention")
+			_patrol_sound_bias_position = heard_point
+			_has_patrol_sound_bias = true
+			return
+
+		# Clear/Urgent noise cancels search and immediately investigates new disturbance.
+		_active_investigation_tier = tier
+		_last_known_position = heard_point
+		_has_last_known_position = true
+		_hearing_cooldown_remaining = hearing_retarget_cooldown
+
+		if tier == SoundTier.URGENT:
+			_enemy.call(&"set_urgent_investigate_mode", true)
+			_log("Heard loud running noise during search — urgently checking!")
+		else:
+			_enemy.call(&"set_urgent_investigate_mode", false)
+			_log("Heard footsteps during search — investigating new noise!")
+
+		_begin_investigation("sound_from_search")
 		return
 
 	if _state == BehaviorState.CHASE:
 		_current_target = null
+	_active_investigation_tier = tier
 	_last_known_position = heard_point
 	_has_last_known_position = true
 	_hearing_cooldown_remaining = hearing_retarget_cooldown
-	_log("Heard a sound! Moving to investigate...")
-	_trace("SOUND_INVESTIGATION_START destination=%s previous_state=%s" % [_last_known_position, get_state_name()])
+	if tier == SoundTier.URGENT:
+		_enemy.call(&"set_urgent_investigate_mode", true)
+		_log("HEARD LOUD RUNNING NOISE! Urgently investigating disturbance!")
+	else:
+		_enemy.call(&"set_urgent_investigate_mode", false)
+		_log("Heard footsteps! Moving to investigate...")
+	_trace("SOUND_INVESTIGATION_START destination=%s previous_state=%s tier=%s" % [_last_known_position, get_state_name(), SoundTier.keys()[tier]])
 	_begin_investigation("sound_event")
 
 

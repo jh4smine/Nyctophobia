@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 ## Horizontal movement speed while following a navigation path.
 @export_range(0.0, 10.0, 0.1) var move_speed: float = 2.0
+@export_range(0.0, 10.0, 0.1) var alert_investigate_speed: float = 2.6
 @export_range(0.0, 10.0, 0.1) var chase_move_speed: float = 3.2
 @export_range(0.1, 10.0, 0.1) var horizontal_acceleration: float = 3.0
 @export_range(0.1, 20.0, 0.1) var horizontal_deceleration: float = 5.0
@@ -32,6 +33,7 @@ var _destination_reached: bool = false
 var _destination_failed: bool = false
 var _destination_arrival_pending: bool = false
 var _chase_mode: bool = false
+var _urgent_investigate_mode: bool = false
 var _path_update_frames_remaining: int = 0
 var _door_waiting: bool = false
 var _waiting_door: StaticBody3D
@@ -526,9 +528,18 @@ func set_chase_mode(enabled: bool) -> void:
 	_chase_mode = enabled
 
 
+## Milestone 3.2: Selects an elevated speed cap when urgently investigating loud sounds.
+func set_urgent_investigate_mode(enabled: bool) -> void:
+	_urgent_investigate_mode = enabled
+
+
 ## Returns the speed ceiling currently used by navigation and braking calculations.
 func get_active_move_speed() -> float:
-	return chase_move_speed if _chase_mode else move_speed
+	if _chase_mode:
+		return chase_move_speed
+	if _urgent_investigate_mode:
+		return alert_investigate_speed
+	return move_speed
 
 
 func _horizontal_distance(first: Vector3, second: Vector3) -> float:
