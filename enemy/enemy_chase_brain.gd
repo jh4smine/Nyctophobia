@@ -47,6 +47,12 @@ enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 ## Clear sounds (between faint and urgent) trigger deliberate walking investigation.
 ## Urgent sounds (above this threshold) trigger fast alarm investigation.
 @export_range(0.8, 2.5, 0.05) var sound_urgent_threshold: float = 0.95
+
+@export_group("Memory & Spatial Decay")
+## Rate at which last-known player position confidence decays per second (0.05 = ~20s total lifespan).
+@export_range(0.01, 0.3, 0.01) var memory_decay_rate: float = 0.05
+## Confidence threshold below which the trail is considered cold, concluding the search early.
+@export_range(0.05, 0.4, 0.05) var memory_expiration_threshold: float = 0.15
 ## Step 1 — minimum sound intensity that triggers a soft patrol bias (not investigation).
 @export_range(0.0, 1.0, 0.05) var patrol_sound_bias_intensity_threshold: float = 0.35
 ## Step 1 — extra weight multiplier applied to candidates near the heard position.
@@ -139,6 +145,13 @@ var _alert_region_cycles_remaining: int = 0
 ## Milestone 3.2: Sound tier of the current active investigation.
 var _active_investigation_tier: SoundTier = SoundTier.NONE
 
+## Milestone 3.3: Memory confidence (1.0 = fresh/high certainty, 0.0 = completely faded).
+var _memory_confidence: float = 0.0
+## Milestone 3.3: Time in seconds since the last-known position was updated.
+var _memory_age: float = 0.0
+## Milestone 3.3: Source of the stored memory (sight, urgent sound, faint sound, etc.).
+var _memory_source_type: String = ""
+
 
 func _ready() -> void:
 	if _enemy == null:
@@ -167,6 +180,25 @@ func _physics_process(delta: float) -> void:
 	if not _navigation_ready:
 		return
 	_hearing_cooldown_remaining = maxf(0.0, _hearing_cooldown_remaining - delta)
+
+	# Milestone 3.3: Decay memory confidence over time when player is not actively seen.
+	if _has_last_known_position:
+		_memory_age += delta
+		var is_target_actively_seen: bool = (
+			_state == BehaviorState.CHASE
+			and is_instance_valid(_current_target)
+			and _perception != null
+			and bool(_perception.call(&"is_target_visible", _current_target))
+		)
+		if is_target_actively_seen:
+			_memory_confidence = 1.0
+			_memory_age = 0.0
+		else:
+			_memory_confidence = maxf(0.0, _memory_confidence - memory_decay_rate * delta)
+			if _memory_confidence <= memory_expiration_threshold:
+				if _state == BehaviorState.INVESTIGATE or _state == BehaviorState.SEARCH:
+					_log("The trail went cold (memory faded) — giving up search")
+					_end_investigation("memory_trail_cold")
 
 	match _state:
 		BehaviorState.PATROL:
@@ -317,8 +349,7 @@ func _tick_chase(delta: float) -> void:
 	_sight_loss_grace_remaining = chase_sight_loss_grace
 	var target_aim_point: Vector3 = _perception.call(&"get_target_aim_point", _current_target)
 	var target_position: Vector3 = _to_navigation_point(target_aim_point, "chase_visible_player")
-	_last_known_position = target_position
-	_has_last_known_position = true
+	_set_last_known_memory(target_position, 1.0, "chase_visible_player")
 	if not _has_chase_destination or _horizontal_distance(target_position, _last_chase_destination) >= chase_repath_distance:
 		_enemy.call(&"move_to", target_position, "CHASE:_tick_chase_visible_player")
 		_last_chase_destination = target_position
@@ -366,7 +397,7 @@ func _tick_search(delta: float) -> void:
 		_investigation_active = false
 		# Step 6 — set alert bias toward the searched area before returning.
 		_start_alert_bias(_last_known_position)
-		_has_last_known_position = false
+		_clear_last_known_memory()
 		_set_behavior_state(BehaviorState.PATROL, "search_timeout")
 		return
 
@@ -866,7 +897,17 @@ func _begin_investigation(reason: String, destination_already_failed: bool = fal
 		_has_patrol_interrupted_position = true
 		_trace("PATROL_INTERRUPTED_POSITION stored=%s reason=%s" % [_patrol_interrupted_position, reason])
 
-	var investigation_source: String = "sound_event" if reason == "sound_event" else "last_known_position"
+	# Milestone 3.4: Environmental Awareness — evaluate route reachability and wall separation.
+	var route_info: Dictionary = _evaluate_investigation_route(_last_known_position)
+	if not route_info.get("reachable", true):
+		_log("Disturbance is in a blocked area/room — attempting path recovery...")
+		if not _try_investigation_recovery():
+			_end_investigation("initial_destination_unreachable")
+			return
+	elif route_info.get("separated_by_walls", false):
+		_log("Disturbance originated through doorway/corridor — navigating to investigate")
+
+	var investigation_source: String = "sound_event" if reason.begins_with("sound_") else "last_known_position"
 	_trace("INVESTIGATION_START reason=%s source=%s original_destination=%s navigation_destination=%s %s" % [reason, investigation_source, _last_known_position, _last_known_position, _trace_context()])
 	_trace_investigation_path(_last_known_position, reason)
 	_set_behavior_state(BehaviorState.INVESTIGATE, "investigation_started:%s" % reason)
@@ -974,11 +1015,11 @@ func _end_investigation(reason: String) -> void:
 	_patrol_destination_active = false
 	_active_patrol_point = null
 	_has_chase_destination = false
-	_has_last_known_position = false
 	_active_investigation_tier = SoundTier.NONE
 	_enemy.call(&"set_urgent_investigate_mode", false)
 	# Step 6 — record alert bias position when investigation ends without a full chase.
 	_start_alert_bias(_last_known_position)
+	_clear_last_known_memory()
 	_set_behavior_state(BehaviorState.PATROL, "investigation_ended:%s" % reason)
 
 
@@ -1013,8 +1054,8 @@ func _on_target_suspicious(target: Node3D, approximate_position: Vector3) -> voi
 func _on_target_suspicion_lost(target: Node3D, last_seen_position: Vector3) -> void:
 	if _state == BehaviorState.PATROL:
 		_log("Suspicious movement vanished into hiding — investigating spot...")
-		_last_known_position = _to_navigation_point(last_seen_position, "suspicious_glimpse")
-		_has_last_known_position = true
+		var glimpse_point: Vector3 = _to_navigation_point(last_seen_position, "suspicious_glimpse")
+		_set_last_known_memory(glimpse_point, 0.75, "suspicious_glimpse")
 		_begin_investigation("suspicious_glimpse")
 
 
@@ -1032,8 +1073,8 @@ func _on_target_detected(target: Node3D) -> void:
 	_log("Spotted the player (100% awareness) — beginning chase!")
 	_current_target = target
 	var last_visible_position: Vector3 = _perception.call(&"get_last_visible_position", target)
-	_last_known_position = _to_navigation_point(last_visible_position, "target_detected")
-	_has_last_known_position = true
+	var target_nav_point: Vector3 = _to_navigation_point(last_visible_position, "target_detected")
+	_set_last_known_memory(target_nav_point, 1.0, "target_detected")
 	_trace("TARGET_DETECTED target=%s last_visible=%s projected=%s" % [target.name, last_visible_position, _last_known_position])
 	_set_behavior_state(BehaviorState.CHASE, "target_detected")
 	_sight_loss_grace_remaining = chase_sight_loss_grace
@@ -1054,8 +1095,8 @@ func _on_target_lost(target: Node3D) -> void:
 
 	# Cache only the last position perception confirmed before sight was lost.
 	var last_visible_position: Vector3 = _perception.call(&"get_last_visible_position", target)
-	_last_known_position = _to_navigation_point(last_visible_position, "target_lost")
-	_has_last_known_position = true
+	var lost_nav_point: Vector3 = _to_navigation_point(last_visible_position, "target_lost")
+	_set_last_known_memory(lost_nav_point, 0.95, "target_lost")
 	_sight_loss_grace_remaining = chase_sight_loss_grace
 	_log("Lost sight of player — moving to last known position")
 	_trace("SIGHT_LOST target=%s last_visible=%s projected=%s grace_started=%.3f %s" % [target.name, last_visible_position, _last_known_position, chase_sight_loss_grace, _trace_context()])
@@ -1107,8 +1148,7 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 				return
 
 		_active_investigation_tier = tier
-		_last_known_position = heard_point
-		_has_last_known_position = true
+		_set_last_known_memory(heard_point, 0.85 if tier == SoundTier.URGENT else 0.70, "sound_retarget")
 		_investigation_recovery_attempted = false
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
 
@@ -1139,8 +1179,7 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 
 		# Clear or Urgent noise from patrol triggers an active investigation.
 		_active_investigation_tier = tier
-		_last_known_position = heard_point
-		_has_last_known_position = true
+		_set_last_known_memory(heard_point, 0.90 if tier == SoundTier.URGENT else 0.75, "sound_patrol")
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
 
 		if tier == SoundTier.URGENT:
@@ -1163,8 +1202,7 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 
 		# Clear/Urgent noise cancels search and immediately investigates new disturbance.
 		_active_investigation_tier = tier
-		_last_known_position = heard_point
-		_has_last_known_position = true
+		_set_last_known_memory(heard_point, 0.90 if tier == SoundTier.URGENT else 0.75, "sound_search")
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
 
 		if tier == SoundTier.URGENT:
@@ -1180,8 +1218,7 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	if _state == BehaviorState.CHASE:
 		_current_target = null
 	_active_investigation_tier = tier
-	_last_known_position = heard_point
-	_has_last_known_position = true
+	_set_last_known_memory(heard_point, 0.90 if tier == SoundTier.URGENT else 0.75, "sound_chase")
 	_hearing_cooldown_remaining = hearing_retarget_cooldown
 	if tier == SoundTier.URGENT:
 		_enemy.call(&"set_urgent_investigate_mode", true)
@@ -1262,8 +1299,8 @@ func _apply_patrol_positional_biases(candidates: Array[Dictionary]) -> void:
 		candidate["weight"] = weight
 
 
-## Step 4 — picks a random navigation-valid point near the last-known position
-## for the enemy to physically check during the search phase.
+## Step 4 & Milestone 3.3: Picks a navigation-valid search point near the last-known position.
+## Search radius expands dynamically as memory confidence fades.
 func _pick_search_reposition_point() -> Vector3:
 	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if navigation_agent == null or not _has_last_known_position:
@@ -1272,11 +1309,14 @@ func _pick_search_reposition_point() -> Vector3:
 	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
 		return Vector3.ZERO
 
-	# Try a few random directions; return the first one that is both projected and
-	# reachable. Use an imprecise radius — never the player's actual location.
+	# Fresh memory (< 3s, confidence > 0.7) searches tightly (1.0 - 2.5m).
+	# Fading memory searches broadly (2.5 - 5.5m) because player had time to move.
+	var min_radius: float = lerpf(2.5, SEARCH_REPOSITION_RADIUS_MIN, _memory_confidence)
+	var max_radius: float = lerpf(5.5, SEARCH_REPOSITION_RADIUS_MAX, _memory_confidence)
+
 	for _attempt: int in range(8):
 		var angle: float = randf() * TAU
-		var radius: float = randf_range(SEARCH_REPOSITION_RADIUS_MIN, SEARCH_REPOSITION_RADIUS_MAX)
+		var radius: float = randf_range(min_radius, max_radius)
 		var candidate_position: Vector3 = _last_known_position + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 
 		var projection: Dictionary = _get_closest_navigation_point(
@@ -1326,6 +1366,68 @@ func _clear_patrol_sound_bias() -> void:
 
 ## Clears the patrol resume-point bias. Called after one successful patrol arrival.
 func _clear_patrol_interrupted_position() -> void:
+	if _has_patrol_interrupted_position:
+		_has_patrol_interrupted_position = false
+		_trace("PATROL_INTERRUPTED_POSITION cleared")
+
+
+## Milestone 3.3: Updates last-known position with confidence score and timestamp.
+func _set_last_known_memory(pos: Vector3, initial_confidence: float = 1.0, source: String = "") -> void:
+	_last_known_position = pos
+	_has_last_known_position = true
+	_memory_confidence = clampf(initial_confidence, 0.0, 1.0)
+	_memory_age = 0.0
+	_memory_source_type = source
+	_trace("MEMORY_SET pos=%s confidence=%.2f source=%s" % [pos, _memory_confidence, source])
+
+
+## Milestone 3.3: Clears memory when expired or explicitly dropped.
+func _clear_last_known_memory() -> void:
+	_has_last_known_position = false
+	_memory_confidence = 0.0
+	_memory_age = 0.0
+	_memory_source_type = ""
+	_trace("MEMORY_CLEARED")
+
+
+## Milestone 3.4: Evaluates reachability and environmental separation (e.g. walls/doorways) to a target.
+func _evaluate_investigation_route(destination: Vector3) -> Dictionary:
+	var result := {"reachable": true, "separated_by_walls": false}
+	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if navigation_agent == null:
+		return result
+	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		return result
+
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(
+		navigation_map,
+		_enemy.global_position,
+		destination,
+		true,
+		navigation_agent.navigation_layers
+	)
+
+	if path.is_empty():
+		result["reachable"] = false
+		return result
+
+	var ends_near_target: bool = path[path.size() - 1].distance_to(destination) <= PATROL_PATH_ENDPOINT_TOLERANCE
+	if not ends_near_target:
+		result["reachable"] = false
+		return result
+
+	# Direct raycast from enemy eye to target point to detect if walls/partitions separate them.
+	var space_state: PhysicsDirectSpaceState3D = _enemy.get_world_3d().direct_space_state
+	var ray_from: Vector3 = _enemy.global_position + Vector3.UP * 1.5
+	var ray_to: Vector3 = destination + Vector3.UP * 0.7
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1, [_enemy.get_rid()])
+	var hit: Dictionary = space_state.intersect_ray(query)
+	if not hit.is_empty():
+		result["separated_by_walls"] = true
+
+	return result
+
 	if _has_patrol_interrupted_position:
 		_has_patrol_interrupted_position = false
 		_trace("PATROL_INTERRUPTED_POSITION cleared")
