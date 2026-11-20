@@ -111,6 +111,10 @@ slow_movement={
 ]
 }
 
+[navigation]
+
+3d/default_cell_size=0.1
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

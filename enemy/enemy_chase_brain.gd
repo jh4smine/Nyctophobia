@@ -25,9 +25,6 @@ enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 @export_range(0.0, 3.0, 0.1) var hearing_retarget_cooldown: float = 0.8
 @export_range(0.2, 5.0, 0.1) var hearing_retarget_distance: float = 1.2
 
-@export_group("Patrol Selection Diagnostics")
-@export var patrol_selection_diagnostics_enabled: bool = false
-
 const PATROL_POINTS_PATH: NodePath = ^"../../PatrolPoints"
 const EXTENDED_PATROL_POINTS_PATH: NodePath = ^"../../ExtendedPatrolPoints"
 const PATROL_ROOM4_GROUP: StringName = &"patrol_room4"
@@ -69,6 +66,8 @@ var _observation_scan_state: Dictionary = {}
 var _navigation_ready: bool = false
 var _hearing_cooldown_remaining: float = 0.0
 var _sight_loss_grace_remaining: float = 0.0
+var _last_state_transition_reason: String = "initialization"
+var _patrol_selection_reason: String = "initial_patrol"
 
 
 func _ready() -> void:
@@ -82,6 +81,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 
+	_set_behavior_state(_state, "initialization")
 	_perception.connect(&"target_detected", Callable(self, "_on_target_detected"))
 	_perception.connect(&"target_lost", Callable(self, "_on_target_lost"))
 	_perception.connect(&"sound_heard", Callable(self, "_on_sound_heard"))
@@ -109,9 +109,31 @@ func get_state_name() -> String:
 	return BehaviorState.keys()[_state]
 
 
-func _log_patrol_selection_diagnostic(event_name: String, detail: String) -> void:
-	if patrol_selection_diagnostics_enabled:
-		print("[PatrolSelectionDiag] %s | %s" % [event_name, detail])
+func _trace(event: String) -> void:
+	pass
+
+
+func _trace_context() -> String:
+	var visible: String = "false"
+	if is_instance_valid(_current_target) and _perception != null:
+		visible = str(bool(_perception.call(&"is_target_visible", _current_target)))
+	var nav_target: String = "unavailable"
+	if _enemy != null:
+		var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+		if navigation_agent != null:
+			nav_target = str(navigation_agent.target_position)
+	return "visible=%s last_known=%s enemy=%s nav_target=%s" % [visible, _last_known_position, _enemy.global_position if _enemy != null else Vector3.ZERO, nav_target]
+
+
+func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
+	var previous_state: BehaviorState = _state
+	if previous_state != next_state:
+		print("%s -> %s" % [BehaviorState.keys()[previous_state], BehaviorState.keys()[next_state]])
+		_last_state_transition_reason = reason
+		if next_state == BehaviorState.PATROL:
+			_patrol_selection_reason = "state_entry:%s" % reason
+	_state = next_state
+	_enemy.call(&"set_chase_mode", next_state == BehaviorState.CHASE)
 
 
 func _tick_patrol(delta: float) -> void:
@@ -124,11 +146,12 @@ func _tick_patrol(delta: float) -> void:
 	if _patrol_wait_timer > 0.0:
 		_patrol_wait_timer = maxf(0.0, _patrol_wait_timer - delta)
 		if _patrol_wait_timer == 0.0:
-			_set_patrol_destination()
+			_set_patrol_destination("patrol_wait_elapsed")
 		return
 
 	if not _patrol_destination_active:
-		_set_patrol_destination()
+		_set_patrol_destination(_patrol_selection_reason)
+		_patrol_selection_reason = "patrol_destination_inactive"
 	elif bool(_enemy.call(&"has_reached_destination")):
 		if patrol_selection_mode == PatrolSelectionMode.SEQUENTIAL:
 			_patrol_index = (_patrol_index + 1) % _patrol_points.size()
@@ -141,47 +164,58 @@ func _tick_patrol(delta: float) -> void:
 		_failed_patrol_points.clear()
 		_active_patrol_point = null
 		_patrol_destination_active = false
+		_patrol_selection_reason = "patrol_destination_reached"
 		if reached_observation_point and randf() < observation_probability:
 			_begin_observation()
 		else:
 			_patrol_wait_timer = patrol_wait_time
-			print("Enemy reached patrol point; pausing before the next point.")
 	elif bool(_enemy.call(&"has_failed_destination")):
 		var failed_point_name: String = "unknown"
 		if is_instance_valid(_active_patrol_point):
 			failed_point_name = _active_patrol_point.name
 			if patrol_selection_mode == PatrolSelectionMode.CONTEXTUAL:
 				_remember_failed_patrol_point(_active_patrol_point)
-		push_warning("Enemy could not reach patrol point %s; selecting another destination." % failed_point_name)
 		if patrol_selection_mode == PatrolSelectionMode.SEQUENTIAL:
 			_patrol_index = (_patrol_index + 1) % _patrol_points.size()
 		_active_patrol_point = null
 		_patrol_destination_active = false
+		_patrol_selection_reason = "patrol_destination_failed:%s" % failed_point_name
 
 
 func _tick_chase(delta: float) -> void:
 	if not is_instance_valid(_current_target):
+		_trace("CHASE_TARGET_CLEARED reason=target_invalid %s" % _trace_context())
 		_current_target = null
-		_begin_investigation()
+		_begin_investigation("target_invalid_during_chase")
+		return
+	if bool(_enemy.call(&"has_failed_destination")):
+		_trace("CHASE_DESTINATION_FAILED target=%s last_known=%s %s" % [_current_target.name, _last_known_position, _trace_context()])
+		_current_target = null
+		_has_chase_destination = false
+		_begin_investigation("chase_destination_failed", true)
 		return
 
 	# Door frames can interrupt vision briefly as the enemy crosses a threshold.
 	# Continue toward the last confirmed position during this grace period so a
 	# one-frame visibility change does not reverse the navigation target.
 	if not bool(_perception.call(&"is_target_visible", _current_target)):
+		var previous_grace: float = _sight_loss_grace_remaining
 		_sight_loss_grace_remaining = maxf(0.0, _sight_loss_grace_remaining - delta)
 		if _sight_loss_grace_remaining == 0.0:
+			_trace("SIGHT_LOSS_GRACE_EXPIRED elapsed=%.3f target=%s %s" % [chase_sight_loss_grace - previous_grace + delta, _current_target.name, _trace_context()])
+			_trace("CHASE_TARGET_CLEARED reason=sight_loss_grace_expired target=%s %s" % [_current_target.name, _trace_context()])
 			_current_target = null
-			print("Enemy lost sight of Player.")
-			_begin_investigation()
+			_trace("LOST_SIGHT_TRANSITION target=cleared")
+			_begin_investigation("sight_loss_grace_expired")
 		return
 
 	_sight_loss_grace_remaining = chase_sight_loss_grace
-	var target_position: Vector3 = _to_navigation_point(_perception.call(&"get_target_aim_point", _current_target))
+	var target_aim_point: Vector3 = _perception.call(&"get_target_aim_point", _current_target)
+	var target_position: Vector3 = _to_navigation_point(target_aim_point, "chase_visible_player")
 	_last_known_position = target_position
 	_has_last_known_position = true
 	if not _has_chase_destination or _horizontal_distance(target_position, _last_chase_destination) >= chase_repath_distance:
-		_enemy.call(&"move_to", target_position)
+		_enemy.call(&"move_to", target_position, "CHASE:_tick_chase_visible_player")
 		_last_chase_destination = target_position
 		_has_chase_destination = true
 
@@ -190,11 +224,13 @@ func _tick_investigate() -> void:
 	if not _investigation_active:
 		return
 	if bool(_enemy.call(&"has_reached_destination")):
+		_trace("INVESTIGATION_DESTINATION_REACHED destination=%s %s" % [_last_known_position, _trace_context()])
 		_begin_search()
 	elif bool(_enemy.call(&"has_failed_destination")):
+		_trace("INVESTIGATION_DESTINATION_FAILED destination=%s %s" % [_last_known_position, _trace_context()])
 		if _try_investigation_recovery():
 			return
-		_end_investigation()
+		_end_investigation("initial_and_recovery_destinations_unreachable")
 
 
 func _tick_search(delta: float) -> void:
@@ -203,8 +239,7 @@ func _tick_search(delta: float) -> void:
 		_enemy.call(&"stop_moving")
 		_investigation_active = false
 		_has_last_known_position = false
-		_state = BehaviorState.PATROL
-		print("Enemy search failed; returning to patrol.")
+		_set_behavior_state(BehaviorState.PATROL, "search_timeout")
 		return
 
 	_advance_turn_scan(delta, _search_scan_state)
@@ -227,7 +262,6 @@ func _begin_observation() -> void:
 	)
 	_observation_scan_state = _new_turn_scan_state()
 	_patrol_wait_timer = 0.0
-	print("Enemy is observing for %.1f seconds." % _observation_time_remaining)
 
 
 func _cancel_observation() -> void:
@@ -325,30 +359,77 @@ func _wait_until_navigation_is_ready() -> void:
 
 ## Snaps a world position onto the navigation mesh so chase/investigate targets
 ## are reachable even when the target's origin is not at floor level.
-func _to_navigation_point(world_position: Vector3) -> Vector3:
+func _to_navigation_point(world_position: Vector3, trace_reason: String = "") -> Vector3:
 	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if navigation_agent == null:
+		if not trace_reason.is_empty():
+			_trace("NAV_PROJECTION reason=%s result=no_navigation_agent original=%s" % [trace_reason, world_position])
 		return world_position
 	var navigation_map: RID = navigation_agent.get_navigation_map()
 	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		if not trace_reason.is_empty():
+			_trace("NAV_PROJECTION reason=%s result=map_not_ready original=%s" % [trace_reason, world_position])
 		return world_position
-	return NavigationServer3D.map_get_closest_point(navigation_map, world_position)
+	var projection: Dictionary = _get_closest_navigation_point(
+		navigation_map,
+		world_position,
+		navigation_agent.navigation_layers
+	)
+	if projection.is_empty():
+		if not trace_reason.is_empty():
+			_trace("NAV_PROJECTION reason=%s result=no_matching_region original=%s" % [trace_reason, world_position])
+		return world_position
+	var projected_position: Vector3 = projection["position"]
+	if not trace_reason.is_empty():
+		_trace("NAV_PROJECTION reason=%s original=%s projected=%s distance=%.3f" % [trace_reason, world_position, projected_position, float(projection["distance"])])
+	return projected_position
+
+
+func _get_closest_navigation_point(
+	navigation_map: RID,
+	world_position: Vector3,
+	navigation_layers: int
+) -> Dictionary:
+	var found_projection: bool = false
+	var closest_point: Vector3 = Vector3.ZERO
+	var closest_distance: float = INF
+	for region: RID in NavigationServer3D.map_get_regions(navigation_map):
+		if not region.is_valid():
+			continue
+		if NavigationServer3D.region_get_map(region) != navigation_map:
+			continue
+		if not NavigationServer3D.region_get_enabled(region):
+			continue
+		if (NavigationServer3D.region_get_navigation_layers(region) & navigation_layers) == 0:
+			continue
+		var region_point: Vector3 = NavigationServer3D.region_get_closest_point(region, world_position)
+		var region_distance: float = world_position.distance_to(region_point)
+		if not found_projection or region_distance < closest_distance:
+			found_projection = true
+			closest_point = region_point
+			closest_distance = region_distance
+	if not found_projection:
+		return {}
+	return {"position": closest_point, "distance": closest_distance}
 
 
 func _horizontal_distance(first: Vector3, second: Vector3) -> float:
 	return Vector2(first.x, first.z).distance_to(Vector2(second.x, second.z))
 
 
-func _set_patrol_destination() -> void:
+func _set_patrol_destination(trigger_reason: String) -> void:
 	if not patrol_enabled or _state != BehaviorState.PATROL:
 		return
+	_patrol_selection_reason = trigger_reason
 
 	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if navigation_agent == null:
 		return
 	var navigation_map: RID = navigation_agent.get_navigation_map()
 	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		_trace("PATROL_SELECTION_SKIPPED reason=navigation_map_not_ready trigger=%s" % trigger_reason)
 		return
+	_trace("PATROL_SELECTION_BEGIN trigger=%s state=%s position=%s" % [trigger_reason, get_state_name(), _enemy.global_position])
 
 	if patrol_selection_mode == PatrolSelectionMode.SEQUENTIAL:
 		_set_sequential_patrol_destination(navigation_agent, navigation_map)
@@ -408,6 +489,9 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 	for candidate: Dictionary in reachable_candidates:
 		if not _failed_patrol_points.has(candidate["point"]):
 			eligible_candidates.append(candidate)
+		else:
+			var failed_point: Node3D = candidate["point"] as Node3D
+			_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=recent_navigation_failure" % [failed_point.name, candidate.get("type", _get_patrol_candidate_type(failed_point))])
 
 	if eligible_candidates.is_empty():
 		_wait_after_all_reachable_patrol_points_failed()
@@ -429,25 +513,10 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 		var inside_arrival_envelope: bool = distance_to_destination <= arrival_distance
 		var recently_visited: bool = _recent_patrol_points.has(point)
 
-		if inside_arrival_envelope:
-			_log_patrol_selection_diagnostic(
-				"patrol_candidate_rejected",
-				"%s reason=inside_arrival_envelope distance=%.3f threshold=%.3f" % [
-					point.name, distance_to_destination, arrival_distance,
-				]
-			)
-		else:
+		if not inside_arrival_envelope:
 			non_arrival_candidates.append(candidate)
 			if not recently_visited:
 				preferred_candidates.append(candidate)
-
-		if recently_visited:
-			_log_patrol_selection_diagnostic(
-				"patrol_candidate_recently_visited",
-				"%s history_size=%d is_last_visit=%s" % [
-					point.name, _recent_patrol_points.size(), point == last_visited_point,
-				]
-			)
 
 		if point != last_visited_point:
 			non_last_visit_candidates.append(candidate)
@@ -465,31 +534,15 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 				non_arrival_nonlast_candidates.append(candidate)
 		if not non_arrival_nonlast_candidates.is_empty():
 			selection_candidates = non_arrival_nonlast_candidates
-			_log_patrol_selection_diagnostic(
-				"patrol_selection_fallback",
-				"relaxed=older_recent_history kept_arrival_filter=true kept_last_visit_exclusion=true candidates=%d" % selection_candidates.size()
-			)
 		elif not non_last_nonrecent_candidates.is_empty():
 			selection_candidates = non_last_nonrecent_candidates
-			_log_patrol_selection_diagnostic(
-				"patrol_selection_fallback",
-				"relaxed=arrival_envelope kept_recent_visit_preference=true kept_last_visit_exclusion=true candidates=%d" % selection_candidates.size()
-			)
 		elif not non_last_visit_candidates.is_empty():
 			selection_candidates = non_last_visit_candidates
-			_log_patrol_selection_diagnostic(
-				"patrol_selection_fallback",
-				"relaxed=arrival_envelope_and_older_recent_history kept_last_visit_exclusion=true candidates=%d" % selection_candidates.size()
-			)
 
 	if selection_candidates.is_empty():
 		# A single reachable point can be both the last visit and already within
 		# arrival range. Reuse it rather than leaving patrol without a destination.
 		selection_candidates = eligible_candidates
-		_log_patrol_selection_diagnostic(
-			"patrol_selection_fallback",
-			"relaxed=arrival_and_last_visit_restrictions reason=no_other_reachable_candidate candidates=%d" % selection_candidates.size()
-		)
 
 	var selected_candidate: Dictionary = _select_weighted_patrol_candidate(selection_candidates)
 	if selected_candidate.is_empty():
@@ -510,7 +563,9 @@ func _select_weighted_patrol_candidate(candidates: Array[Dictionary]) -> Diction
 		total_weight += weight
 
 	if total_weight <= 0.0:
-		return candidates.back()
+		var fallback_candidate: Dictionary = candidates.back()
+		fallback_candidate["final_selection_weight"] = 0.0
+		return fallback_candidate
 
 	var choice: float = randf() * total_weight
 	var selected_candidate: Dictionary = candidates.back()
@@ -522,6 +577,10 @@ func _select_weighted_patrol_candidate(candidates: Array[Dictionary]) -> Diction
 		if choice < 0.0:
 			selected_candidate = candidate
 			break
+	var final_weight: float = float(selected_candidate["weight"])
+	if _recent_patrol_points.has(selected_candidate["point"]):
+		final_weight *= RECENT_VISIT_PENALTY
+	selected_candidate["final_selection_weight"] = final_weight
 	return selected_candidate
 
 
@@ -531,10 +590,19 @@ func _get_reachable_patrol_candidate(
 	navigation_agent: NavigationAgent3D,
 	navigation_map: RID
 ) -> Dictionary:
-	var destination: Vector3 = NavigationServer3D.map_get_closest_point(navigation_map, point.global_position)
-	var snap_distance: float = point.global_position.distance_to(destination)
+	var projection: Dictionary = _get_closest_navigation_point(
+		navigation_map,
+		point.global_position,
+		navigation_agent.navigation_layers
+	)
+	if projection.is_empty():
+		_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=no_matching_navigation_region" % [point.name, _get_patrol_candidate_type(point)])
+		return {}
+
+	var destination: Vector3 = projection["position"]
+	var snap_distance: float = float(projection["distance"])
 	if snap_distance > MAX_PATROL_SNAP_DISTANCE:
-		push_warning("Skipping patrol point %s: its navigation projection is %.1f m away." % [point.name, snap_distance])
+		_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=projection_too_far snap_distance=%.3f limit=%.3f" % [point.name, _get_patrol_candidate_type(point), snap_distance, MAX_PATROL_SNAP_DISTANCE])
 		return {}
 
 	var path: PackedVector3Array = NavigationServer3D.map_get_path(
@@ -545,13 +613,13 @@ func _get_reachable_patrol_candidate(
 		navigation_agent.navigation_layers
 	)
 	if path.is_empty():
-		push_warning("Skipping patrol point %s: there is no navigation route." % point.name)
+		_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=no_path destination=%s" % [point.name, _get_patrol_candidate_type(point), destination])
 		return {}
 	if path[0].distance_to(_enemy.global_position) > PATROL_PATH_ENDPOINT_TOLERANCE:
-		push_warning("Skipping patrol point %s: its path does not start near the enemy." % point.name)
+		_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=path_start_too_far start=%s enemy=%s" % [point.name, _get_patrol_candidate_type(point), path[0], _enemy.global_position])
 		return {}
 	if path[path.size() - 1].distance_to(destination) > PATROL_PATH_ENDPOINT_TOLERANCE:
-		push_warning("Skipping patrol point %s: its path does not end near the destination." % point.name)
+		_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=path_end_too_far end=%s destination=%s" % [point.name, _get_patrol_candidate_type(point), path[path.size() - 1], destination])
 		return {}
 
 	var path_distance: float = 0.0
@@ -561,19 +629,30 @@ func _get_reachable_patrol_candidate(
 		path_distance = _enemy.global_position.distance_to(destination)
 
 	var distance_factor: float = 1.0 / (1.0 + path_distance * PATROL_DISTANCE_INFLUENCE)
+	_trace("PATROL_CANDIDATE_ACCEPTED node=%s type=%s configured_position=%s destination=%s projection_distance=%.3f path_points=%d path_start=%s path_endpoint=%s path_distance=%.3f base_weight=%.3f adjusted_weight=%.5f" % [point.name, _get_patrol_candidate_type(point), point.global_position, destination, snap_distance, path.size(), path[0], path[path.size() - 1], path_distance, base_weight, base_weight * distance_factor])
 	return {
 		"point": point,
 		"destination": destination,
 		"weight": base_weight * distance_factor,
+		"type": _get_patrol_candidate_type(point),
 	}
 
 
 func _activate_patrol_destination(candidate: Dictionary) -> void:
 	_active_patrol_point = candidate["point"] as Node3D
 	var destination: Vector3 = candidate["destination"]
-	_enemy.call(&"move_to", destination)
+	var final_weight: float = float(candidate.get("final_selection_weight", candidate["weight"]))
+	_trace("PATROL_DESTINATION_SELECTED node=%s type=%s configured_position=%s destination=%s projection_delta=%.3f selection_weight=%.5f final_weight=%.5f trigger=%s" % [_active_patrol_point.name, candidate.get("type", _get_patrol_candidate_type(_active_patrol_point)), _active_patrol_point.global_position, destination, _active_patrol_point.global_position.distance_to(destination), float(candidate["weight"]), final_weight, _patrol_selection_reason])
+	_enemy.call(&"move_to", destination, "PATROL:%s" % _active_patrol_point.name)
 	_patrol_destination_active = true
-	print("Enemy patrolling to %s at %s." % [_active_patrol_point.name, destination])
+
+
+func _get_patrol_candidate_type(point: Node3D) -> String:
+	if _room4_patrol_points.has(point):
+		return "room4"
+	if _hallway_patrol_points.has(point):
+		return "hallway"
+	return "core"
 
 
 func _handle_no_reachable_patrol_points() -> void:
@@ -581,7 +660,7 @@ func _handle_no_reachable_patrol_points() -> void:
 	_enemy.call(&"stop_moving")
 	_patrol_destination_active = false
 	_patrol_wait_timer = maxf(patrol_wait_time, 1.0)
-	push_warning("Enemy found no reachable patrol points. Check the patrol markers and NavigationRegion3D links.")
+	_trace("PATROL_SELECTION_FAILED reason=no_reachable_candidates retry_after=%.3f trigger=%s" % [_patrol_wait_timer, _patrol_selection_reason])
 
 
 func _wait_after_all_reachable_patrol_points_failed() -> void:
@@ -590,7 +669,7 @@ func _wait_after_all_reachable_patrol_points_failed() -> void:
 	_enemy.call(&"stop_moving")
 	_patrol_destination_active = false
 	_patrol_wait_timer = maxf(patrol_wait_time, 1.0)
-	push_warning("All reachable patrol points recently failed; cleared failure history and will retry after a short wait.")
+	_trace("PATROL_SELECTION_DEFERRED reason=all_reachable_candidates_recently_failed retry_after=%.3f" % _patrol_wait_timer)
 
 
 func _remember_visited_patrol_point(point: Node3D) -> void:
@@ -627,35 +706,64 @@ func _is_patrol_point_available(point: Node3D) -> bool:
 	return _patrol_points.has(point) or _room4_patrol_points.has(point) or _hallway_patrol_points.has(point)
 
 
-func _begin_investigation() -> void:
+func _begin_investigation(reason: String, destination_already_failed: bool = false) -> void:
 	_cancel_observation()
 	_has_chase_destination = false
 	_patrol_destination_active = false
 	_active_patrol_point = null
 	if not _has_last_known_position:
-		_state = BehaviorState.PATROL
+		_trace("INVESTIGATION_NOT_STARTED reason=%s result=no_last_known_position %s" % [reason, _trace_context()])
+		_set_behavior_state(BehaviorState.PATROL, "investigation_unavailable:%s" % reason)
 		return
 
-	_state = BehaviorState.INVESTIGATE
+	var investigation_source: String = "sound_event" if reason == "sound_event" else "last_known_position"
+	_trace("INVESTIGATION_START reason=%s source=%s original_destination=%s navigation_destination=%s %s" % [reason, investigation_source, _last_known_position, _last_known_position, _trace_context()])
+	_trace_investigation_path(_last_known_position, reason)
+	_set_behavior_state(BehaviorState.INVESTIGATE, "investigation_started:%s" % reason)
 	_investigation_active = true
 	_investigation_recovery_attempted = false
-	_enemy.call(&"move_to", _last_known_position)
-	print("Enemy investigating last known position %s." % _last_known_position)
+	if destination_already_failed:
+		_trace("INVESTIGATION_START_REUSING_FAILED_DESTINATION reason=%s destination=%s" % [reason, _last_known_position])
+	else:
+		_enemy.call(&"move_to", _last_known_position, "INVESTIGATE:%s" % reason)
+
+
+func _trace_investigation_path(destination: Vector3, reason: String) -> void:
+	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if navigation_agent == null:
+		_trace("INVESTIGATION_PATH_VALIDATION reason=%s result=no_navigation_agent destination=%s" % [reason, destination])
+		return
+	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		_trace("INVESTIGATION_PATH_VALIDATION reason=%s result=map_not_ready destination=%s" % [reason, destination])
+		return
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(
+		navigation_map,
+		_enemy.global_position,
+		destination,
+		true,
+		navigation_agent.navigation_layers
+	)
+	var starts_near_enemy: bool = not path.is_empty() and path[0].distance_to(_enemy.global_position) <= 1.0
+	var ends_near_destination: bool = not path.is_empty() and path[path.size() - 1].distance_to(destination) <= 1.0
+	_trace("INVESTIGATION_PATH_VALIDATION reason=%s reachable=%s path_points=%d starts_near_enemy=%s ends_near_destination=%s destination=%s" % [reason, str(not path.is_empty()), path.size(), str(starts_near_enemy), str(ends_near_destination), destination])
 
 
 func _try_investigation_recovery() -> bool:
 	if _investigation_recovery_attempted:
+		_trace("INVESTIGATION_RECOVERY skipped=already_attempted destination=%s" % _last_known_position)
 		return false
 	_investigation_recovery_attempted = true
+	_trace("INVESTIGATION_RECOVERY attempt=1 original=%s enemy=%s" % [_last_known_position, _enemy.global_position])
 
 	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if navigation_agent == null:
-		push_warning("Enemy could not recover its investigation: NavigationAgent3D is missing.")
+		_trace("INVESTIGATION_RECOVERY result=failed reason=no_navigation_agent")
 		return false
 
 	var navigation_map: RID = navigation_agent.get_navigation_map()
 	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
-		push_warning("Enemy could not recover its investigation: navigation map is not ready.")
+		_trace("INVESTIGATION_RECOVERY result=failed reason=map_not_ready")
 		return false
 
 	# Pick one deterministic point one meter toward the enemy, then project it
@@ -663,14 +771,23 @@ func _try_investigation_recovery() -> bool:
 	var toward_enemy: Vector3 = _enemy.global_position - _last_known_position
 	toward_enemy.y = 0.0
 	if toward_enemy.length_squared() <= 0.0001:
-		push_warning("Enemy could not recover its investigation: no nearby alternative direction is available.")
+		_trace("INVESTIGATION_RECOVERY result=failed reason=no_direction_to_enemy")
 		return false
 
 	var nearby_position: Vector3 = _last_known_position + toward_enemy.normalized() * INVESTIGATION_RECOVERY_OFFSET
-	var recovery_destination: Vector3 = NavigationServer3D.map_get_closest_point(navigation_map, nearby_position)
+	var recovery_projection: Dictionary = _get_closest_navigation_point(
+		navigation_map,
+		nearby_position,
+		navigation_agent.navigation_layers
+	)
+	if recovery_projection.is_empty():
+		_trace("INVESTIGATION_RECOVERY result=failed reason=no_matching_region candidate=%s" % nearby_position)
+		return false
+	var recovery_destination: Vector3 = recovery_projection["position"]
 	var target_offset: float = recovery_destination.distance_to(_last_known_position)
+	_trace("INVESTIGATION_RECOVERY projected_candidate=%s destination=%s target_offset=%.3f" % [nearby_position, recovery_destination, target_offset])
 	if target_offset < 0.2 or target_offset > INVESTIGATION_RECOVERY_MAX_TARGET_DISTANCE:
-		push_warning("Enemy could not recover its investigation: the nearby navigation point is not close enough to the original target.")
+		_trace("INVESTIGATION_RECOVERY result=failed reason=target_offset_out_of_range target_offset=%.3f" % target_offset)
 		return false
 
 	# A nearby projection can still land on a disconnected island. Only accept it
@@ -682,39 +799,42 @@ func _try_investigation_recovery() -> bool:
 		true,
 		navigation_agent.navigation_layers
 	)
+	var path_starts_near_enemy: bool = not path.is_empty() and path[0].distance_to(_enemy.global_position) <= 1.0
+	var path_ends_near_destination: bool = not path.is_empty() and path[path.size() - 1].distance_to(recovery_destination) <= 1.0
+	_trace("INVESTIGATION_RECOVERY_PATH path_points=%d starts_near_enemy=%s ends_near_destination=%s destination=%s" % [path.size(), str(path_starts_near_enemy), str(path_ends_near_destination), recovery_destination])
 	if path.is_empty():
-		push_warning("Enemy could not recover its investigation: the nearby navigation point is disconnected.")
+		_trace("INVESTIGATION_RECOVERY result=failed reason=disconnected")
 		return false
 	if path[0].distance_to(_enemy.global_position) > 1.0:
-		push_warning("Enemy could not recover its investigation: navigation does not begin near the enemy's current position.")
+		_trace("INVESTIGATION_RECOVERY result=failed reason=path_start_too_far distance=%.3f" % path[0].distance_to(_enemy.global_position))
 		return false
 	if path[path.size() - 1].distance_to(recovery_destination) > 1.0:
-		push_warning("Enemy could not recover its investigation: navigation did not reach the nearby point.")
+		_trace("INVESTIGATION_RECOVERY result=failed reason=path_end_too_far distance=%.3f" % path[path.size() - 1].distance_to(recovery_destination))
 		return false
 
-	_enemy.call(&"move_to", recovery_destination)
-	print("Enemy investigation failed; trying one nearby reachable point %s." % recovery_destination)
+	_trace("INVESTIGATION_RECOVERY result=accepted destination=%s" % recovery_destination)
+	_enemy.call(&"move_to", recovery_destination, "INVESTIGATE:recovery")
 	return true
 
 
-func _end_investigation() -> void:
+func _end_investigation(reason: String) -> void:
+	_trace("INVESTIGATION_END reason=%s outcome=return_to_patrol %s" % [reason, _trace_context()])
 	_enemy.call(&"stop_moving")
 	_investigation_active = false
 	_patrol_destination_active = false
 	_active_patrol_point = null
 	_has_chase_destination = false
 	_has_last_known_position = false
-	_state = BehaviorState.PATROL
-	print("Enemy could not reach the last known area after one recovery attempt; returning to patrol.")
+	_set_behavior_state(BehaviorState.PATROL, "investigation_ended:%s" % reason)
 
 
 func _begin_search() -> void:
+	_trace("INVESTIGATION_END reason=destination_reached outcome=enter_search destination=%s" % _last_known_position)
 	_enemy.call(&"stop_moving")
 	_investigation_active = false
-	_state = BehaviorState.SEARCH
+	_set_behavior_state(BehaviorState.SEARCH, "investigation_destination_reached")
 	_search_elapsed = 0.0
 	_search_scan_state = _new_turn_scan_state()
-	print("Enemy searching the last known area.")
 
 
 func _on_target_detected(target: Node3D) -> void:
@@ -724,58 +844,72 @@ func _on_target_detected(target: Node3D) -> void:
 		return
 	if _state == BehaviorState.CHASE and _current_target == target:
 		_sight_loss_grace_remaining = chase_sight_loss_grace
+		_trace("TARGET_VISIBLE_AGAIN target=%s grace_reset=%.3f %s" % [target.name, chase_sight_loss_grace, _trace_context()])
+		_set_behavior_state(BehaviorState.CHASE, "target_visible_again")
 		return
 
 	_current_target = target
-	_state = BehaviorState.CHASE
+	var last_visible_position: Vector3 = _perception.call(&"get_last_visible_position", target)
+	_last_known_position = _to_navigation_point(last_visible_position, "target_detected")
+	_has_last_known_position = true
+	_trace("TARGET_DETECTED target=%s last_visible=%s projected=%s" % [target.name, last_visible_position, _last_known_position])
+	_set_behavior_state(BehaviorState.CHASE, "target_detected")
 	_sight_loss_grace_remaining = chase_sight_loss_grace
-	_enemy.call(&"stop_moving")
+	_trace("SIGHT_LOSS_GRACE_BEGIN reason=target_detected duration=%.3f" % chase_sight_loss_grace)
+	_enemy.call(&"stop_moving", true)
 	_cancel_observation()
 	_investigation_active = false
 	_has_chase_destination = false
 	_patrol_destination_active = false
 	_active_patrol_point = null
 	_patrol_wait_timer = 0.0
-	_last_known_position = _to_navigation_point(_perception.call(&"get_last_visible_position", target))
-	_has_last_known_position = true
-	print("Enemy saw %s and is starting a chase." % target.name)
 
 
 func _on_target_lost(target: Node3D) -> void:
 	if _current_target != target:
+		_trace("TARGET_LOST_IGNORED target=%s current_target=%s" % [target.name, _current_target.name if is_instance_valid(_current_target) else "none"])
 		return
 
 	# Cache only the last position perception confirmed before sight was lost.
-	_last_known_position = _to_navigation_point(_perception.call(&"get_last_visible_position", target))
+	var last_visible_position: Vector3 = _perception.call(&"get_last_visible_position", target)
+	_last_known_position = _to_navigation_point(last_visible_position, "target_lost")
 	_has_last_known_position = true
 	_sight_loss_grace_remaining = chase_sight_loss_grace
+	_trace("SIGHT_LOST target=%s last_visible=%s projected=%s grace_started=%.3f %s" % [target.name, last_visible_position, _last_known_position, chase_sight_loss_grace, _trace_context()])
 	# Keep the existing chase moving toward the last position vision confirmed;
 	# never replace it with the player's hidden, live position.
-	_enemy.call(&"move_to", _last_known_position)
+	_enemy.call(&"move_to", _last_known_position, "CHASE:target_lost_last_visible")
 
 
 func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	if not _navigation_ready:
+		_trace("SOUND_IGNORED reason=navigation_not_ready approximate_source=%s" % approximate_position)
 		return
+	_trace("SOUND_RECEIVED approximate_source=%s intensity=%.3f state=%s investigating=%s" % [approximate_position, _intensity, get_state_name(), str(_investigation_active)])
 	# Sight wins over sound. The brain only receives an approximate point from
 	# Perception and never queries a hidden player's live position.
 	if _state == BehaviorState.CHASE and is_instance_valid(_current_target):
 		if bool(_perception.call(&"is_target_visible", _current_target)):
+			_trace("SOUND_IGNORED reason=player_visible approximate_source=%s" % approximate_position)
 			return
 		# Do not let a footstep retarget the enemy while a brief doorway occlusion
 		# is still inside the chase sight-loss grace period.
 		if _sight_loss_grace_remaining > 0.0:
+			_trace("SOUND_IGNORED reason=sight_loss_grace_remaining remaining=%.3f approximate_source=%s" % [_sight_loss_grace_remaining, approximate_position])
 			return
 
-	var heard_point: Vector3 = _to_navigation_point(approximate_position)
+	var heard_point: Vector3 = _to_navigation_point(approximate_position, "sound_event")
 	if _state == BehaviorState.INVESTIGATE:
 		if _hearing_cooldown_remaining > 0.0 or _horizontal_distance(heard_point, _last_known_position) < hearing_retarget_distance:
+			_trace("SOUND_IGNORED reason=%s cooldown_remaining=%.3f distance_to_investigation=%.3f" % ["hearing_cooldown" if _hearing_cooldown_remaining > 0.0 else "within_retarget_distance", _hearing_cooldown_remaining, _horizontal_distance(heard_point, _last_known_position)])
 			return
 		_last_known_position = heard_point
 		_has_last_known_position = true
 		_investigation_recovery_attempted = false
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
-		_enemy.call(&"move_to", _last_known_position)
+		_trace("SOUND_INVESTIGATION_RETARGET destination=%s" % _last_known_position)
+		_trace_investigation_path(_last_known_position, "sound_retarget")
+		_enemy.call(&"move_to", _last_known_position, "INVESTIGATE:sound_retarget")
 		return
 
 	if _state == BehaviorState.CHASE:
@@ -783,5 +917,5 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	_last_known_position = heard_point
 	_has_last_known_position = true
 	_hearing_cooldown_remaining = hearing_retarget_cooldown
-	_begin_investigation()
-	print("Enemy heard a footstep and is investigating its approximate source.")
+	_trace("SOUND_INVESTIGATION_START destination=%s previous_state=%s" % [_last_known_position, get_state_name()])
+	_begin_investigation("sound_event")
