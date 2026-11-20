@@ -10,6 +10,15 @@ const CONTROLLER_SENSITIVITY: float = 5.0
 const SENSITIVITY: float = 0.003
 const LOOK_BEHIND_SMOOTHING: float = 7.0
 
+@export_group("Movement Acceleration")
+@export_range(0.1, 30.0, 0.1) var walking_acceleration: float = 9.0
+@export_range(0.1, 30.0, 0.1) var sprint_acceleration: float = 8.4
+@export_range(0.1, 30.0, 0.1) var walking_deceleration: float = 10.4
+@export_range(0.1, 30.0, 0.1) var sprint_deceleration: float = 9.5
+@export_group("Lateral Movement Response")
+@export_range(0.1, 30.0, 0.1) var sprint_lateral_acceleration: float = 12.0
+@export_range(0.1, 30.0, 0.1) var sprint_lateral_deceleration: float = 14.0
+
 @export_range(0.0, 0.1, 0.001) var look_inertia_strength: float = 0.07
 @export_range(0.0, 10.0, 0.1) var max_horizontal_look_offset_degrees: float = 7.0
 @export_range(0.0, 10.0, 0.1) var max_vertical_look_offset_degrees: float = 5.5
@@ -89,6 +98,7 @@ var prev_bob_y: float = 0.0
 var step_triggered: bool = false
 var sprint_timer: float = 0.0
 var _noise_footstep_timer: float = 0.0
+var _was_sprinting: bool = false
 
 # Look inertia
 var _look_input_rotation_delta: Vector2 = Vector2.ZERO
@@ -317,18 +327,41 @@ func _physics_process(delta: float) -> void:
 	if is_stair_step_edge:
 		velocity.y = maxf(velocity.y, 2.0)
 
-	var direction: Vector3 = -global_transform.basis.z * input_dir.y
-	direction += global_transform.basis.x * input_dir.x
-	direction.y = 0.0
-	direction = direction.normalized()
-
-	# Player movement continues while peeking
-	if direction != Vector3.ZERO:
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
+	# Resolve horizontal movement into camera-relative axes so lateral momentum
+	# can be tuned independently without changing forward sprint response.
+	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
+	var forward_axis: Vector3 = -global_transform.basis.z
+	forward_axis.y = 0.0
+	forward_axis = forward_axis.normalized()
+	var lateral_axis: Vector3 = global_transform.basis.x
+	lateral_axis.y = 0.0
+	lateral_axis = lateral_axis.normalized()
+	var forward_velocity: float = horizontal_velocity.dot(forward_axis)
+	var lateral_velocity: float = horizontal_velocity.dot(lateral_axis)
+	var target_forward_velocity: float = input_dir.y * speed
+	var target_lateral_velocity: float = input_dir.x * speed
+	var forward_is_decelerating: bool = absf(target_forward_velocity) < absf(forward_velocity)
+	var lateral_is_decelerating: bool = absf(target_lateral_velocity) < absf(lateral_velocity)
+	var has_sprint_momentum: bool = (
+		_was_sprinting or horizontal_velocity.length() > WALK_SPEED + 0.01
+	)
+	var forward_rate: float
+	if forward_is_decelerating:
+		forward_rate = sprint_deceleration if has_sprint_momentum else walking_deceleration
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * delta * 5.0)
-		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * delta * 5.0)
+		forward_rate = sprint_acceleration if is_sprinting else walking_acceleration
+	var lateral_rate: float
+	if has_sprint_momentum:
+		lateral_rate = sprint_lateral_deceleration if lateral_is_decelerating else sprint_lateral_acceleration
+	else:
+		lateral_rate = walking_deceleration if lateral_is_decelerating else walking_acceleration
+
+	forward_velocity = move_toward(forward_velocity, target_forward_velocity, forward_rate * delta)
+	lateral_velocity = move_toward(lateral_velocity, target_lateral_velocity, lateral_rate * delta)
+	horizontal_velocity = forward_axis * forward_velocity + lateral_axis * lateral_velocity
+	velocity.x = horizontal_velocity.x
+	velocity.z = horizontal_velocity.z
+	_was_sprinting = is_sprinting
 
 	var look_x: float = Input.get_axis("look_left", "look_right")
 	var look_y: float = Input.get_axis("look_up", "look_down")
