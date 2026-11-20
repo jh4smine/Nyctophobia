@@ -13,6 +13,10 @@ const SETTLED_SPEED_THRESHOLD: float = 0.05
 const CORNER_SLOWDOWN_START_ANGLE_DEGREES: float = 25.0
 const CORNER_FULL_SLOWDOWN_ANGLE_DEGREES: float = 110.0
 const MIN_CORNER_SPEED_RATIO: float = 0.5
+const PHYSICAL_BLOCK_OBSERVATION_SECONDS: float = 1.25
+const PHYSICAL_BLOCK_MIN_REQUESTED_SPEED: float = 0.2
+const PHYSICAL_BLOCK_MIN_MOVEMENT_RATIO: float = 0.2
+const PHYSICAL_BLOCK_MAX_FLOOR_NORMAL_DOT: float = 0.7
 const DOORWAY_STAGE_POSITION_TOLERANCE: float = 0.06
 const DOORWAY_SETTLED_SPEED_THRESHOLD: float = 0.08
 const DOORWAY_FACING_DOT_THRESHOLD: float = 0.97
@@ -42,6 +46,28 @@ var _doorway_maneuver_staging_depth: float = 0.0
 var _doorway_maneuver_exit_depth: float = 0.0
 var _doorway_pending_target: Vector3 = Vector3.ZERO
 var _doorway_has_pending_target: bool = false
+var _doorway_pending_reason: String = ""
+var _trace_waiting_door_instance_id: int = 0
+var _trace_last_ready_signal_connected: bool = false
+var _trace_last_door_wait_snapshot_msec: int = 0
+var _trace_last_doorway_snapshot_msec: int = 0
+var _trace_stage_entered_msec: int = 0
+var _trace_previous_stage_error: float = INF
+var _trace_align_calculation: Dictionary = {}
+var _trace_physics_movement: Dictionary = {}
+var _trace_active_destination_reason: String = ""
+var _trace_last_next_path_position: Vector3 = Vector3.ZERO
+var _trace_next_path_position_frame: int = -1
+var _navigation_intent_horizontal_velocity: Vector3 = Vector3.ZERO
+var _trace_last_navigation_snapshot_msec: int = 0
+var _trace_previous_navigation_position: Vector3 = Vector3.ZERO
+var _trace_previous_navigation_distance: float = INF
+var _trace_has_previous_navigation_snapshot: bool = false
+var _physical_block_elapsed: float = 0.0
+var _physical_block_collider_id: int = 0
+var _physical_block_collider_path: String = ""
+var _physical_block_partial_path: bool = false
+var _trace_last_partial_block_snapshot_msec: int = 0
 
 func _ready() -> void:
 	floor_snap_length = maxf(floor_snap_length, step_up_height + 0.05)
@@ -51,6 +77,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_trace_align_calculation.clear()
+	_navigation_intent_horizontal_velocity = Vector3.ZERO
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
@@ -63,41 +91,433 @@ func _physics_process(delta: float) -> void:
 			_follow_doorway_alignment(delta)
 	elif _has_destination:
 		if _path_update_frames_remaining > 0:
-			navigation_agent.get_next_path_position()
+			_trace_last_next_path_position = navigation_agent.get_next_path_position()
+			_trace_next_path_position_frame = Engine.get_physics_frames()
 			_path_update_frames_remaining -= 1
 		else:
 			_follow_navigation_path(delta)
 	else:
 		_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 
+	var position_before_step_up: Vector3 = global_position
+	var velocity_before_step_up: Vector3 = velocity
 	var stepped_up: bool = _try_step_up(delta)
+	var position_before_slide: Vector3 = global_position
+	var velocity_before_slide: Vector3 = velocity
 	move_and_slide()
+	var position_after_slide: Vector3 = global_position
+	var velocity_after_slide: Vector3 = velocity
+	var slide_collisions: Array[Dictionary] = []
+	for collision_index: int in range(get_slide_collision_count()):
+		var collision: KinematicCollision3D = get_slide_collision(collision_index)
+		var collider: Object = collision.get_collider()
+		slide_collisions.append({
+			"collider": collider.name if collider is Node else str(collider),
+			"collider_path": str(collider.get_path()) if collider is Node else str(collider),
+			"collider_id": collider.get_instance_id() if is_instance_valid(collider) else 0,
+			"normal": collision.get_normal()
+		})
+	_trace_physics_movement = {
+		"before_step_up_position": position_before_step_up,
+		"before_step_up_velocity": velocity_before_step_up,
+		"step_up_handled": stepped_up,
+		"before_slide_position": position_before_slide,
+		"before_slide_horizontal_velocity": Vector3(velocity_before_slide.x, 0.0, velocity_before_slide.z),
+		"before_slide_velocity": velocity_before_slide,
+		"after_slide_position": position_after_slide,
+		"after_slide_horizontal_velocity": Vector3(velocity_after_slide.x, 0.0, velocity_after_slide.z),
+		"after_slide_velocity": velocity_after_slide,
+		"displacement": position_after_slide - position_before_step_up,
+		"slide_displacement": position_after_slide - position_before_slide,
+		"slide_collision_count": get_slide_collision_count(),
+		"slide_collisions": slide_collisions
+	}
+	_update_physical_navigation_block(delta, position_before_step_up, position_after_slide, velocity_before_slide, slide_collisions)
 	_update_doorway_maneuver_after_move()
 	_open_collided_doors()
 	_release_cleared_door_passages()
 	if stepped_up:
 		apply_floor_snap()
+	_trace_doorway_progress_snapshot()
+	_trace_navigation_progress_snapshot()
+	_trace_door_wait_reference_changes()
 
 
 ## Starts moving toward a world-space position using the NavigationAgent3D path.
-func move_to(target_position: Vector3) -> void:
+func _trace(event: String) -> void:
+	pass
+
+
+func _trace_state_name() -> String:
+	var chase_brain: Node = get_node_or_null("ChaseBrain")
+	if chase_brain != null and chase_brain.has_method(&"get_state_name"):
+		return str(chase_brain.call(&"get_state_name"))
+	return "unknown"
+
+
+func _trace_doorway_stage(next_stage: DoorwayStage, reason: String) -> void:
+	var previous_stage: DoorwayStage = _doorway_maneuver_stage
+	_doorway_maneuver_stage = next_stage
+	if previous_stage == next_stage:
+		return
+	_trace("DOORWAY_STAGE previous=%s new=%s reason=%s state=%s position=%s velocity=%s" % [DoorwayStage.keys()[previous_stage], DoorwayStage.keys()[next_stage], reason, _trace_state_name(), global_position, velocity])
+	_trace_stage_entered_msec = Time.get_ticks_msec()
+	_trace_last_doorway_snapshot_msec = _trace_stage_entered_msec
+	_trace_previous_stage_error = _doorway_stage_completion_error()
+	_trace_doorway_progress_snapshot(true)
+
+
+func _trace_waiting_door_status(reason: String) -> void:
+	var waiting_door_valid: bool = is_instance_valid(_waiting_door)
+	var waiting_door_name: String = _waiting_door.name if waiting_door_valid else "invalid_or_none"
+	var ready_connected: bool = false
+	if waiting_door_valid:
+		var ready_callback := Callable(self, "_on_enemy_passage_ready").bind(_waiting_door)
+		ready_connected = _waiting_door.has_signal(&"enemy_passage_ready") and _waiting_door.is_connected(&"enemy_passage_ready", ready_callback)
+		_trace_waiting_door_instance_id = _waiting_door.get_instance_id()
+	_trace_last_ready_signal_connected = ready_connected
+	_trace("DOOR_WAIT reason=%s waiting=%s door=%s valid=%s inside_tree=%s ready_signal_connected=%s active_maneuver=%s stage=%s active_destination=%s pending=%s pending_target=%s nav_target=%s state=%s" % [reason, str(_door_waiting), waiting_door_name, str(waiting_door_valid), str(waiting_door_valid and _waiting_door.is_inside_tree()), str(ready_connected), str(_doorway_maneuver_active), DoorwayStage.keys()[_doorway_maneuver_stage], str(_has_destination), str(_doorway_has_pending_target), _doorway_pending_target, navigation_agent.target_position, _trace_state_name()])
+
+
+func _trace_door_wait_reference_changes() -> void:
+	if not _door_waiting:
+		return
+	var current_id: int = _waiting_door.get_instance_id() if is_instance_valid(_waiting_door) else 0
+	if current_id != _trace_waiting_door_instance_id:
+		_trace("DOOR_WAIT_REFERENCE_CHANGED previous_instance_id=%d current_instance_id=%d valid=%s" % [_trace_waiting_door_instance_id, current_id, str(is_instance_valid(_waiting_door))])
+		_trace_waiting_door_instance_id = current_id
+		_trace_waiting_door_status("reference_changed")
+	var ready_connected: bool = false
+	if is_instance_valid(_waiting_door) and _waiting_door.has_signal(&"enemy_passage_ready"):
+		var ready_callback := Callable(self, "_on_enemy_passage_ready").bind(_waiting_door)
+		ready_connected = _waiting_door.is_connected(&"enemy_passage_ready", ready_callback)
+	if ready_connected != _trace_last_ready_signal_connected:
+		_trace("DOOR_READY_CONNECTION_CHANGED connected=%s door=%s valid=%s" % [str(ready_connected), _waiting_door.name if is_instance_valid(_waiting_door) else "invalid_or_none", str(is_instance_valid(_waiting_door))])
+		_trace_last_ready_signal_connected = ready_connected
+	var now_msec: int = Time.get_ticks_msec()
+	if now_msec - _trace_last_door_wait_snapshot_msec >= 500:
+		_trace_waiting_door_status("periodic_snapshot")
+		_trace_last_door_wait_snapshot_msec = now_msec
+
+
+func _doorway_stage_completion_error() -> float:
+	if not _doorway_maneuver_active or _doorway_maneuver_geometry.is_empty():
+		return INF
+	var centerline: Vector3 = _doorway_maneuver_geometry["centerline"]
+	var normal: Vector3 = _doorway_maneuver_geometry["traversal_normal"]
+	var lateral: Vector3 = _doorway_maneuver_geometry["lateral_axis"]
+	var signed_depth: float = (global_position - centerline).dot(normal)
+	match _doorway_maneuver_stage:
+		DoorwayStage.BACK_OUT:
+			return absf(signed_depth - _doorway_maneuver_side_sign * _doorway_maneuver_staging_depth)
+		DoorwayStage.ALIGN:
+			return absf((global_position - centerline).dot(lateral))
+		DoorwayStage.FACE_TRAVERSE:
+			var desired_direction: Vector3 = normal * _doorway_maneuver_traversal_sign
+			return acos(clampf(_get_horizontal_facing_direction().dot(desired_direction), -1.0, 1.0))
+		DoorwayStage.TRAVERSE:
+			var exit_depth: float = maxf(_doorway_maneuver_exit_depth, float(_doorway_maneuver_geometry["enemy_radius"]) + DOORWAY_STAGE_POSITION_TOLERANCE)
+			return maxf(exit_depth - signed_depth * _doorway_maneuver_traversal_sign, 0.0)
+	return INF
+
+
+func _doorway_stage_completion_condition() -> bool:
+	if not _doorway_maneuver_active or _doorway_maneuver_geometry.is_empty():
+		return false
+	var horizontal_speed: float = _horizontal_speed()
+	var signed_depth: float = (global_position - _doorway_maneuver_geometry["centerline"]).dot(_doorway_maneuver_geometry["traversal_normal"])
+	match _doorway_maneuver_stage:
+		DoorwayStage.BACK_OUT:
+			return absf(signed_depth - _doorway_maneuver_side_sign * _doorway_maneuver_staging_depth) <= DOORWAY_STAGE_POSITION_TOLERANCE and horizontal_speed <= DOORWAY_SETTLED_SPEED_THRESHOLD
+		DoorwayStage.ALIGN:
+			return absf((global_position - _doorway_maneuver_geometry["centerline"]).dot(_doorway_maneuver_geometry["lateral_axis"])) <= float(_doorway_maneuver_geometry["safe_lateral_tolerance"]) and horizontal_speed <= DOORWAY_SETTLED_SPEED_THRESHOLD
+		DoorwayStage.FACE_TRAVERSE:
+			var desired_direction: Vector3 = _doorway_maneuver_geometry["traversal_normal"] * _doorway_maneuver_traversal_sign
+			return _get_horizontal_facing_direction().dot(desired_direction) >= DOORWAY_FACING_DOT_THRESHOLD
+		DoorwayStage.TRAVERSE:
+			var cleared_depth: float = maxf(_doorway_maneuver_exit_depth, float(_doorway_maneuver_geometry["enemy_radius"]) + DOORWAY_STAGE_POSITION_TOLERANCE)
+			return signed_depth * _doorway_maneuver_traversal_sign >= cleared_depth
+	return false
+
+
+func _trace_doorway_progress_snapshot(force: bool = false) -> void:
+	if not _doorway_maneuver_active:
+		return
+	var now_msec: int = Time.get_ticks_msec()
+	if not force and now_msec - _trace_last_doorway_snapshot_msec < 500:
+		return
+	var centerline: Vector3 = _doorway_maneuver_geometry["centerline"]
+	var normal: Vector3 = _doorway_maneuver_geometry["traversal_normal"]
+	var lateral: Vector3 = _doorway_maneuver_geometry["lateral_axis"]
+	var signed_depth: float = (global_position - centerline).dot(normal)
+	var lateral_error: float = absf((global_position - centerline).dot(lateral))
+	var completion_error: float = _doorway_stage_completion_error()
+	var trend: String = "initial"
+	if _trace_previous_stage_error < INF:
+		if completion_error < _trace_previous_stage_error - 0.002:
+			trend = "closer"
+		elif completion_error > _trace_previous_stage_error + 0.002:
+			trend = "farther"
+		else:
+			trend = "unchanged"
+	var expected: String = "none"
+	var expected_position: Vector3 = global_position
+	match _doorway_maneuver_stage:
+		DoorwayStage.BACK_OUT:
+			expected = "signed_depth=%.4f" % (_doorway_maneuver_side_sign * _doorway_maneuver_staging_depth)
+			expected_position = centerline + normal * (_doorway_maneuver_side_sign * _doorway_maneuver_staging_depth) + lateral * (global_position - centerline).dot(lateral)
+			expected_position.y = global_position.y
+		DoorwayStage.ALIGN:
+			expected = "lateral_error<=%.4f" % float(_doorway_maneuver_geometry["safe_lateral_tolerance"])
+			expected_position = centerline + normal * (_doorway_maneuver_side_sign * _doorway_maneuver_staging_depth)
+			expected_position.y = global_position.y
+		DoorwayStage.FACE_TRAVERSE:
+			expected = "facing_dot>=%.4f" % DOORWAY_FACING_DOT_THRESHOLD
+			expected_position = global_position + normal * _doorway_maneuver_traversal_sign
+		DoorwayStage.TRAVERSE:
+			expected = "signed_depth*travel_sign>=%.4f" % maxf(_doorway_maneuver_exit_depth, float(_doorway_maneuver_geometry["enemy_radius"]) + DOORWAY_STAGE_POSITION_TOLERANCE)
+			expected_position = centerline + normal * (_doorway_maneuver_traversal_sign * maxf(_doorway_maneuver_exit_depth, float(_doorway_maneuver_geometry["enemy_radius"]) + DOORWAY_STAGE_POSITION_TOLERANCE))
+			expected_position.y = global_position.y
+	var door_name: String = _doorway_maneuver_door.name if is_instance_valid(_doorway_maneuver_door) else "invalid_or_none"
+	var align_calculation: String = str(_trace_align_calculation) if _doorway_maneuver_stage == DoorwayStage.ALIGN else "not_align"
+	var physics_movement: String = str(_trace_physics_movement) if _doorway_maneuver_stage == DoorwayStage.ALIGN else "not_align"
+	_trace("DOORWAY_PROGRESS stage=%s stage_seconds=%.3f position=%s horizontal_velocity=%s signed_depth=%.4f lateral_error=%.4f expected=%s expected_position=%s completion_error=%.4f progress=%s condition_met=%s door=%s door_valid=%s waiting=%s waiting_door_valid=%s active_destination=%s pending=%s pending_target=%s nav_target=%s ai_state=%s align_calculation=%s physics_movement=%s" % [DoorwayStage.keys()[_doorway_maneuver_stage], float(now_msec - _trace_stage_entered_msec) / 1000.0, global_position, Vector3(velocity.x, 0.0, velocity.z), signed_depth, lateral_error, expected, expected_position, completion_error, trend, str(_doorway_stage_completion_condition()), door_name, str(is_instance_valid(_doorway_maneuver_door)), str(_door_waiting), str(is_instance_valid(_waiting_door)), str(_has_destination), str(_doorway_has_pending_target), _doorway_pending_target, navigation_agent.target_position, _trace_state_name(), align_calculation, physics_movement])
+	_trace_previous_stage_error = completion_error
+	_trace_last_doorway_snapshot_msec = now_msec
+
+
+func _trace_navigation_progress_snapshot() -> void:
+	if not _has_destination and not _doorway_has_pending_target and not _doorway_maneuver_active and not _door_waiting:
+		_trace_has_previous_navigation_snapshot = false
+		return
+	var now_msec: int = Time.get_ticks_msec()
+	if now_msec - _trace_last_navigation_snapshot_msec < 750:
+		return
+	_trace_last_navigation_snapshot_msec = now_msec
+	var path: PackedVector3Array = navigation_agent.get_current_navigation_path()
+	var path_index: int = navigation_agent.get_current_navigation_path_index()
+	var path_endpoint: Vector3 = path[path.size() - 1] if not path.is_empty() else Vector3.ZERO
+	var distance_to_target: float = navigation_agent.distance_to_target() if _has_destination else INF
+	var position_progress: String = "initial"
+	var target_distance_progress: String = "initial"
+	if _trace_has_previous_navigation_snapshot:
+		position_progress = "%.4f" % global_position.distance_to(_trace_previous_navigation_position)
+		if is_finite(distance_to_target) and is_finite(_trace_previous_navigation_distance):
+			target_distance_progress = "%.4f" % (_trace_previous_navigation_distance - distance_to_target)
+		else:
+			target_distance_progress = "unavailable"
+	var movement_sample: String = str(_trace_physics_movement)
+	var owner: String = "door_wait" if _door_waiting else ("doorway_maneuver" if _doorway_maneuver_active else ("navigation" if _has_destination else "pending_only"))
+	_trace("NAV_PROGRESS owner=%s ai_state=%s active=%s active_reason=%s target=%s distance_to_target=%s target_reachable=%s navigation_finished=%s next_path_position=%s next_path_frame=%d path_index=%d path_points=%d path_endpoint=%s enemy_position=%s horizontal_velocity=%s position_delta_since_snapshot=%s target_distance_reduction_since_snapshot=%s pending=%s pending_reason=%s pending_target=%s doorway_stage=%s waiting=%s physics=%s" % [owner, _trace_state_name(), str(_has_destination), _trace_active_destination_reason, navigation_agent.target_position, str(distance_to_target), str(navigation_agent.is_target_reachable()), str(navigation_agent.is_navigation_finished()), _trace_last_next_path_position, _trace_next_path_position_frame, path_index, path.size(), path_endpoint, global_position, Vector3(velocity.x, 0.0, velocity.z), position_progress, target_distance_progress, str(_doorway_has_pending_target), _doorway_pending_reason, _doorway_pending_target, DoorwayStage.keys()[_doorway_maneuver_stage], str(_door_waiting), movement_sample])
+	_trace_previous_navigation_position = global_position
+	_trace_previous_navigation_distance = distance_to_target
+	_trace_has_previous_navigation_snapshot = true
+
+
+func _trace_reason_state(reason: String) -> String:
+	var resume_prefix: String = "doorway_resume:"
+	while reason.begins_with(resume_prefix):
+		reason = reason.substr(resume_prefix.length())
+	return reason.get_slice(":", 0)
+
+
+func _reset_physical_navigation_block(reason: String = "condition_cleared") -> void:
+	if _physical_block_partial_path and _physical_block_elapsed > 0.0:
+		_trace("PARTIAL_PATH_NO_PROGRESS_RESET reason=%s elapsed=%.3f collider=%s" % [reason, _physical_block_elapsed, _physical_block_collider_path])
+	_physical_block_elapsed = 0.0
+	_physical_block_collider_id = 0
+	_physical_block_collider_path = ""
+	_physical_block_partial_path = false
+
+
+func _update_physical_navigation_block(
+	delta: float,
+	position_before_move: Vector3,
+	position_after_move: Vector3,
+	requested_velocity: Vector3,
+	slide_collisions: Array[Dictionary]
+) -> void:
+	if not _has_destination or _doorway_maneuver_active or _door_waiting:
+		_reset_physical_navigation_block("navigation_inactive_or_doorway_owned")
+		return
+	var current_navigation_path: PackedVector3Array = navigation_agent.get_current_navigation_path()
+	var current_path_index: int = navigation_agent.get_current_navigation_path_index()
+	if not navigation_agent.is_target_reachable():
+		if not _physical_block_partial_path:
+			_reset_physical_navigation_block("partial_path_tracking_started")
+			_physical_block_partial_path = true
+		_update_unreachable_partial_path_block(
+			delta,
+			position_before_move,
+			position_after_move,
+			requested_velocity,
+			slide_collisions,
+			current_navigation_path,
+			current_path_index
+		)
+		return
+	if _physical_block_partial_path:
+		_reset_physical_navigation_block("target_became_reachable")
+	if navigation_agent.distance_to_target() <= navigation_agent.target_desired_distance:
+		_reset_physical_navigation_block("inside_target_arrival_radius")
+		return
+	var requested_horizontal_velocity := Vector3(requested_velocity.x, 0.0, requested_velocity.z)
+	var requested_distance: float = requested_horizontal_velocity.length() * delta
+	if requested_horizontal_velocity.length() < PHYSICAL_BLOCK_MIN_REQUESTED_SPEED or requested_distance <= 0.0001:
+		_reset_physical_navigation_block("insufficient_movement_intent")
+		return
+	var actual_displacement := Vector3(position_after_move.x - position_before_move.x, 0.0, position_after_move.z - position_before_move.z)
+	var progress_along_requested_direction: float = actual_displacement.dot(requested_horizontal_velocity.normalized())
+	if progress_along_requested_direction >= requested_distance * PHYSICAL_BLOCK_MIN_MOVEMENT_RATIO:
+		_reset_physical_navigation_block("meaningful_requested_direction_progress")
+		return
+
+	var blocking_collider_id: int = 0
+	var blocking_collider_path: String = ""
+	for collision: Dictionary in slide_collisions:
+		var normal: Vector3 = collision.get("normal", Vector3.ZERO)
+		if normal.dot(up_direction) >= PHYSICAL_BLOCK_MAX_FLOOR_NORMAL_DOT:
+			continue
+		if requested_horizontal_velocity.dot(normal) >= -0.05:
+			continue
+		blocking_collider_id = int(collision.get("collider_id", 0))
+		blocking_collider_path = str(collision.get("collider_path", ""))
+		if blocking_collider_id != 0:
+			break
+	if blocking_collider_id == 0:
+		_reset_physical_navigation_block("no_non_floor_blocking_contact")
+		return
+
+	if blocking_collider_id != _physical_block_collider_id:
+		if _physical_block_collider_id != 0:
+			_trace("PHYSICAL_BLOCK_COLLIDER_CHANGED previous=%s current=%s elapsed=%.3f" % [_physical_block_collider_path, blocking_collider_path, _physical_block_elapsed])
+		_physical_block_collider_id = blocking_collider_id
+		_physical_block_collider_path = blocking_collider_path
+	_physical_block_elapsed += delta
+	if _physical_block_elapsed < PHYSICAL_BLOCK_OBSERVATION_SECONDS:
+		return
+
+	_trace("PHYSICAL_NAVIGATION_BLOCK confirmed_seconds=%.3f collider=%s requested_velocity=%s requested_distance=%.4f actual_displacement=%s progress_along_request=%.4f destination=%s reason=%s state=%s" % [_physical_block_elapsed, _physical_block_collider_path, requested_horizontal_velocity, requested_distance, actual_displacement, progress_along_requested_direction, navigation_agent.target_position, _trace_active_destination_reason, _trace_state_name()])
+	_destination_reached = false
+	_destination_arrival_pending = false
+	_destination_failed = true
+	_has_destination = false
+	_path_update_frames_remaining = 0
+	velocity.x = 0.0
+	velocity.z = 0.0
+	_reset_physical_navigation_block("destination_failed")
+
+
+func _update_unreachable_partial_path_block(
+	delta: float,
+	position_before_move: Vector3,
+	position_after_move: Vector3,
+	pre_slide_velocity: Vector3,
+	slide_collisions: Array[Dictionary],
+	path: PackedVector3Array,
+	path_index: int
+) -> void:
+	var next_path_position: Vector3 = path[path_index] if path_index >= 0 and path_index < path.size() else Vector3.ZERO
+	if not _is_valid_partial_navigation_path(path, path_index, next_path_position):
+		_reset_physical_navigation_block("invalid_unreachable_partial_path")
+		return
+
+	var final_reachable_waypoint: Vector3 = path[path.size() - 1]
+	var distance_before: float = _horizontal_distance(position_before_move, final_reachable_waypoint)
+	var distance_after: float = _horizontal_distance(position_after_move, final_reachable_waypoint)
+	if not is_finite(distance_before) or not is_finite(distance_after):
+		_reset_physical_navigation_block("invalid_partial_endpoint_distance")
+		return
+
+	var endpoint_direction: Vector3 = final_reachable_waypoint - position_before_move
+	endpoint_direction.y = 0.0
+	if endpoint_direction.length_squared() <= 0.0001:
+		_reset_physical_navigation_block("partial_endpoint_horizontally_reached")
+		return
+	var navigation_intent: Vector3 = _navigation_intent_horizontal_velocity
+	var intent_toward_endpoint_speed: float = navigation_intent.dot(endpoint_direction.normalized())
+	var expected_toward_endpoint_distance: float = maxf(intent_toward_endpoint_speed, 0.0) * delta
+	if intent_toward_endpoint_speed < PHYSICAL_BLOCK_MIN_REQUESTED_SPEED \
+		or expected_toward_endpoint_distance <= 0.0001:
+		_reset_physical_navigation_block("insufficient_intent_toward_partial_endpoint")
+		return
+
+	var endpoint_progress: float = distance_before - distance_after
+	var blocking_contact: Dictionary = {}
+	for collision: Dictionary in slide_collisions:
+		var normal: Vector3 = collision.get("normal", Vector3.ZERO)
+		if not normal.is_finite() or normal.length_squared() <= 0.0001:
+			continue
+		# Stair risers and steep slopes can have floor-like upward components.
+		# For an explicitly unreachable partial route, keep them eligible only
+		# when their normal opposes the controller's horizontal movement intent.
+		if navigation_intent.dot(normal) >= -0.05:
+			continue
+		if int(collision.get("collider_id", 0)) == 0:
+			continue
+		blocking_contact = collision
+		break
+
+	if blocking_contact.is_empty():
+		_reset_physical_navigation_block("partial_route_contact_ended")
+		return
+	if endpoint_progress >= expected_toward_endpoint_distance * PHYSICAL_BLOCK_MIN_MOVEMENT_RATIO:
+		_reset_physical_navigation_block("meaningful_horizontal_progress_to_partial_endpoint")
+		return
+
+	var blocking_collider_id: int = int(blocking_contact.get("collider_id", 0))
+	var blocking_collider_path: String = str(blocking_contact.get("collider_path", ""))
+	if blocking_collider_id != _physical_block_collider_id:
+		if _physical_block_collider_id != 0:
+			_trace("PARTIAL_PATH_BLOCK_COLLIDER_CHANGED previous=%s current=%s elapsed=%.3f" % [_physical_block_collider_path, blocking_collider_path, _physical_block_elapsed])
+		_physical_block_collider_id = blocking_collider_id
+		_physical_block_collider_path = blocking_collider_path
+	_physical_block_elapsed += delta
+
+	var now_msec: int = Time.get_ticks_msec()
+	if now_msec - _trace_last_partial_block_snapshot_msec >= 500:
+		_trace("PARTIAL_PATH_NO_PROGRESS unreachable=%s path_points=%d path_index=%d endpoint=%s endpoint_distance_before=%.4f endpoint_distance_after=%.4f endpoint_progress=%.4f intent_velocity=%s intent_toward_endpoint_speed=%.4f expected_progress=%.4f blocking_collider=%s collider_id=%d normal=%s elapsed=%.3f target=%s pre_slide_horizontal_velocity=%s post_slide_horizontal_velocity=%s physics=%s" % [str(not navigation_agent.is_target_reachable()), path.size(), path_index, final_reachable_waypoint, distance_before, distance_after, endpoint_progress, navigation_intent, intent_toward_endpoint_speed, expected_toward_endpoint_distance, blocking_collider_path, blocking_collider_id, blocking_contact.get("normal", Vector3.ZERO), _physical_block_elapsed, navigation_agent.target_position, Vector3(pre_slide_velocity.x, 0.0, pre_slide_velocity.z), _trace_physics_movement.get("after_slide_horizontal_velocity", Vector3.ZERO), str(_trace_physics_movement)])
+		_trace_last_partial_block_snapshot_msec = now_msec
+	if _physical_block_elapsed < PHYSICAL_BLOCK_OBSERVATION_SECONDS:
+		return
+
+	_trace("NAVIGATION_DESTINATION_FAILED reason=unreachable_partial_path_physical_no_progress target=%s reachable_waypoint=%s endpoint_distance=%.4f path_points=%d path_index=%d elapsed=%.3f collider=%s collider_id=%d normal=%s state=%s" % [navigation_agent.target_position, final_reachable_waypoint, distance_after, path.size(), path_index, _physical_block_elapsed, blocking_collider_path, blocking_collider_id, blocking_contact.get("normal", Vector3.ZERO), _trace_state_name()])
+	_destination_reached = false
+	_destination_arrival_pending = false
+	_destination_failed = true
+	_has_destination = false
+	_path_update_frames_remaining = 0
+	_stop_horizontal_movement()
+	_reset_physical_navigation_block("destination_failed")
+
+
+func move_to(target_position: Vector3, reason: String = "unspecified") -> void:
 	if _doorway_maneuver_active:
 		var previous_queued_target: Vector3 = _doorway_pending_target if _doorway_has_pending_target else navigation_agent.target_position
 		var has_previous_target: bool = _doorway_has_pending_target or _has_destination
 		if has_previous_target and previous_queued_target.distance_to(target_position) < TARGET_CHANGE_EPSILON:
+			_trace("TARGET_QUEUE_UNCHANGED reason=%s state=%s target=%s pending=%s" % [reason, _trace_state_name(), target_position, str(_doorway_has_pending_target)])
 			return
+		_reset_physical_navigation_block("destination_queued_during_doorway")
+		_trace("TARGET_QUEUED source=move_to reason=%s state=%s previous=%s previous_pending=%s new=%s had_active_destination=%s doorway=%s" % [reason, _trace_state_name(), previous_queued_target, str(_doorway_has_pending_target), target_position, str(_has_destination), _doorway_maneuver_door.name if is_instance_valid(_doorway_maneuver_door) else "unknown"])
 		_doorway_pending_target = target_position
 		_doorway_has_pending_target = true
+		_doorway_pending_reason = reason
 		return
 
 	if _has_destination and navigation_agent.target_position.distance_to(target_position) < TARGET_CHANGE_EPSILON:
+		_trace("TARGET_ASSIGNMENT_SKIPPED reason=%s state=%s existing=%s requested=%s outcome=within_epsilon" % [reason, _trace_state_name(), navigation_agent.target_position, target_position])
 		return
 
+	_reset_physical_navigation_block("destination_changed")
+	var previous_target: Vector3 = navigation_agent.target_position
+	_trace("TARGET_ASSIGNED source=move_to reason=%s state=%s previous=%s new=%s active_before=%s" % [reason, _trace_state_name(), previous_target, target_position, str(_has_destination)])
 	_has_destination = true
 	_destination_reached = false
 	_destination_failed = false
 	_destination_arrival_pending = false
 	_path_update_frames_remaining = 2
+	_trace_active_destination_reason = reason
 	navigation_agent.target_position = target_position
 
 
@@ -122,13 +542,18 @@ func _get_horizontal_facing_direction() -> Vector3:
 
 
 func stop_moving(preserve_active_doorway_maneuver: bool = false) -> void:
+	_trace("STOP_MOVING state=%s preserve_doorway=%s active_destination=%s nav_target_retained=%s doorway_active=%s pending=%s pending_target=%s" % [_trace_state_name(), str(preserve_active_doorway_maneuver), str(_has_destination), navigation_agent.target_position, str(_doorway_maneuver_active), str(_doorway_has_pending_target), _doorway_pending_target])
+	_reset_physical_navigation_block("navigation_stopped")
 	_has_destination = false
 	_destination_reached = false
 	_destination_failed = false
 	_destination_arrival_pending = false
 	_path_update_frames_remaining = 0
+	_trace_active_destination_reason = ""
 	if not preserve_active_doorway_maneuver:
 		_cancel_doorway_maneuver()
+	else:
+		_trace("STOP_MOVING_RESULT state=%s active_destination=false doorway_preserved=%s pending_preserved=%s nav_target_retained=%s" % [_trace_state_name(), str(_doorway_maneuver_active), str(_doorway_has_pending_target), navigation_agent.target_position])
 
 
 ## Returns true only after the NavigationAgent3D reports that the target was reached.
@@ -148,6 +573,7 @@ func _follow_doorway_alignment(delta: float) -> void:
 	var centerline: Vector3 = _doorway_maneuver_geometry["centerline"]
 	var normal: Vector3 = _doorway_maneuver_geometry["traversal_normal"]
 	var lateral: Vector3 = _doorway_maneuver_geometry["lateral_axis"]
+	var align_target: Vector3 = Vector3.ZERO
 	var desired_direction: Vector3 = Vector3.ZERO
 	var distance_to_stage_target: float = 0.0
 	var position_tolerance: float = DOORWAY_STAGE_POSITION_TOLERANCE
@@ -161,18 +587,42 @@ func _follow_doorway_alignment(delta: float) -> void:
 		desired_direction.y = 0.0
 		distance_to_stage_target = desired_direction.length()
 	elif _doorway_maneuver_stage == DoorwayStage.ALIGN:
-		var align_target: Vector3 = centerline + normal * (_doorway_maneuver_side_sign * _doorway_maneuver_staging_depth)
+		var align_outward_direction: Vector3 = normal * _doorway_maneuver_side_sign
+		var signed_lateral_error: float = (global_position - centerline).dot(lateral)
+		var correction_distance: float = 0.0
+		var candidate_direction: Vector3 = Vector3.ZERO
+		var outward_direction_valid: bool = align_outward_direction.is_finite() \
+			and align_outward_direction.length_squared() > 0.0001
+		if outward_direction_valid:
+			align_outward_direction = align_outward_direction.normalized()
+			var lateral_move_axis: Vector3 = lateral.slide(align_outward_direction)
+			if lateral_move_axis.is_finite() and lateral_move_axis.length_squared() > 0.0001:
+				lateral_move_axis = lateral_move_axis.normalized()
+				var lateral_progress_per_meter: float = lateral_move_axis.dot(lateral)
+				if lateral_progress_per_meter > 0.0001:
+					correction_distance = signed_lateral_error / lateral_progress_per_meter
+					candidate_direction = -lateral_move_axis * signf(correction_distance)
+					# Preserve the committed ALIGN safeguard, then project back onto
+					# the doorway plane so the final correction stays perpendicular.
+					var inward_heading_component: float = candidate_direction.dot(align_outward_direction)
+					if inward_heading_component < 0.0:
+						candidate_direction -= align_outward_direction * inward_heading_component
+				candidate_direction = candidate_direction.slide(align_outward_direction)
+				if candidate_direction.is_finite() and candidate_direction.length_squared() > 0.0001:
+					candidate_direction = candidate_direction.normalized()
+					var perpendicular_error: float = absf(candidate_direction.dot(align_outward_direction))
+					if perpendicular_error <= 0.0001:
+						desired_direction = candidate_direction
+						distance_to_stage_target = absf(correction_distance)
+						align_target = global_position + desired_direction * distance_to_stage_target
 		align_target.y = global_position.y
-		desired_direction = align_target - global_position
-		desired_direction.y = 0.0
-		distance_to_stage_target = desired_direction.length()
 		position_tolerance = DOORWAY_STAGE_POSITION_TOLERANCE
 	elif _doorway_maneuver_stage == DoorwayStage.FACE_TRAVERSE:
 		desired_direction = normal * _doorway_maneuver_traversal_sign
 		var facing_direction: Vector3 = _turn_toward_direction(desired_direction, delta)
 		var facing_dot: float = clampf(facing_direction.dot(desired_direction), -1.0, 1.0)
 		if facing_dot >= DOORWAY_FACING_DOT_THRESHOLD:
-			_doorway_maneuver_stage = DoorwayStage.TRAVERSE
+			_trace_doorway_stage(DoorwayStage.TRAVERSE, "facing_threshold_reached")
 		elif facing_dot >= DOORWAY_FACE_MOVE_ALIGNMENT_DOT:
 			# Keep turning while taking a short, clearance-limited step. The speed
 			# cap bounds lateral drift by the remaining physical doorway margin.
@@ -200,10 +650,30 @@ func _follow_doorway_alignment(delta: float) -> void:
 	var lateral_offset: float = absf((global_position - centerline).dot(lateral))
 	var safe_lateral_tolerance: float = float(_doorway_maneuver_geometry["safe_lateral_tolerance"])
 	if _doorway_maneuver_stage == DoorwayStage.ALIGN and lateral_offset <= safe_lateral_tolerance:
+		_trace_align_calculation = {
+			"target": align_target,
+			"direction": desired_direction,
+			"direction_valid": desired_direction.is_finite() and desired_direction.length_squared() > 0.0001,
+			"no_move_reason": "already_within_safe_lateral_tolerance",
+			"lateral_error": lateral_offset,
+			"safe_lateral_tolerance": safe_lateral_tolerance
+		}
 		_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
+		_trace_align_calculation["assigned_horizontal_velocity"] = Vector3(velocity.x, 0.0, velocity.z)
 		return
 	if distance_to_stage_target <= position_tolerance:
+		if _doorway_maneuver_stage == DoorwayStage.ALIGN:
+			_trace_align_calculation = {
+				"target": align_target,
+				"direction": desired_direction,
+				"direction_valid": desired_direction.is_finite() and desired_direction.length_squared() > 0.0001,
+				"no_move_reason": "within_stage_position_tolerance",
+				"distance_to_stage_target": distance_to_stage_target,
+				"position_tolerance": position_tolerance
+			}
 		_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
+		if _doorway_maneuver_stage == DoorwayStage.ALIGN:
+			_trace_align_calculation["assigned_horizontal_velocity"] = Vector3(velocity.x, 0.0, velocity.z)
 		return
 
 	var alignment_outward_direction: Vector3 = Vector3.ZERO
@@ -236,9 +706,12 @@ func _follow_doorway_alignment(delta: float) -> void:
 	# it must not carry the capsule inward toward the swinging leaf.
 	if _doorway_maneuver_stage == DoorwayStage.ALIGN:
 		var outward_facing_dot: float = facing_direction.dot(alignment_outward_direction)
-		if not alignment_outward_is_valid:
-			target_speed = 0.0
-		elif facing_dot < DOORWAY_FACE_MOVE_ALIGNMENT_DOT or outward_facing_dot < -0.01:
+		var facing_alignment_gate_blocked: bool = not alignment_outward_is_valid \
+			or facing_dot < DOORWAY_FACE_MOVE_ALIGNMENT_DOT
+		var inward_facing_gate_blocked: bool = alignment_outward_is_valid \
+			and outward_facing_dot < -0.01
+		var base_target_speed: float = target_speed
+		if facing_alignment_gate_blocked or inward_facing_gate_blocked:
 			target_speed = 0.0
 		else:
 			var blend: float = clampf(
@@ -248,9 +721,25 @@ func _follow_doorway_alignment(delta: float) -> void:
 				1.0
 			)
 			target_speed *= blend
+		_trace_align_calculation = {
+			"target": align_target,
+			"direction": desired_direction,
+			"direction_valid": desired_direction.is_finite() and desired_direction.length_squared() > 0.0001,
+			"direction_outward_dot": desired_direction.dot(alignment_outward_direction),
+			"facing_direction": facing_direction,
+			"facing_dot": facing_dot,
+			"outward_direction": alignment_outward_direction,
+			"outward_facing_dot": outward_facing_dot,
+			"facing_alignment_gate_blocked": facing_alignment_gate_blocked,
+			"inward_facing_gate_blocked": inward_facing_gate_blocked,
+			"base_target_speed": base_target_speed,
+			"effective_target_speed": target_speed
+		}
 	elif facing_dot < DOORWAY_FACING_DOT_THRESHOLD:
 		target_speed = 0.0
 	_approach_horizontal_speed(facing_direction, target_speed, delta)
+	if _doorway_maneuver_stage == DoorwayStage.ALIGN:
+		_trace_align_calculation["assigned_horizontal_velocity"] = Vector3(velocity.x, 0.0, velocity.z)
 
 
 func _follow_doorway_traversal(delta: float) -> void:
@@ -285,12 +774,12 @@ func _update_doorway_maneuver_after_move() -> void:
 	if _doorway_maneuver_stage == DoorwayStage.BACK_OUT:
 		if absf(signed_depth - _doorway_maneuver_side_sign * _doorway_maneuver_staging_depth) <= DOORWAY_STAGE_POSITION_TOLERANCE \
 			and _horizontal_speed() <= DOORWAY_SETTLED_SPEED_THRESHOLD:
-			_doorway_maneuver_stage = DoorwayStage.ALIGN
+			_trace_doorway_stage(DoorwayStage.ALIGN, "back_out_position_and_speed_satisfied")
 			_begin_door_passage(_doorway_maneuver_door)
 	elif _doorway_maneuver_stage == DoorwayStage.ALIGN:
 		if lateral_offset <= float(_doorway_maneuver_geometry["safe_lateral_tolerance"]) \
 			and _horizontal_speed() <= DOORWAY_SETTLED_SPEED_THRESHOLD:
-			_doorway_maneuver_stage = DoorwayStage.FACE_TRAVERSE
+			_trace_doorway_stage(DoorwayStage.FACE_TRAVERSE, "alignment_and_speed_satisfied")
 	elif _doorway_maneuver_stage == DoorwayStage.TRAVERSE:
 		var radius: float = float(_doorway_maneuver_geometry["enemy_radius"])
 		var cleared_depth: float = maxf(_doorway_maneuver_exit_depth, radius + DOORWAY_STAGE_POSITION_TOLERANCE)
@@ -300,6 +789,7 @@ func _update_doorway_maneuver_after_move() -> void:
 
 func _start_doorway_maneuver(door: StaticBody3D, direction: Vector3, capsule: CapsuleShape3D) -> bool:
 	if _doorway_maneuver_active:
+		_trace("DOORWAY_START_IGNORED requested_door=%s active_door=%s active_door_valid=%s stage=%s" % [door.name, _doorway_maneuver_door.name if is_instance_valid(_doorway_maneuver_door) else "invalid_or_none", str(is_instance_valid(_doorway_maneuver_door)), DoorwayStage.keys()[_doorway_maneuver_stage]])
 		return _doorway_maneuver_door == door
 	if not door.has_method(&"get_enemy_passage_geometry"):
 		return false
@@ -341,6 +831,7 @@ func _start_doorway_maneuver(door: StaticBody3D, direction: Vector3, capsule: Ca
 		if far_side_depth > 0.0:
 			exit_depth = maxf(exit_depth, far_side_depth)
 
+	_trace("DOORWAY_MANEUVER_START_REQUEST door=%s door_valid=%s state=%s position=%s previous_active=%s previous_door=%s waiting=%s" % [door.name, str(is_instance_valid(door)), _trace_state_name(), global_position, str(_doorway_maneuver_active), _doorway_maneuver_door.name if is_instance_valid(_doorway_maneuver_door) else "none", str(_door_waiting)])
 	_doorway_maneuver_active = true
 	_doorway_maneuver_door = door
 	_doorway_maneuver_geometry = geometry
@@ -349,9 +840,11 @@ func _start_doorway_maneuver(door: StaticBody3D, direction: Vector3, capsule: Ca
 	_doorway_maneuver_traversal_sign = travel_sign
 	_doorway_maneuver_staging_depth = staging_depth
 	_doorway_maneuver_exit_depth = exit_depth
-	_doorway_maneuver_stage = DoorwayStage.BACK_OUT
+	_trace_doorway_stage(DoorwayStage.BACK_OUT, "maneuver_started")
 	if absf(side_offset - side_sign * staging_depth) <= DOORWAY_STAGE_POSITION_TOLERANCE:
-		_doorway_maneuver_stage = DoorwayStage.ALIGN
+		_trace_doorway_stage(DoorwayStage.ALIGN, "already_at_staging_depth")
+	_trace("DOORWAY_MANEUVER_START door=%s state=%s active_destination=%s nav_target=%s pending=%s pending_target=%s stage=%s" % [door.name, _trace_state_name(), str(_has_destination), navigation_agent.target_position, str(_doorway_has_pending_target), _doorway_pending_target, DoorwayStage.keys()[_doorway_maneuver_stage]])
+	_trace("DOORWAY_MANEUVER_START_RESULT active=%s door_valid=%s signed_side=%.4f side_sign=%.1f travel_sign=%.1f staging_depth=%.4f exit_depth=%.4f" % [str(_doorway_maneuver_active), str(is_instance_valid(_doorway_maneuver_door)), side_offset, side_sign, travel_sign, _doorway_maneuver_staging_depth, _doorway_maneuver_exit_depth])
 	return true
 
 
@@ -391,22 +884,33 @@ func _horizontal_distance_to_segment(point: Vector3, start: Vector3, end: Vector
 
 
 func _complete_doorway_maneuver() -> void:
+	_trace("DOORWAY_COMPLETE_BEGIN active=%s stage=%s door=%s waiting=%s waiting_door_valid=%s position=%s velocity=%s pending=%s pending_target=%s nav_target=%s state=%s" % [str(_doorway_maneuver_active), DoorwayStage.keys()[_doorway_maneuver_stage], _doorway_maneuver_door.name if is_instance_valid(_doorway_maneuver_door) else "invalid_or_none", str(_door_waiting), str(is_instance_valid(_waiting_door)), global_position, velocity, str(_doorway_has_pending_target), _doorway_pending_target, navigation_agent.target_position, _trace_state_name()])
 	var crossed_door_normal: Vector3 = _doorway_maneuver_geometry["traversal_normal"]
+	var completed_door_name: String = _doorway_maneuver_door.name if is_instance_valid(_doorway_maneuver_door) else "unknown"
+	var resumed_pending_target: bool = _doorway_has_pending_target
+	var pending_target: Vector3 = _doorway_pending_target
+	var pending_reason: String = _doorway_pending_reason
+	var pending_state: String = _trace_reason_state(pending_reason)
+	_trace("DOORWAY_MANEUVER_COMPLETE door=%s state=%s pending=%s pending_target=%s pending_reason=%s pending_belongs_to_current_state=%s" % [completed_door_name, _trace_state_name(), str(resumed_pending_target), pending_target, pending_reason, str(pending_state == _trace_state_name())])
 	_doorway_maneuver_active = false
 	_doorway_maneuver_door = null
 	_doorway_maneuver_geometry.clear()
-	_doorway_maneuver_stage = DoorwayStage.NONE
+	_trace_doorway_stage(DoorwayStage.NONE, "maneuver_completed")
 	_doorway_maneuver_exit_depth = 0.0
+	_trace("DOORWAY_COMPLETE_RESULT active=%s stage=%s waiting=%s waiting_door_valid=%s pending=%s nav_target=%s state=%s" % [str(_doorway_maneuver_active), DoorwayStage.keys()[_doorway_maneuver_stage], str(_door_waiting), str(is_instance_valid(_waiting_door)), str(_doorway_has_pending_target), navigation_agent.target_position, _trace_state_name()])
 	if _doorway_has_pending_target:
-		var pending_target: Vector3 = _doorway_pending_target
 		_doorway_has_pending_target = false
-		move_to(pending_target)
+		_doorway_pending_reason = ""
+		_trace("DOORWAY_PENDING_TARGET_RESUME target=%s original_reason=%s current_state=%s belongs_to_current_state=%s" % [pending_target, pending_reason, _trace_state_name(), str(pending_state == _trace_state_name())])
+		move_to(pending_target, "doorway_resume:%s" % pending_reason)
 	elif _has_destination:
 		# The old route may still start with the near-side projection waypoint that
 		# caused the detour. A tiny target change asks NavigationAgent3D for a new
 		# route from the enemy's now-cleared physical position.
 		var target_position: Vector3 = navigation_agent.target_position
-		navigation_agent.target_position = target_position + crossed_door_normal * 0.001
+		var adjusted_target: Vector3 = target_position + crossed_door_normal * 0.001
+		_trace("TARGET_ASSIGNED source=_complete_doorway_maneuver reason=doorway_crossing_repath state=%s previous=%s new=%s" % [_trace_state_name(), target_position, adjusted_target])
+		navigation_agent.target_position = adjusted_target
 		_path_update_frames_remaining = 2
 		_destination_reached = false
 		_destination_failed = false
@@ -414,12 +918,17 @@ func _complete_doorway_maneuver() -> void:
 
 
 func _cancel_doorway_maneuver() -> void:
+	_trace("DOORWAY_CANCEL_BEGIN active=%s stage=%s door=%s waiting=%s waiting_door=%s waiting_door_valid=%s active_destination=%s pending=%s pending_target=%s nav_target=%s state=%s" % [str(_doorway_maneuver_active), DoorwayStage.keys()[_doorway_maneuver_stage], _doorway_maneuver_door.name if is_instance_valid(_doorway_maneuver_door) else "invalid_or_none", str(_door_waiting), _waiting_door.name if is_instance_valid(_waiting_door) else "invalid_or_none", str(is_instance_valid(_waiting_door)), str(_has_destination), str(_doorway_has_pending_target), _doorway_pending_target, navigation_agent.target_position, _trace_state_name()])
+	if _doorway_maneuver_active or _doorway_has_pending_target:
+		_trace("DOORWAY_MANEUVER_CANCEL state=%s door=%s active_destination=%s nav_target_retained=%s pending=%s pending_target=%s pending_reason=%s" % [_trace_state_name(), _doorway_maneuver_door.name if is_instance_valid(_doorway_maneuver_door) else "unknown", str(_has_destination), navigation_agent.target_position, str(_doorway_has_pending_target), _doorway_pending_target, _doorway_pending_reason])
 	_doorway_maneuver_active = false
 	_doorway_maneuver_door = null
 	_doorway_maneuver_geometry.clear()
-	_doorway_maneuver_stage = DoorwayStage.NONE
+	_trace_doorway_stage(DoorwayStage.NONE, "maneuver_cancelled")
 	_doorway_maneuver_exit_depth = 0.0
 	_doorway_has_pending_target = false
+	_doorway_pending_reason = ""
+	_trace("DOORWAY_CANCEL_RESULT active=%s stage=%s door=%s waiting=%s waiting_door=%s waiting_door_valid=%s active_destination=%s pending=%s nav_target=%s state=%s" % [str(_doorway_maneuver_active), DoorwayStage.keys()[_doorway_maneuver_stage], _doorway_maneuver_door.name if is_instance_valid(_doorway_maneuver_door) else "invalid_or_none", str(_door_waiting), _waiting_door.name if is_instance_valid(_waiting_door) else "invalid_or_none", str(is_instance_valid(_waiting_door)), str(_has_destination), str(_doorway_has_pending_target), navigation_agent.target_position, _trace_state_name()])
 
 
 func _follow_navigation_path(delta: float) -> void:
@@ -450,6 +959,8 @@ func _follow_navigation_path(delta: float) -> void:
 	# Ask the agent for its current waypoint before checking completion. This also
 	# lets it refresh a newly assigned path before we decide it has no route.
 	var next_path_position: Vector3 = navigation_agent.get_next_path_position()
+	_trace_last_next_path_position = next_path_position
+	_trace_next_path_position_frame = Engine.get_physics_frames()
 	if navigation_agent.is_navigation_finished():
 		if navigation_agent.is_target_reached():
 			_destination_arrival_pending = true
@@ -466,7 +977,22 @@ func _follow_navigation_path(delta: float) -> void:
 			_destination_arrival_pending = false
 			_has_destination = false
 			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
-			push_warning("Enemy stopped because its navigation target is unreachable.")
+		return
+
+	var current_navigation_path: PackedVector3Array = navigation_agent.get_current_navigation_path()
+	var current_path_index: int = navigation_agent.get_current_navigation_path_index()
+	var target_is_reachable: bool = navigation_agent.is_target_reachable()
+	if not target_is_reachable and not _is_valid_partial_navigation_path(
+		current_navigation_path,
+		current_path_index,
+		next_path_position
+	):
+		_trace("NAVIGATION_DESTINATION_FAILED reason=unreachable_without_valid_partial_path target=%s path_points=%d path_index=%d next_path_position=%s" % [navigation_agent.target_position, current_navigation_path.size(), current_path_index, next_path_position])
+		_destination_reached = false
+		_destination_failed = true
+		_destination_arrival_pending = false
+		_has_destination = false
+		_stop_horizontal_movement()
 		return
 
 	var direction: Vector3 = next_path_position - global_position
@@ -478,13 +1004,18 @@ func _follow_navigation_path(delta: float) -> void:
 			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
 			return
 		var facing_direction: Vector3 = _turn_toward_direction(direction, delta)
-		var current_navigation_path: PackedVector3Array = navigation_agent.get_current_navigation_path()
-		var current_path_index: int = navigation_agent.get_current_navigation_path_index()
 		# Use the remaining path length for final-destination braking. Corner
-		# braking is calculated separately from the next path vertex below.
+		# braking is calculated separately from the next path vertex below. An
+		# unreachable target can only end at the partial path's last waypoint, so
+		# brake against that waypoint's threshold instead of the requested target.
+		var braking_arrival_distance: float = (
+			navigation_agent.path_desired_distance
+			if not target_is_reachable
+			else navigation_agent.target_desired_distance
+		)
 		var remaining_braking_distance: float = maxf(
 			_get_remaining_path_distance(next_path_position, current_navigation_path, current_path_index)
-				- navigation_agent.target_desired_distance,
+				- braking_arrival_distance,
 			0.0
 		)
 		var destination_speed_limit: float = sqrt(2.0 * horizontal_deceleration * remaining_braking_distance)
@@ -501,9 +1032,25 @@ func _follow_navigation_path(delta: float) -> void:
 			get_active_move_speed(),
 			minf(destination_speed_limit, minf(corner_speed_limit, turn_alignment_speed_limit))
 		)
+		_navigation_intent_horizontal_velocity = Vector3(facing_direction.x, 0.0, facing_direction.z) * target_speed
 		_approach_horizontal_speed(facing_direction, target_speed, delta)
 	else:
 		_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
+
+
+func _is_valid_partial_navigation_path(
+	path: PackedVector3Array,
+	path_index: int,
+	next_path_position: Vector3
+) -> bool:
+	if path.is_empty() or path_index < 0 or path_index >= path.size():
+		return false
+	if not next_path_position.is_finite():
+		return false
+	for index: int in range(path_index, path.size()):
+		if not path[index].is_finite():
+			return false
+	return true
 
 
 func _turn_toward_direction(direction: Vector3, delta: float) -> Vector3:
@@ -764,6 +1311,7 @@ func _get_path_door_crossing_direction(
 
 func _begin_door_passage(door: StaticBody3D) -> bool:
 	if _door_waiting and _waiting_door == door:
+		_trace("DOOR_WAIT_REUSED door=%s valid=%s stage=%s" % [door.name, str(is_instance_valid(door)), DoorwayStage.keys()[_doorway_maneuver_stage]])
 		return true
 
 	var door_is_open: bool = bool(door.get("toggle"))
@@ -789,7 +1337,7 @@ func _begin_door_passage(door: StaticBody3D) -> bool:
 						_doorway_maneuver_geometry["traversal_normal"]
 					))
 					if side_depth + DOORWAY_STAGE_POSITION_TOLERANCE < required_standoff:
-						_doorway_maneuver_stage = DoorwayStage.BACK_OUT
+						_trace_doorway_stage(DoorwayStage.BACK_OUT, "door_swing_plan_requires_more_standoff")
 			return _doorway_maneuver_active and _doorway_maneuver_door == door
 
 	var ready_callback := Callable(self, "_on_enemy_passage_ready").bind(door)
@@ -800,20 +1348,24 @@ func _begin_door_passage(door: StaticBody3D) -> bool:
 
 	_waiting_door = door
 	_door_waiting = true
+	_trace_last_door_wait_snapshot_msec = Time.get_ticks_msec()
+	_trace_waiting_door_status("wait_started")
 	var enemy_radius: float = (_door_body_shape.shape as CapsuleShape3D).radius \
 		if _door_body_shape != null and _door_body_shape.shape is CapsuleShape3D else 0.0
 	var passage_ready: bool = bool(door.call(&"request_enemy_passage", self, enemy_radius))
+	_trace_waiting_door_status("request_returned:%s" % ("ready" if passage_ready else "waiting"))
 	if passage_ready:
 		_track_open_door(door)
-		_clear_door_wait()
+		_clear_door_wait("request_returned_ready")
 		return false
 	return true
 
 
 func _on_enemy_passage_ready(enemy_body: CharacterBody3D, door: StaticBody3D) -> void:
+	_trace("DOOR_READY_SIGNAL_RECEIVED enemy=%s is_this_enemy=%s door=%s door_valid=%s waiting=%s waiting_door=%s" % [enemy_body.name if is_instance_valid(enemy_body) else "invalid_enemy", str(enemy_body == self), door.name if is_instance_valid(door) else "invalid_door", str(is_instance_valid(door)), str(_door_waiting), _waiting_door.name if is_instance_valid(_waiting_door) else "invalid_or_none"])
 	if enemy_body == self:
 		_track_open_door(door)
-		_clear_door_wait()
+		_clear_door_wait("enemy_passage_ready_signal")
 
 
 func _on_enemy_passage_closing(enemy_body: CharacterBody3D, door: StaticBody3D) -> void:
@@ -823,9 +1375,11 @@ func _on_enemy_passage_closing(enemy_body: CharacterBody3D, door: StaticBody3D) 
 		_begin_door_passage(door)
 
 
-func _clear_door_wait() -> void:
+func _clear_door_wait(reason: String) -> void:
+	_trace_waiting_door_status("clear_begin:%s" % reason)
 	_door_waiting = false
 	_waiting_door = null
+	_trace_waiting_door_status("clear_result:%s" % reason)
 
 
 func _track_open_door(door: StaticBody3D) -> void:

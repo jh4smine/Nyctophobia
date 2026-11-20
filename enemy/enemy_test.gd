@@ -21,13 +21,6 @@ func _ready() -> void:
 		return
 
 	_player_start_transform = test_player.global_transform
-	perception.connect(&"target_detected", Callable(self, "_on_target_detected"))
-	perception.connect(&"target_lost", Callable(self, "_on_target_lost"))
-
-	print("Enemy AI test ready. Enemy patrols until it sees the brown player.")
-	print("WASD: walk | hold Shift: sprint | R: move player behind obstacle")
-	print("V: place player in front of enemy | F: place player beside enemy | O: hide player behind obstacle")
-
 
 func _physics_process(delta: float) -> void:
 	if test_player == null:
@@ -66,9 +59,9 @@ func _input(event: InputEvent) -> void:
 		KEY_R:
 			_hide_player_behind_obstacle()
 		KEY_V:
-			_place_player_relative_to_enemy(-enemy.global_transform.basis.z, "in front")
+			_place_player_relative_to_enemy(-enemy.global_transform.basis.z)
 		KEY_F:
-			_place_player_relative_to_enemy(enemy.global_transform.basis.x, "beside the enemy")
+			_place_player_relative_to_enemy(enemy.global_transform.basis.x)
 		KEY_O:
 			_hide_player_behind_obstacle()
 
@@ -89,20 +82,11 @@ func _validate_scene_setup() -> bool:
 	return true
 
 
-func _on_target_detected(target: Node3D) -> void:
-	print("Test: enemy sees %s." % target.name)
-
-
-func _on_target_lost(target: Node3D) -> void:
-	print("Test: enemy lost sight of %s." % target.name)
-
-
-func _place_player_relative_to_enemy(direction: Vector3, placement: String) -> void:
+func _place_player_relative_to_enemy(direction: Vector3) -> void:
 	direction.y = 0.0
 	direction = direction.normalized()
 	test_player.global_position = enemy.global_position + direction * 4.0
 	test_player.velocity = Vector3.ZERO
-	print("Placed TestPlayer %s." % placement)
 
 
 func _hide_player_behind_obstacle() -> void:
@@ -112,4 +96,3 @@ func _hide_player_behind_obstacle() -> void:
 		hidden_position = -enemy_horizontal_position.normalized() * 3.5
 	test_player.global_position = Vector3(hidden_position.x, _player_start_transform.origin.y, hidden_position.y)
 	test_player.velocity = Vector3.ZERO
-	print("Placed TestPlayer behind the obstacle. The enemy should investigate if it had seen you.")

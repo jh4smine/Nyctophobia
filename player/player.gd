@@ -10,6 +10,29 @@ const CONTROLLER_SENSITIVITY: float = 5.0
 const SENSITIVITY: float = 0.003
 const LOOK_BEHIND_SMOOTHING: float = 7.0
 
+@export_group("Movement Acceleration")
+@export_range(0.1, 30.0, 0.1) var walking_acceleration: float = 9.0
+@export_range(0.1, 30.0, 0.1) var sprint_acceleration: float = 8.4
+@export_range(0.1, 30.0, 0.1) var walking_deceleration: float = 10.4
+@export_range(0.1, 30.0, 0.1) var sprint_deceleration: float = 9.5
+@export_group("Sprint Movement")
+@export_range(0.5, 1.0, 0.01) var backward_sprint_multiplier: float = 0.75
+@export_group("Lateral Movement Response")
+@export_range(0.1, 30.0, 0.1) var sprint_lateral_acceleration: float = 12.0
+@export_range(0.1, 30.0, 0.1) var sprint_lateral_deceleration: float = 14.0
+@export_group("Sprint Camera FOV")
+@export_range(0.0, 20.0, 0.5) var sprint_fov_increase: float = 6.0
+@export_range(0.05, 1.0, 0.01) var sprint_fov_transition_duration: float = 0.30
+@export_range(0.05, 1.0, 0.01) var sprint_fov_recovery_duration: float = 0.38
+@export_group("Landing Camera Impact")
+@export_range(0.5, 8.0, 0.1) var landing_min_impact_speed: float = 2.3
+@export_range(2.0, 20.0, 0.5) var landing_hard_impact_speed: float = 8.0
+@export_range(0.0, 0.08, 0.001) var landing_min_camera_dip: float = 0.015
+@export_range(0.0, 0.10, 0.001) var landing_max_camera_dip: float = 0.065
+@export_range(0.1, 3.0, 0.05) var sprint_landing_impact_multiplier: float = 1.1
+@export_range(10.0, 300.0, 1.0) var landing_camera_spring_strength: float = 120.0
+@export_range(1.0, 50.0, 0.5) var landing_camera_spring_damping: float = 22.0
+
 @export_range(0.0, 0.1, 0.001) var look_inertia_strength: float = 0.07
 @export_range(0.0, 10.0, 0.1) var max_horizontal_look_offset_degrees: float = 7.0
 @export_range(0.0, 10.0, 0.1) var max_vertical_look_offset_degrees: float = 5.5
@@ -89,6 +112,12 @@ var prev_bob_y: float = 0.0
 var step_triggered: bool = false
 var sprint_timer: float = 0.0
 var _noise_footstep_timer: float = 0.0
+var _was_sprinting: bool = false
+var _normal_camera_fov: float = 0.0
+var _sprint_fov_active: bool = false
+var _sprint_fov_tween: Tween
+var _landing_camera_offset: float = 0.0
+var _landing_camera_offset_velocity: float = 0.0
 
 # Look inertia
 var _look_input_rotation_delta: Vector2 = Vector2.ZERO
@@ -167,6 +196,7 @@ var _flashlight_light_source_failure_reported: bool = false
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	camera_start_position = camera.position
+	_normal_camera_fov = camera.fov
 	prev_bob_y = 0.0
 
 	# Initialize flashlight
@@ -199,6 +229,63 @@ func _ready() -> void:
 	peek_collision.add_exception(self)
 
 	head.add_child(peek_collision)
+
+
+func _update_sprint_fov(is_sprinting: bool) -> void:
+	if _sprint_fov_active == is_sprinting:
+		return
+
+	_sprint_fov_active = is_sprinting
+	if _sprint_fov_tween != null and _sprint_fov_tween.is_running():
+		_sprint_fov_tween.kill()
+
+	var target_fov: float = _normal_camera_fov
+	var transition_duration: float = sprint_fov_recovery_duration
+	if is_sprinting:
+		target_fov = minf(_normal_camera_fov + sprint_fov_increase, 179.0)
+		transition_duration = sprint_fov_transition_duration
+
+	_sprint_fov_tween = create_tween()
+	_sprint_fov_tween.set_trans(Tween.TRANS_SINE)
+	_sprint_fov_tween.set_ease(Tween.EASE_OUT)
+	_sprint_fov_tween.tween_property(camera, "fov", target_fov, transition_duration)
+
+
+func _trigger_landing_camera_impact(downward_speed: float, is_sprinting: bool) -> void:
+	if downward_speed < landing_min_impact_speed:
+		return
+
+	var impact_strength: float = clampf(
+		inverse_lerp(landing_min_impact_speed, landing_hard_impact_speed, downward_speed),
+		0.0,
+		1.0
+	)
+	var camera_dip: float = lerpf(
+		landing_min_camera_dip,
+		landing_max_camera_dip,
+		impact_strength
+	)
+	if is_sprinting:
+		camera_dip = minf(camera_dip * sprint_landing_impact_multiplier, landing_max_camera_dip)
+
+	# Add impacts without allowing repeated falls to accumulate unbounded offset.
+	_landing_camera_offset = maxf(
+		_landing_camera_offset - camera_dip,
+		-landing_max_camera_dip
+	)
+	_landing_camera_offset_velocity = minf(_landing_camera_offset_velocity, 0.0)
+
+
+func _update_landing_camera_impact(delta: float) -> void:
+	var spring_acceleration: float = (
+		-_landing_camera_offset * landing_camera_spring_strength
+		-_landing_camera_offset_velocity * landing_camera_spring_damping
+	)
+	_landing_camera_offset_velocity += spring_acceleration * delta
+	_landing_camera_offset += _landing_camera_offset_velocity * delta
+	if absf(_landing_camera_offset) < 0.0005 and absf(_landing_camera_offset_velocity) < 0.005:
+		_landing_camera_offset = 0.0
+		_landing_camera_offset_velocity = 0.0
 
 
 # Setup a capsule proxy for the flashlight body, lens, and light origin.
@@ -282,6 +369,7 @@ func _physics_process(delta: float) -> void:
 		and is_on_floor()
 		and not is_slow_moving
 	)
+	_update_sprint_fov(is_sprinting)
 
 	# Sprint panting and stamina recovery
 	if is_sprinting:
@@ -317,18 +405,44 @@ func _physics_process(delta: float) -> void:
 	if is_stair_step_edge:
 		velocity.y = maxf(velocity.y, 2.0)
 
-	var direction: Vector3 = -global_transform.basis.z * input_dir.y
-	direction += global_transform.basis.x * input_dir.x
-	direction.y = 0.0
-	direction = direction.normalized()
-
-	# Player movement continues while peeking
-	if direction != Vector3.ZERO:
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
+	# Resolve horizontal movement into camera-relative axes so lateral momentum
+	# can be tuned independently without changing forward sprint response.
+	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
+	var forward_axis: Vector3 = -global_transform.basis.z
+	forward_axis.y = 0.0
+	forward_axis = forward_axis.normalized()
+	var lateral_axis: Vector3 = global_transform.basis.x
+	lateral_axis.y = 0.0
+	lateral_axis = lateral_axis.normalized()
+	var forward_velocity: float = horizontal_velocity.dot(forward_axis)
+	var lateral_velocity: float = horizontal_velocity.dot(lateral_axis)
+	var target_speed: float = speed
+	if is_sprinting and input_dir.y < 0.0:
+		target_speed *= backward_sprint_multiplier
+	var target_forward_velocity: float = input_dir.y * target_speed
+	var target_lateral_velocity: float = input_dir.x * target_speed
+	var forward_is_decelerating: bool = absf(target_forward_velocity) < absf(forward_velocity)
+	var lateral_is_decelerating: bool = absf(target_lateral_velocity) < absf(lateral_velocity)
+	var has_sprint_momentum: bool = (
+		_was_sprinting or horizontal_velocity.length() > WALK_SPEED + 0.01
+	)
+	var forward_rate: float
+	if forward_is_decelerating:
+		forward_rate = sprint_deceleration if has_sprint_momentum else walking_deceleration
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * delta * 5.0)
-		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * delta * 5.0)
+		forward_rate = sprint_acceleration if is_sprinting else walking_acceleration
+	var lateral_rate: float
+	if has_sprint_momentum:
+		lateral_rate = sprint_lateral_deceleration if lateral_is_decelerating else sprint_lateral_acceleration
+	else:
+		lateral_rate = walking_deceleration if lateral_is_decelerating else walking_acceleration
+
+	forward_velocity = move_toward(forward_velocity, target_forward_velocity, forward_rate * delta)
+	lateral_velocity = move_toward(lateral_velocity, target_lateral_velocity, lateral_rate * delta)
+	horizontal_velocity = forward_axis * forward_velocity + lateral_axis * lateral_velocity
+	velocity.x = horizontal_velocity.x
+	velocity.z = horizontal_velocity.z
+	_was_sprinting = is_sprinting
 
 	var look_x: float = Input.get_axis("look_left", "look_right")
 	var look_y: float = Input.get_axis("look_up", "look_down")
@@ -388,6 +502,7 @@ func _physics_process(delta: float) -> void:
 	if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
+	_update_landing_camera_impact(delta)
 	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
 
 	if horizontal_speed > 0.1:
@@ -397,6 +512,7 @@ func _physics_process(delta: float) -> void:
 
 		var camera_target: Vector3 = camera_start_position + _headbob(t_bob, on_stairs)
 		camera_target.x += current_peek_offset
+		camera_target.y += _landing_camera_offset
 
 		var camera_follow_speed: float = 25.0 if on_stairs else 12.0
 
@@ -413,6 +529,7 @@ func _physics_process(delta: float) -> void:
 
 		var idle_camera_target: Vector3 = camera_start_position
 		idle_camera_target.x += current_peek_offset
+		idle_camera_target.y += _landing_camera_offset
 
 		camera.position = camera.position.lerp(
 			idle_camera_target,
@@ -424,7 +541,11 @@ func _physics_process(delta: float) -> void:
 
 	camera.rotation.z = lerp_angle(camera.rotation.z, -current_peek_angle, peek_blend)
 
+	var was_on_floor_before_slide: bool = is_on_floor()
+	var downward_velocity_before_slide: float = velocity.y
 	move_and_slide()
+	if not was_on_floor_before_slide and is_on_floor() and downward_velocity_before_slide < 0.0:
+		_trigger_landing_camera_impact(-downward_velocity_before_slide, is_sprinting)
 
 	# Update flashlight systems after camera movement and rotation
 	_update_flashlight_look_inertia(delta)
