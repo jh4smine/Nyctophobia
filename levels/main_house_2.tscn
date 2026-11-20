@@ -6,8 +6,8 @@
 [ext_resource type="PackedScene" uid="uid://drte3kvod7v55" path="res://levels/room_2.tscn" id="5_nqbi4"]
 [ext_resource type="PackedScene" uid="uid://dt6xn86ixgpp2" path="res://levels/room_3.tscn" id="6_aw1qi"]
 [ext_resource type="PackedScene" uid="uid://dgmh1nofspug2" path="res://levels/room_4.tscn" id="7_b5rfl"]
-[ext_resource type="AudioStream" uid="uid://csveu7u7frrtu" path="res://sounds/lvng rm ambiance.mp3" id="8_6v6lb"]
 [ext_resource type="PackedScene" uid="uid://c4wai3fqagjty" path="res://levels/hallway.tscn" id="8_j8x23"]
+[ext_resource type="AudioStream" uid="uid://cdccydc22ogn6" path="res://sounds/Rain.mp3" id="9_j8x23"]
 [ext_resource type="AudioStream" uid="uid://nxtspwh5fiox" path="res://sounds/door thud.mp3" id="10_b5rfl"]
 [ext_resource type="PackedScene" uid="uid://blqfdj3ils5g6" path="res://scenes/enemy.tscn" id="11_enemy"]
 [ext_resource type="AudioStream" uid="uid://cpgcdav2xnbuw" path="res://sounds/bsmnt ambiance.mp3" id="11_j8x23"]
@@ -88,7 +88,7 @@ carve_navigation_mesh = true
 avoidance_enabled = false
 
 [node name="LivingRoom" parent="NavigationRegion3D" unique_id=1122799260 instance=ExtResource("1_m7e6g")]
-transform = Transform3D(1, -5.684342e-14, -2.3283064e-10, -1.364242e-12, 1, 0, 0, 0, 1.0000005, -0.552537, 0.6346626, -30.635725)
+transform = Transform3D(1, -5.684342e-14, -2.3283064e-10, -1.364242e-12, 1, -1.4551915e-11, 0, 0, 1.0000006, -0.552537, 0.6346626, -30.635727)
 
 [node name="Room2" parent="NavigationRegion3D" unique_id=154445755 instance=ExtResource("5_nqbi4")]
 transform = Transform3D(1, -5.684342e-14, 0, -4.5474735e-13, 1, 0, 0, 0, 1.0000001, 31.873478, -4.8329835, -2.8294494)
@@ -185,12 +185,8 @@ transform = Transform3D(0.9999971, -9.745539e-06, 0.0024261218, 1.00836205e-05, 
 visible = false
 omni_range = 4.6591425
 
-[node name="RainAudio" type="AudioStreamPlayer" parent="." unique_id=1641553734]
-stream = ExtResource("8_6v6lb")
-volume_db = -20.982
-autoplay = true
-
 [node name="BasementTrigger" type="Area3D" parent="." unique_id=614780374]
+transform = Transform3D(0.23699543, 0, 0, 0, 1, 0, 0, 0, 1, 6.4176373, 0, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="BasementTrigger" unique_id=1511868455]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.343194, 0.8392793, -0.6253724)
@@ -201,13 +197,21 @@ stream = ExtResource("10_b5rfl")
 
 [node name="BasementAmbiance" type="AudioStreamPlayer" parent="." unique_id=827131431]
 stream = ExtResource("11_j8x23")
-volume_db = -12.772
+volume_db = -27.992
+pitch_scale = 2.07
 
 [node name="AmbianceTrigger" type="Area3D" parent="." unique_id=1493131483]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="AmbianceTrigger" unique_id=1630768979]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.470502, 0.8824894, -0.5818939)
 shape = SubResource("BoxShape3D_es8pg")
+
+[node name="RainAudio" type="AudioStreamPlayer" parent="." unique_id=2021925380]
+stream = ExtResource("9_j8x23")
+volume_db = -8.878
+pitch_scale = 2.05
+autoplay = true
+parameters/looping = true
 
 [connection signal="body_entered" from="BasementTrigger" to="." method="_on_basement_trigger_body_entered"]
 [connection signal="body_entered" from="AmbianceTrigger" to="." method="_on_ambiance_trigger_body_entered"]

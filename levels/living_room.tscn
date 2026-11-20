@@ -1,6 +1,5 @@
 [gd_scene format=4 uid="uid://dkxgc0iu1k4id"]
 
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="1_copq6"]
 [ext_resource type="PackedScene" uid="uid://ug381vtrknhb" path="res://blender/living_room.glb" id="2_n6uym"]
 [ext_resource type="Texture2D" uid="uid://bhyqrjkhnsf7d" path="res://blender/living_room_Chest_drawers.png" id="3_1tk2a"]
 [ext_resource type="Texture2D" uid="uid://b3lglsptygn1p" path="res://blender/living_room_Wood_05.jpg" id="3_t36id"]
@@ -19,8 +18,11 @@
 [ext_resource type="Texture2D" uid="uid://waejgrnqp6je" path="res://materials/props/textures/albedo.046.png" id="18_b7rwi"]
 [ext_resource type="Texture2D" uid="uid://dgvkqvy16ide4" path="res://materials/props/textures/roughness.047.png" id="19_38v8a"]
 [ext_resource type="Texture2D" uid="uid://egcyj76hgile" path="res://materials/props/textures/albedo.056.png" id="20_0em5k"]
+[ext_resource type="Script" uid="uid://b4icoqwvs7p0h" path="res://scripts/lightning.gd" id="21_0em5k"]
 [ext_resource type="Texture2D" uid="uid://dyv57jgo8s02j" path="res://materials/props/textures/roughness.057.png" id="21_4jr8h"]
 [ext_resource type="PackedScene" uid="uid://wn86fies84qt" path="res://materials/props/exterior.glb" id="21_cuwug"]
+[ext_resource type="PackedScene" uid="uid://d35ba0l8kjxse" path="res://scenes/livingroom_door.tscn" id="22_0em5k"]
+[ext_resource type="AudioStream" uid="uid://cnsol34q0s01q" path="res://sounds/thunder.mp3" id="22_4jr8h"]
 
 [sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_os065"]
 data = PackedVector3Array(-0.4118, -0.2436, 0.2436, 0.5701, -0.17809999, 0.2436, 0.4118, -0.2436, 0.2436, -0.4118, -0.2436, 0.2436, 0.5701, 0.17799999, 0.2436, 0.5701, -0.17809999, 0.2436, 0.5701, -0.17809999, 0.2436, 0.5701, 0.17799999, 0.2436, 0.5837, 0, 0.2436, 0.5701, 0.17799999, 0.2436, -0.4118, -0.2436, 0.2436, -0.5837, 0, 0.2436, -0.5837, 0, 0.2436, -0.4118, -0.2436, 0.2436, -0.5701, -0.17809999, 0.2436, 0.5701, 0.17799999, 0.2436, -0.5837, 0, 0.2436, -0.4118, 0.2436, 0.2436, -0.4118, 0.2436, 0.2436, -0.5837, 0, 0.2436, -0.5701, 0.17799999, 0.2436, 0.5701, 0.17799999, 0.2436, -0.4118, 0.2436, 0.2436, 0.4118, 0.2436, 0.2436, 0.4118, 0.2436, -0.2436, -0.4118, 0.2436, 0.2436, -0.4118, 0.2436, -0.2436, -0.4118, 0.2436, 0.2436, -0.5701, 0.17799999, -0.2436, -0.4118, 0.2436, -0.2436, -0.4118, 0.2436, 0.2436, -0.5701, 0.17799999, 0.2436, -0.5701, 0.17799999, -0.2436, 0.4118, 0.2436, -0.2436, 0.4118, 0.2436, 0.2436, -0.4118, 0.2436, 0.2436, 0.4118, 0.2436, -0.2436, 0.5701, 0.17799999, 0.2436, 0.4118, 0.2436, 0.2436, 0.4118, 0.2436, -0.2436, 0.5701, 0.17799999, -0.2436, 0.5701, 0.17799999, 0.2436, 0.4118, -0.2436, -0.2436, -0.5701, -0.17809999, -0.2436, -0.4118, -0.2436, -0.2436, 0.4118, -0.2436, -0.2436, -0.5701, 0.17799999, -0.2436, -0.5701, -0.17809999, -0.2436, -0.5701, -0.17809999, -0.2436, -0.5701, 0.17799999, -0.2436, -0.5837, 0, -0.2436, -0.5701, 0.17799999, -0.2436, 0.4118, -0.2436, -0.2436, 0.5837, 0, -0.2436, 0.5837, 0, -0.2436, 0.4118, -0.2436, -0.2436, 0.5701, -0.17809999, -0.2436, -0.5701, 0.17799999, -0.2436, 0.5837, 0, -0.2436, 0.4118, 0.2436, -0.2436, 0.4118, 0.2436, -0.2436, 0.5837, 0, -0.2436, 0.5701, 0.17799999, -0.2436, -0.5701, 0.17799999, -0.2436, 0.4118, 0.2436, -0.2436, -0.4118, 0.2436, -0.2436, -0.4118, -0.2436, -0.2436, -0.5701, -0.17809999, 0.2436, -0.4118, -0.2436, 0.2436, -0.4118, -0.2436, -0.2436, -0.5701, -0.17809999, -0.2436, -0.5701, -0.17809999, 0.2436, -0.4118, -0.2436, -0.2436, -0.4118, -0.2436, 0.2436, 0.4118, -0.2436, 0.2436, -0.4118, -0.2436, -0.2436, 0.4118, -0.2436, 0.2436, 0.4118, -0.2436, -0.2436, 0.4118, -0.2436, 0.2436, 0.5701, -0.17809999, -0.2436, 0.4118, -0.2436, -0.2436, 0.4118, -0.2436, 0.2436, 0.5701, -0.17809999, 0.2436, 0.5701, -0.17809999, -0.2436, -0.5701, -0.17809999, -0.2436, -0.5837, 0, 0.2436, -0.5701, -0.17809999, 0.2436, -0.5701, -0.17809999, -0.2436, -0.5837, 0, -0.2436, -0.5837, 0, 0.2436, -0.5701, 0.17799999, 0.2436, -0.5837, 0, -0.2436, -0.5701, 0.17799999, -0.2436, -0.5701, 0.17799999, 0.2436, -0.5837, 0, 0.2436, -0.5837, 0, -0.2436, 0.5701, -0.17809999, 0.2436, 0.5837, 0, -0.2436, 0.5701, -0.17809999, -0.2436, 0.5701, -0.17809999, 0.2436, 0.5837, 0, 0.2436, 0.5837, 0, -0.2436, 0.5701, 0.17799999, -0.2436, 0.5837, 0, 0.2436, 0.5701, 0.17799999, 0.2436, 0.5701, 0.17799999, -0.2436, 0.5837, 0, -0.2436, 0.5837, 0, 0.2436)
@@ -1753,9 +1755,6 @@ skeleton = NodePath("")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Table_Round_C2/StaticBody3D" unique_id=1409816645]
 shape = SubResource("ConcavePolygonShape3D_sj0up")
 
-[node name="Livingroom_door" parent="living_room" unique_id=2028377609 instance=ExtResource("1_copq6")]
-transform = Transform3D(-0.06256491, 0, -1.0136089, 0, 2.2701368, 0, 2.1698623, 0, -0.029225975, 8.012241, 1.0709411, 6.318258)
-
 [node name="exterior" parent="." unique_id=814223542 instance=ExtResource("21_cuwug")]
 transform = Transform3D(-0.007057904, 0, -0.9323981, 0, 0.91369224, 0, 0.8964401, 0, -0.0073410105, 3.9161816, -0.8883463, 6.162147)
 
@@ -1876,15 +1875,144 @@ visible = false
 [node name="R2" parent="exterior" index="47" unique_id=1835640289]
 visible = false
 
+[node name="exterior2" parent="." unique_id=605285206 instance=ExtResource("21_cuwug")]
+transform = Transform3D(-0.007057904, 0, -0.9323981, 0, 0.91369224, 0, 0.8964401, 0, -0.0073410105, 4.0600066, -0.8883463, -12.105387)
+
+[node name="Ar6" parent="exterior2" index="0" unique_id=970754596]
+visible = false
+
+[node name="Ar6_001" parent="exterior2" index="1" unique_id=1957907466]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8411502, -0.6727407, -4.2275314)
+
+[node name="Ar6_002" parent="exterior2" index="2" unique_id=1836632583]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.945651, -0.6727407, 6.257642)
+
+[node name="Ar6_003" parent="exterior2" index="3" unique_id=1459204971]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0348468, -0.6727407, 3.74796)
+
+[node name="Ar6_004" parent="exterior2" index="4" unique_id=685567959]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0348468, -0.6727407, -7.341687)
+
+[node name="Ar6_005" parent="exterior2" index="5" unique_id=112023850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0348468, -0.6727407, 7.2595177)
+
+[node name="Ar6_006" parent="exterior2" index="6" unique_id=1117696771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4364768, -0.6727407, 7.2595177)
+
+[node name="Ar6_007" parent="exterior2" index="7" unique_id=1464100843]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4364768, -0.6727407, 8.867209)
+
+[node name="Ar6_008" parent="exterior2" index="8" unique_id=742086340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4364768, -0.6727407, 3.8367736)
+
+[node name="Ar8" parent="exterior2" index="9" unique_id=766025312]
+visible = false
+
+[node name="Ar8_001" parent="exterior2" index="10" unique_id=1209412233]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.000506, -0.76759934, -4.2275314)
+
+[node name="Ar8_002" parent="exterior2" index="11" unique_id=1597726897]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.000506, -0.76759934, 6.257642)
+
+[node name="Ar8_003" parent="exterior2" index="12" unique_id=1953546357]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.089702, -0.76759934, 3.74796)
+
+[node name="Ar8_004" parent="exterior2" index="13" unique_id=2131483055]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.089702, -0.76759934, -4.47456)
+
+[node name="Ar8_005" parent="exterior2" index="14" unique_id=601370152]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.28873, -0.76759934, 0.8157954)
+
+[node name="Ar8_006" parent="exterior2" index="15" unique_id=1181929156]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.237968, -0.76759934, 1.9312121)
+
+[node name="Ar9" parent="exterior2" index="16" unique_id=56660160]
+visible = false
+
+[node name="Ar10" parent="exterior2" index="17" unique_id=239656364]
+visible = false
+
+[node name="Ar10_001" parent="exterior2" index="18" unique_id=1221135366]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.340781, -0.81853557, -2.7032173)
+
+[node name="Ar10_002" parent="exterior2" index="19" unique_id=263523189]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.340781, -0.81853557, 11.081192)
+
+[node name="Ar10_003" parent="exterior2" index="20" unique_id=1760711866]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.48880017, -0.81853557, -4.523876)
+
+[node name="Ar10_005" parent="exterior2" index="22" unique_id=276348327]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.340781, -0.81853557, 4.822523)
+
+[node name="Ar10_006" parent="exterior2" index="23" unique_id=1774521138]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.236679, -0.52626324, -7.1573763)
+
+[node name="Ar11" parent="exterior2" index="24" unique_id=274514139]
+visible = false
+
+[node name="Ar11_001" parent="exterior2" index="25" unique_id=1911353493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, -2.8661964)
+
+[node name="Ar11_002" parent="exterior2" index="26" unique_id=1445837384]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, 10.918213)
+
+[node name="Ar11_004" parent="exterior2" index="28" unique_id=353238693]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, 4.659544)
+
+[node name="Ar11_005" parent="exterior2" index="29" unique_id=15665118]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, 3.3236816)
+
+[node name="Ar21" parent="exterior2" index="30" unique_id=494180182]
+transform = Transform3D(1.9263172, 0, 0, 0, -0.062996075, -0.16050917, 0, 4.281877, -0.0023614522, 6.2445483, -0.57000566, 7.231109)
+
+[node name="Ar21_003" parent="exterior2" index="33" unique_id=1952916858]
+visible = false
+
+[node name="Arbol7" parent="exterior2" index="36" unique_id=1257913153]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.488047, -0.41452503, -5.547781)
+
+[node name="Arbol8" parent="exterior2" index="37" unique_id=1442820347]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.548575, -0.1490494, -9.031277)
+
+[node name="Arbol11" parent="exterior2" index="39" unique_id=825261285]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.269103, -0.0941664, -5.3969154)
+
+[node name="Arbol11_001" parent="exterior2" index="40" unique_id=1603912985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2496872, -0.0941664, -5.3969154)
+
+[node name="Arbol13" parent="exterior2" index="41" unique_id=709961659]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.359366, -0.061727524, -0.41493416)
+
+[node name="Ceiling8_001" parent="exterior2" index="43" unique_id=2129415773]
+visible = false
+
+[node name="Ceiling8_002" parent="exterior2" index="44" unique_id=1030492239]
+visible = false
+
+[node name="Plane" parent="exterior2" index="46" unique_id=1461357799]
+visible = false
+
+[node name="R2" parent="exterior2" index="47" unique_id=1835640289]
+visible = false
+
 [node name="Lightning" type="OmniLight3D" parent="." unique_id=1120734641]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.560524, 4.7909174, 6.609253)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.560524, 12.728851, 6.609253)
 light_color = Color(0.89028406, 0.9727581, 0.96182257, 1)
-light_energy = 3.225
+light_energy = 10.324
 light_indirect_energy = 0.0
 light_volumetric_fog_energy = 0.0
 shadow_enabled = true
 omni_range = 26.38796
 omni_attenuation = -0.849
+script = ExtResource("21_0em5k")
+
+[node name="Thunder" type="AudioStreamPlayer" parent="Lightning" unique_id=1819147009]
+stream = ExtResource("22_4jr8h")
+volume_db = -11.415
+
+[node name="Door" parent="." unique_id=1621795232 instance=ExtResource("22_0em5k")]
+transform = Transform3D(0.013358987, 0, -2.2104104, 0, 2.4067361, 0, 2.179275, 0, 0.013549845, 7.8697906, 0.9888774, 30.117651)
 
 [editable path="living_room"]
 [editable path="exterior"]
+[editable path="exterior2"]
