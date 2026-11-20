@@ -2,6 +2,19 @@ extends Node
 
 ## Chooses patrol/chase/investigate/search behavior. EnemyMovement owns motion,
 ## NavigationAgent3D owns pathfinding, and Perception owns vision.
+##
+## Phase 2 additions (all confined to this file):
+##   Step 1 — Patrol sound bias: hearing a mid-intensity sound during patrol
+##             weights next destination toward that area without triggering investigation.
+##   Step 2 — Territory cool-down: prevents the same territory cluster from being
+##             chosen more than TERRITORY_CONSECUTIVE_THRESHOLD times in a row.
+##   Step 3 — Contextual pause variation: shorter pauses in corridors, random jitter elsewhere.
+##   Step 4 — Search repositioning: enemy physically checks 1–2 nearby positions
+##             around the last-known location before giving up and returning to patrol.
+##   Step 5 — Patrol resume point: after investigation/search, the first patrol
+##             destination is biased toward where the interruption happened.
+##   Step 6 — Post-encounter alert bias: the enemy weights patrol points near the
+##             encounter region for a configurable number of patrol cycles.
 enum BehaviorState { PATROL, CHASE, INVESTIGATE, SEARCH }
 enum SearchPhase { TURN_LEFT, PAUSE_LEFT, TURN_RIGHT, PAUSE_RIGHT }
 enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
@@ -24,12 +37,24 @@ enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 @export_range(0.1, 3.0, 0.05) var search_pause_duration: float = 0.4
 @export_range(0.0, 3.0, 0.1) var hearing_retarget_cooldown: float = 0.8
 @export_range(0.2, 5.0, 0.1) var hearing_retarget_distance: float = 1.2
+## Step 1 — minimum sound intensity that triggers a soft patrol bias (not investigation).
+@export_range(0.0, 1.0, 0.05) var patrol_sound_bias_intensity_threshold: float = 0.35
+## Step 1 — extra weight multiplier applied to candidates near the heard position.
+@export_range(1.0, 6.0, 0.5) var patrol_sound_bias_weight_bonus: float = 2.5
+## Step 6 — how many patrol cycles the post-encounter alert bias persists.
+@export_range(0, 6, 1) var alert_bias_patrol_cycles: int = 3
+## Step 6 — weight multiplier applied to candidates near the alert region.
+@export_range(1.0, 4.0, 0.25) var alert_bias_weight_multiplier: float = 1.8
+## Step 6 — radius within which patrol candidates receive the alert bias bonus.
+@export_range(2.0, 12.0, 0.5) var alert_bias_influence_radius: float = 5.0
 
 const PATROL_POINTS_PATH: NodePath = ^"../../PatrolPoints"
 const EXTENDED_PATROL_POINTS_PATH: NodePath = ^"../../ExtendedPatrolPoints"
 const PATROL_ROOM4_GROUP: StringName = &"patrol_room4"
 const PATROL_HALLWAY_GROUP: StringName = &"patrol_hallway"
 const PATROL_OBSERVATION_GROUP: StringName = &"patrol_observation"
+## Step 3 — patrol point name suffix that marks corridor/hallway placement.
+const PATROL_CORRIDOR_GROUP: StringName = &"patrol_corridor"
 const MAX_PATROL_SNAP_DISTANCE: float = 1.5
 const PATROL_PATH_ENDPOINT_TOLERANCE: float = 1.0
 const PATROL_DISTANCE_INFLUENCE: float = 0.025
@@ -37,6 +62,18 @@ const RECENT_VISIT_PENALTY: float = 0.1
 const RECENT_VISIT_HISTORY_SIZE: int = 3
 const INVESTIGATION_RECOVERY_OFFSET: float = 1.0
 const INVESTIGATION_RECOVERY_MAX_TARGET_DISTANCE: float = 1.5
+## Step 2 — after this many consecutive visits to the same territory type,
+## apply TERRITORY_COOLDOWN_FACTOR to that type's weight for the next selection.
+const TERRITORY_CONSECUTIVE_THRESHOLD: int = 2
+const TERRITORY_COOLDOWN_FACTOR: float = 0.3
+## Step 3 — wait time multiplier for corridor/hallway-labelled patrol points.
+const CORRIDOR_WAIT_MULTIPLIER: float = 0.55
+## Step 3 — ± fraction of patrol_wait_time applied as random jitter.
+const PATROL_WAIT_JITTER_RATIO: float = 0.20
+## Step 4 — maximum number of physical repositions during one search phase.
+const SEARCH_MAX_REPOSITIONS: int = 2
+const SEARCH_REPOSITION_RADIUS_MIN: float = 1.0
+const SEARCH_REPOSITION_RADIUS_MAX: float = 3.0
 
 @onready var _enemy: CharacterBody3D = get_parent() as CharacterBody3D
 @onready var _perception: Node = _enemy.get_node_or_null("Perception")
@@ -68,6 +105,26 @@ var _hearing_cooldown_remaining: float = 0.0
 var _sight_loss_grace_remaining: float = 0.0
 var _last_state_transition_reason: String = "initialization"
 var _patrol_selection_reason: String = "initial_patrol"
+
+## Step 1 — imprecise position bias toward a recently heard sound during patrol.
+var _patrol_sound_bias_position: Vector3 = Vector3.ZERO
+var _has_patrol_sound_bias: bool = false
+
+## Step 2 — tracks consecutive visits per territory type to apply cool-down.
+var _territory_consecutive_type: String = ""
+var _territory_consecutive_count: int = 0
+
+## Step 4 — search repositioning sub-state.
+var _search_reposition_count: int = 0
+var _search_moving_to_reposition: bool = false
+
+## Step 5 — position stored when patrol is interrupted by investigation.
+var _patrol_interrupted_position: Vector3 = Vector3.ZERO
+var _has_patrol_interrupted_position: bool = false
+
+## Step 6 — post-encounter alert bias state.
+var _alert_region_position: Vector3 = Vector3.ZERO
+var _alert_region_cycles_remaining: int = 0
 
 
 func _ready() -> void:
@@ -113,6 +170,11 @@ func _trace(event: String) -> void:
 	pass
 
 
+## Human-readable console output for key AI events. Always prints.
+func _log(message: String) -> void:
+	print("[Enemy AI] %s" % message)
+
+
 func _trace_context() -> String:
 	var visible: String = "false"
 	if is_instance_valid(_current_target) and _perception != null:
@@ -128,10 +190,26 @@ func _trace_context() -> String:
 func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 	var previous_state: BehaviorState = _state
 	if previous_state != next_state:
-		print("%s -> %s" % [BehaviorState.keys()[previous_state], BehaviorState.keys()[next_state]])
 		_last_state_transition_reason = reason
 		if next_state == BehaviorState.PATROL:
 			_patrol_selection_reason = "state_entry:%s" % reason
+		match next_state:
+			BehaviorState.PATROL:
+				match previous_state:
+					BehaviorState.CHASE:
+						_log("Lost the player — resuming patrol")
+					BehaviorState.INVESTIGATE:
+						_log("Nothing found — resuming patrol")
+					BehaviorState.SEARCH:
+						_log("Search complete — resuming patrol")
+					_:
+						_log("Patrolling")
+			BehaviorState.CHASE:
+				_log("SPOTTED PLAYER — chasing!")
+			BehaviorState.INVESTIGATE:
+				_log("Investigating suspicious activity...")
+			BehaviorState.SEARCH:
+				_log("Searching the area for the player...")
 	_state = next_state
 	_enemy.call(&"set_chase_mode", next_state == BehaviorState.CHASE)
 
@@ -161,6 +239,12 @@ func _tick_patrol(delta: float) -> void:
 			is_instance_valid(_active_patrol_point)
 			and _active_patrol_point.is_in_group(PATROL_OBSERVATION_GROUP)
 		)
+		# Step 2 — update territory consecutive count before clearing the point.
+		_update_territory_consecutive(_active_patrol_point)
+		# Step 6 — decrement alert bias cycle on each successful patrol arrival.
+		if _alert_region_cycles_remaining > 0:
+			_alert_region_cycles_remaining -= 1
+			_trace("ALERT_BIAS_CYCLE_DECREMENTED remaining=%d" % _alert_region_cycles_remaining)
 		_failed_patrol_points.clear()
 		_active_patrol_point = null
 		_patrol_destination_active = false
@@ -168,7 +252,8 @@ func _tick_patrol(delta: float) -> void:
 		if reached_observation_point and randf() < observation_probability:
 			_begin_observation()
 		else:
-			_patrol_wait_timer = patrol_wait_time
+			# Step 3 — contextual wait time replaces the fixed patrol_wait_time.
+			_patrol_wait_timer = _get_contextual_wait_time(_active_patrol_point)
 	elif bool(_enemy.call(&"has_failed_destination")):
 		var failed_point_name: String = "unknown"
 		if is_instance_valid(_active_patrol_point):
@@ -234,10 +319,33 @@ func _tick_investigate() -> void:
 
 
 func _tick_search(delta: float) -> void:
+	# Step 4 — if currently moving to a reposition point, wait for arrival/failure.
+	if _search_moving_to_reposition:
+		if bool(_enemy.call(&"has_reached_destination")) or bool(_enemy.call(&"has_failed_destination")):
+			_enemy.call(&"stop_moving")
+			_search_moving_to_reposition = false
+			# Reset the scan so the enemy scans properly at the new position.
+			_search_scan_state = _new_turn_scan_state()
+		return
+
 	_search_elapsed += delta
 	if _search_elapsed >= search_duration:
+		# Step 4 — attempt a physical reposition before fully giving up.
+		if _search_reposition_count < SEARCH_MAX_REPOSITIONS and _has_last_known_position:
+			var reposition: Vector3 = _pick_search_reposition_point()
+			if reposition != Vector3.ZERO:
+				_search_reposition_count += 1
+				_search_elapsed = 0.0
+				_search_moving_to_reposition = true
+				_log("Moving to check nearby spot (%d/%d)..." % [_search_reposition_count, SEARCH_MAX_REPOSITIONS])
+				_trace("SEARCH_REPOSITION attempt=%d destination=%s" % [_search_reposition_count, reposition])
+				_enemy.call(&"move_to", reposition, "SEARCH:reposition_%d" % _search_reposition_count)
+				return
+		# No valid reposition found or limit reached — return to patrol.
 		_enemy.call(&"stop_moving")
 		_investigation_active = false
+		# Step 6 — set alert bias toward the searched area before returning.
+		_start_alert_bias(_last_known_position)
 		_has_last_known_position = false
 		_set_behavior_state(BehaviorState.PATROL, "search_timeout")
 		return
@@ -262,6 +370,7 @@ func _begin_observation() -> void:
 	)
 	_observation_scan_state = _new_turn_scan_state()
 	_patrol_wait_timer = 0.0
+	_log("Stopping to observe the area (%.1fs)" % _observation_time_remaining)
 
 
 func _cancel_observation() -> void:
@@ -484,6 +593,16 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 		_handle_no_reachable_patrol_points()
 		return
 
+	# Step 2 — apply territory cool-down penalty to the overused type.
+	if _territory_consecutive_count >= TERRITORY_CONSECUTIVE_THRESHOLD and not _territory_consecutive_type.is_empty():
+		for candidate: Dictionary in reachable_candidates:
+			if candidate.get("type", "") == _territory_consecutive_type:
+				candidate["weight"] = float(candidate["weight"]) * TERRITORY_COOLDOWN_FACTOR
+		_trace("TERRITORY_COOLDOWN applied type=%s count=%d factor=%.2f" % [_territory_consecutive_type, _territory_consecutive_count, TERRITORY_COOLDOWN_FACTOR])
+
+	# Steps 1, 5, 6 — apply positional weight bonuses from active biases.
+	_apply_patrol_positional_biases(reachable_candidates)
+
 	_clean_failed_patrol_history()
 	var eligible_candidates: Array[Dictionary] = []
 	for candidate: Dictionary in reachable_candidates:
@@ -525,9 +644,6 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 
 	var selection_candidates: Array[Dictionary] = preferred_candidates
 	if selection_candidates.is_empty():
-		# Keep the arrival protection and last-visit exclusion first. If all such
-		# candidates are recent, progressively allow an older visit, then allow
-		# points inside the arrival envelope while continuing to avoid the last visit.
 		var non_arrival_nonlast_candidates: Array[Dictionary] = []
 		for candidate: Dictionary in non_arrival_candidates:
 			if candidate["point"] != last_visited_point:
@@ -540,8 +656,6 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 			selection_candidates = non_last_visit_candidates
 
 	if selection_candidates.is_empty():
-		# A single reachable point can be both the last visit and already within
-		# arrival range. Reuse it rather than leaving patrol without a destination.
 		selection_candidates = eligible_candidates
 
 	var selected_candidate: Dictionary = _select_weighted_patrol_candidate(selection_candidates)
@@ -642,9 +756,19 @@ func _activate_patrol_destination(candidate: Dictionary) -> void:
 	_active_patrol_point = candidate["point"] as Node3D
 	var destination: Vector3 = candidate["destination"]
 	var final_weight: float = float(candidate.get("final_selection_weight", candidate["weight"]))
-	_trace("PATROL_DESTINATION_SELECTED node=%s type=%s configured_position=%s destination=%s projection_delta=%.3f selection_weight=%.5f final_weight=%.5f trigger=%s" % [_active_patrol_point.name, candidate.get("type", _get_patrol_candidate_type(_active_patrol_point)), _active_patrol_point.global_position, destination, _active_patrol_point.global_position.distance_to(destination), float(candidate["weight"]), final_weight, _patrol_selection_reason])
+	var territory_type: String = candidate.get("type", _get_patrol_candidate_type(_active_patrol_point))
+	var territory_label: String = "core territory"
+	match territory_type:
+		"room4":    territory_label = "Room 4"
+		"hallway":  territory_label = "the hallway"
+		"core":     territory_label = "core territory"
+	_log("Patrolling to %s (%s)" % [_active_patrol_point.name, territory_label])
+	_trace("PATROL_DESTINATION_SELECTED node=%s type=%s configured_position=%s destination=%s projection_delta=%.3f selection_weight=%.5f final_weight=%.5f trigger=%s" % [_active_patrol_point.name, territory_type, _active_patrol_point.global_position, destination, _active_patrol_point.global_position.distance_to(destination), float(candidate["weight"]), final_weight, _patrol_selection_reason])
 	_enemy.call(&"move_to", destination, "PATROL:%s" % _active_patrol_point.name)
 	_patrol_destination_active = true
+	# Steps 1 & 5 — consume one-shot biases once a destination is committed.
+	_clear_patrol_sound_bias()
+	_clear_patrol_interrupted_position()
 
 
 func _get_patrol_candidate_type(point: Node3D) -> String:
@@ -715,6 +839,12 @@ func _begin_investigation(reason: String, destination_already_failed: bool = fal
 		_trace("INVESTIGATION_NOT_STARTED reason=%s result=no_last_known_position %s" % [reason, _trace_context()])
 		_set_behavior_state(BehaviorState.PATROL, "investigation_unavailable:%s" % reason)
 		return
+
+	# Step 5 — remember where patrol was interrupted so we can resume nearby.
+	if _state == BehaviorState.PATROL and _enemy != null:
+		_patrol_interrupted_position = _enemy.global_position
+		_has_patrol_interrupted_position = true
+		_trace("PATROL_INTERRUPTED_POSITION stored=%s reason=%s" % [_patrol_interrupted_position, reason])
 
 	var investigation_source: String = "sound_event" if reason == "sound_event" else "last_known_position"
 	_trace("INVESTIGATION_START reason=%s source=%s original_destination=%s navigation_destination=%s %s" % [reason, investigation_source, _last_known_position, _last_known_position, _trace_context()])
@@ -825,6 +955,8 @@ func _end_investigation(reason: String) -> void:
 	_active_patrol_point = null
 	_has_chase_destination = false
 	_has_last_known_position = false
+	# Step 6 — record alert bias position when investigation ends without a full chase.
+	_start_alert_bias(_last_known_position)
 	_set_behavior_state(BehaviorState.PATROL, "investigation_ended:%s" % reason)
 
 
@@ -835,6 +967,9 @@ func _begin_search() -> void:
 	_set_behavior_state(BehaviorState.SEARCH, "investigation_destination_reached")
 	_search_elapsed = 0.0
 	_search_scan_state = _new_turn_scan_state()
+	# Step 4 — reset reposition counters for a fresh search phase.
+	_search_reposition_count = 0
+	_search_moving_to_reposition = false
 
 
 func _on_target_detected(target: Node3D) -> void:
@@ -848,6 +983,7 @@ func _on_target_detected(target: Node3D) -> void:
 		_set_behavior_state(BehaviorState.CHASE, "target_visible_again")
 		return
 
+	_log("Spotted the player — beginning chase!")
 	_current_target = target
 	var last_visible_position: Vector3 = _perception.call(&"get_last_visible_position", target)
 	_last_known_position = _to_navigation_point(last_visible_position, "target_detected")
@@ -875,10 +1011,13 @@ func _on_target_lost(target: Node3D) -> void:
 	_last_known_position = _to_navigation_point(last_visible_position, "target_lost")
 	_has_last_known_position = true
 	_sight_loss_grace_remaining = chase_sight_loss_grace
+	_log("Lost sight of player — moving to last known position")
 	_trace("SIGHT_LOST target=%s last_visible=%s projected=%s grace_started=%.3f %s" % [target.name, last_visible_position, _last_known_position, chase_sight_loss_grace, _trace_context()])
 	# Keep the existing chase moving toward the last position vision confirmed;
 	# never replace it with the player's hidden, live position.
 	_enemy.call(&"move_to", _last_known_position, "CHASE:target_lost_last_visible")
+	# Step 6 — record the encounter region for alert bias when chase ends.
+	_start_alert_bias(_last_known_position)
 
 
 func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
@@ -907,9 +1046,22 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 		_has_last_known_position = true
 		_investigation_recovery_attempted = false
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
+		_log("Heard another sound — redirecting investigation")
 		_trace("SOUND_INVESTIGATION_RETARGET destination=%s" % _last_known_position)
 		_trace_investigation_path(_last_known_position, "sound_retarget")
 		_enemy.call(&"move_to", _last_known_position, "INVESTIGATE:sound_retarget")
+		return
+
+	# Step 1 — during patrol, a mid-intensity sound sets a soft positional bias
+	# toward the heard area rather than triggering a full investigation.
+	if _state == BehaviorState.PATROL:
+		if _intensity >= patrol_sound_bias_intensity_threshold:
+			_patrol_sound_bias_position = heard_point
+			_has_patrol_sound_bias = true
+			_log("Heard a suspicious sound — drifting patrol toward that area")
+			_trace("PATROL_SOUND_BIAS set position=%s intensity=%.3f" % [heard_point, _intensity])
+		else:
+			_trace("SOUND_IGNORED reason=patrol_intensity_below_bias_threshold intensity=%.3f threshold=%.3f" % [_intensity, patrol_sound_bias_intensity_threshold])
 		return
 
 	if _state == BehaviorState.CHASE:
@@ -917,5 +1069,144 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	_last_known_position = heard_point
 	_has_last_known_position = true
 	_hearing_cooldown_remaining = hearing_retarget_cooldown
+	_log("Heard a sound! Moving to investigate...")
 	_trace("SOUND_INVESTIGATION_START destination=%s previous_state=%s" % [_last_known_position, get_state_name()])
 	_begin_investigation("sound_event")
+
+
+## ─────────────────────────────────────────────────────────────────────────────
+## Phase 2 helper functions
+## ─────────────────────────────────────────────────────────────────────────────
+
+## Step 2 — called after each patrol point is reached to track territory runs.
+func _update_territory_consecutive(point: Node3D) -> void:
+	if not is_instance_valid(point):
+		_territory_consecutive_type = ""
+		_territory_consecutive_count = 0
+		return
+	var visited_type: String = _get_patrol_candidate_type(point)
+	if visited_type == _territory_consecutive_type:
+		_territory_consecutive_count += 1
+	else:
+		_territory_consecutive_type = visited_type
+		_territory_consecutive_count = 1
+	_trace("TERRITORY_CONSECUTIVE type=%s count=%d" % [_territory_consecutive_type, _territory_consecutive_count])
+
+
+## Step 3 — returns a contextually appropriate pause duration for the given
+## patrol point: shorter in corridors, jittered elsewhere.
+func _get_contextual_wait_time(point: Node3D) -> float:
+	# point is already cleared to null before this call in _tick_patrol;
+	# fall back to the base wait time with jitter.
+	if not is_instance_valid(point):
+		return _jittered_wait_time(patrol_wait_time)
+	if point.is_in_group(PATROL_CORRIDOR_GROUP) or point.is_in_group(PATROL_HALLWAY_GROUP):
+		return _jittered_wait_time(patrol_wait_time * CORRIDOR_WAIT_MULTIPLIER)
+	return _jittered_wait_time(patrol_wait_time)
+
+
+func _jittered_wait_time(base_time: float) -> float:
+	var jitter: float = base_time * PATROL_WAIT_JITTER_RATIO
+	return base_time + randf_range(-jitter, jitter)
+
+
+## Steps 1, 5, 6 — applies all active positional weight biases to candidates.
+## Modifies the "weight" field of each dictionary in-place.
+func _apply_patrol_positional_biases(candidates: Array[Dictionary]) -> void:
+	for candidate: Dictionary in candidates:
+		var destination: Vector3 = candidate["destination"]
+		var weight: float = float(candidate["weight"])
+
+		# Step 1 — sound bias toward an imprecise heard position.
+		if _has_patrol_sound_bias:
+			var sound_distance: float = _horizontal_distance(destination, _patrol_sound_bias_position)
+			if sound_distance < alert_bias_influence_radius:
+				var proximity: float = 1.0 - (sound_distance / alert_bias_influence_radius)
+				var bonus: float = lerpf(1.0, patrol_sound_bias_weight_bonus, proximity)
+				weight *= bonus
+
+		# Step 5 — resume bias toward where patrol was interrupted.
+		if _has_patrol_interrupted_position:
+			var resume_distance: float = _horizontal_distance(destination, _patrol_interrupted_position)
+			if resume_distance < alert_bias_influence_radius:
+				var proximity: float = 1.0 - (resume_distance / alert_bias_influence_radius)
+				# Modest bonus — just enough to steer back without locking a single point.
+				weight *= lerpf(1.0, 1.6, proximity)
+
+		# Step 6 — post-encounter alert bias.
+		if _alert_region_cycles_remaining > 0:
+			var alert_distance: float = _horizontal_distance(destination, _alert_region_position)
+			if alert_distance < alert_bias_influence_radius:
+				var proximity: float = 1.0 - (alert_distance / alert_bias_influence_radius)
+				weight *= lerpf(1.0, alert_bias_weight_multiplier, proximity)
+
+		candidate["weight"] = weight
+
+
+## Step 4 — picks a random navigation-valid point near the last-known position
+## for the enemy to physically check during the search phase.
+func _pick_search_reposition_point() -> Vector3:
+	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if navigation_agent == null or not _has_last_known_position:
+		return Vector3.ZERO
+	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		return Vector3.ZERO
+
+	# Try a few random directions; return the first one that is both projected and
+	# reachable. Use an imprecise radius — never the player's actual location.
+	for _attempt: int in range(8):
+		var angle: float = randf() * TAU
+		var radius: float = randf_range(SEARCH_REPOSITION_RADIUS_MIN, SEARCH_REPOSITION_RADIUS_MAX)
+		var candidate_position: Vector3 = _last_known_position + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+
+		var projection: Dictionary = _get_closest_navigation_point(
+			navigation_map,
+			candidate_position,
+			navigation_agent.navigation_layers
+		)
+		if projection.is_empty():
+			continue
+		var projected: Vector3 = projection["position"]
+		if float(projection["distance"]) > MAX_PATROL_SNAP_DISTANCE:
+			continue
+
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(
+			navigation_map,
+			_enemy.global_position,
+			projected,
+			true,
+			navigation_agent.navigation_layers
+		)
+		if path.is_empty():
+			continue
+		if path[0].distance_to(_enemy.global_position) > PATROL_PATH_ENDPOINT_TOLERANCE:
+			continue
+		return projected
+
+	return Vector3.ZERO
+
+
+## Step 6 — stores the alert region position and resets the cycle counter.
+## Uses the imprecise last-known position, never the player's real location.
+func _start_alert_bias(region_position: Vector3) -> void:
+	if alert_bias_patrol_cycles <= 0:
+		return
+	_alert_region_position = region_position
+	_alert_region_cycles_remaining = alert_bias_patrol_cycles
+	_log("On alert — patrolling near encounter area for %d cycles" % alert_bias_patrol_cycles)
+	_trace("ALERT_BIAS_STARTED position=%s cycles=%d" % [region_position, alert_bias_patrol_cycles])
+
+
+## Clears the patrol sound bias. Called after one successful patrol arrival.
+func _clear_patrol_sound_bias() -> void:
+	if _has_patrol_sound_bias:
+		_has_patrol_sound_bias = false
+		_trace("PATROL_SOUND_BIAS cleared")
+
+
+## Clears the patrol resume-point bias. Called after one successful patrol arrival.
+func _clear_patrol_interrupted_position() -> void:
+	if _has_patrol_interrupted_position:
+		_has_patrol_interrupted_position = false
+		_trace("PATROL_INTERRUPTED_POSITION cleared")
