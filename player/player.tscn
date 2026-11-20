@@ -72,7 +72,22 @@ transform = Transform3D(0.8, 1.7496029e-11, 1.4007091e-07, -1.749606e-11, 0.8, 1
 
 [node name="Light" type="SpotLight3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight" unique_id=443039253]
 transform = Transform3D(1.2317599, -3.8143325e-18, 0.2127619, -4.135903e-25, 1.25, -6.6860616e-19, -0.2127619, 6.5884967e-19, 1.2317599, 0.016882539, -0.006542921, -0.17254877)
+light_energy = 1.2
+light_indirect_energy = 0.35
+light_volumetric_fog_energy = 0.0
+spot_range = 15.0
+spot_attenuation = 1.2
+spot_angle = 62.0
 shadow_enabled = true
+
+[node name="PeripheralSpill" type="SpotLight3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light"]
+light_energy = 0.18
+light_indirect_energy = 0.0
+light_volumetric_fog_energy = 0.0
+spot_range = 12.0
+spot_attenuation = 1.4
+spot_angle = 82.0
+shadow_enabled = false
 
 [node name="Lens" type="MeshInstance3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight" unique_id=2132827421]
 transform = Transform3D(-1.2499988, 1.0927913e-07, -5.4639532e-08, -5.463924e-08, 2.3245295e-15, 1.2500076, 1.0927855e-07, 1.2500076, 2.289835e-15, -0.0013437867, -0.00897944, -0.08635199)

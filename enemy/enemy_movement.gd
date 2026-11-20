@@ -1,7 +1,5 @@
 extends CharacterBody3D
 
-const AI_TRACE_ENABLED: bool = true
-
 ## Horizontal movement speed while following a navigation path.
 @export_range(0.0, 10.0, 0.1) var move_speed: float = 2.0
 @export_range(0.0, 10.0, 0.1) var chase_move_speed: float = 3.2
@@ -147,8 +145,7 @@ func _physics_process(delta: float) -> void:
 
 ## Starts moving toward a world-space position using the NavigationAgent3D path.
 func _trace(event: String) -> void:
-	if AI_TRACE_ENABLED:
-		print("[AI_TRACE][frame=%d][movement] %s" % [Engine.get_physics_frames(), event])
+	pass
 
 
 func _trace_state_name() -> String:
@@ -961,7 +958,6 @@ func _follow_navigation_path(delta: float) -> void:
 			_destination_arrival_pending = false
 			_has_destination = false
 			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
-			push_warning("Enemy stopped because its navigation target is unreachable.")
 		return
 
 	var current_navigation_path: PackedVector3Array = navigation_agent.get_current_navigation_path()

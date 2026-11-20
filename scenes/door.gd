@@ -3,8 +3,6 @@ extends StaticBody3D
 signal enemy_passage_ready(enemy_body: CharacterBody3D)
 signal enemy_passage_closing(enemy_body: CharacterBody3D)
 
-const AI_TRACE_ENABLED: bool = true
-
 var toggle = false
 var interactable = true
 
@@ -24,8 +22,7 @@ var _active_close_animation: StringName = &"close"
 
 
 func _trace(event: String) -> void:
-	if AI_TRACE_ENABLED:
-		print("[AI_TRACE][frame=%d][door:%s] %s" % [Engine.get_physics_frames(), name, event])
+	pass
 
 
 func _ready() -> void:

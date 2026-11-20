@@ -6,8 +6,6 @@ enum BehaviorState { PATROL, CHASE, INVESTIGATE, SEARCH }
 enum SearchPhase { TURN_LEFT, PAUSE_LEFT, TURN_RIGHT, PAUSE_RIGHT }
 enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 
-const AI_TRACE_ENABLED: bool = true
-
 @export var patrol_enabled: bool = true
 @export var chase_enabled: bool = true
 @export var patrol_selection_mode: PatrolSelectionMode = PatrolSelectionMode.CONTEXTUAL
@@ -112,8 +110,7 @@ func get_state_name() -> String:
 
 
 func _trace(event: String) -> void:
-	if AI_TRACE_ENABLED:
-		print("[AI_TRACE][frame=%d][brain] %s" % [Engine.get_physics_frames(), event])
+	pass
 
 
 func _trace_context() -> String:
@@ -131,7 +128,7 @@ func _trace_context() -> String:
 func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 	var previous_state: BehaviorState = _state
 	if previous_state != next_state:
-		_trace("STATE previous=%s new=%s reason=%s %s" % [BehaviorState.keys()[previous_state], BehaviorState.keys()[next_state], reason, _trace_context()])
+		print("%s -> %s" % [BehaviorState.keys()[previous_state], BehaviorState.keys()[next_state]])
 		_last_state_transition_reason = reason
 		if next_state == BehaviorState.PATROL:
 			_patrol_selection_reason = "state_entry:%s" % reason
@@ -172,14 +169,12 @@ func _tick_patrol(delta: float) -> void:
 			_begin_observation()
 		else:
 			_patrol_wait_timer = patrol_wait_time
-			print("Enemy reached patrol point; pausing before the next point.")
 	elif bool(_enemy.call(&"has_failed_destination")):
 		var failed_point_name: String = "unknown"
 		if is_instance_valid(_active_patrol_point):
 			failed_point_name = _active_patrol_point.name
 			if patrol_selection_mode == PatrolSelectionMode.CONTEXTUAL:
 				_remember_failed_patrol_point(_active_patrol_point)
-		push_warning("Enemy could not reach patrol point %s; selecting another destination." % failed_point_name)
 		if patrol_selection_mode == PatrolSelectionMode.SEQUENTIAL:
 			_patrol_index = (_patrol_index + 1) % _patrol_points.size()
 		_active_patrol_point = null
@@ -245,7 +240,6 @@ func _tick_search(delta: float) -> void:
 		_investigation_active = false
 		_has_last_known_position = false
 		_set_behavior_state(BehaviorState.PATROL, "search_timeout")
-		print("Enemy search failed; returning to patrol.")
 		return
 
 	_advance_turn_scan(delta, _search_scan_state)
@@ -268,7 +262,6 @@ func _begin_observation() -> void:
 	)
 	_observation_scan_state = _new_turn_scan_state()
 	_patrol_wait_timer = 0.0
-	print("Enemy is observing for %.1f seconds." % _observation_time_remaining)
 
 
 func _cancel_observation() -> void:
@@ -604,14 +597,12 @@ func _get_reachable_patrol_candidate(
 	)
 	if projection.is_empty():
 		_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=no_matching_navigation_region" % [point.name, _get_patrol_candidate_type(point)])
-		push_warning("Skipping patrol point %s: no enabled navigation region matches the enemy's navigation layers." % point.name)
 		return {}
 
 	var destination: Vector3 = projection["position"]
 	var snap_distance: float = float(projection["distance"])
 	if snap_distance > MAX_PATROL_SNAP_DISTANCE:
 		_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=projection_too_far snap_distance=%.3f limit=%.3f" % [point.name, _get_patrol_candidate_type(point), snap_distance, MAX_PATROL_SNAP_DISTANCE])
-		push_warning("Skipping patrol point %s: its navigation projection is %.1f m away." % [point.name, snap_distance])
 		return {}
 
 	var path: PackedVector3Array = NavigationServer3D.map_get_path(
@@ -623,15 +614,12 @@ func _get_reachable_patrol_candidate(
 	)
 	if path.is_empty():
 		_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=no_path destination=%s" % [point.name, _get_patrol_candidate_type(point), destination])
-		push_warning("Skipping patrol point %s: there is no navigation route." % point.name)
 		return {}
 	if path[0].distance_to(_enemy.global_position) > PATROL_PATH_ENDPOINT_TOLERANCE:
 		_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=path_start_too_far start=%s enemy=%s" % [point.name, _get_patrol_candidate_type(point), path[0], _enemy.global_position])
-		push_warning("Skipping patrol point %s: its path does not start near the enemy." % point.name)
 		return {}
 	if path[path.size() - 1].distance_to(destination) > PATROL_PATH_ENDPOINT_TOLERANCE:
 		_trace("PATROL_CANDIDATE_REJECTED node=%s type=%s reason=path_end_too_far end=%s destination=%s" % [point.name, _get_patrol_candidate_type(point), path[path.size() - 1], destination])
-		push_warning("Skipping patrol point %s: its path does not end near the destination." % point.name)
 		return {}
 
 	var path_distance: float = 0.0
@@ -673,7 +661,6 @@ func _handle_no_reachable_patrol_points() -> void:
 	_patrol_destination_active = false
 	_patrol_wait_timer = maxf(patrol_wait_time, 1.0)
 	_trace("PATROL_SELECTION_FAILED reason=no_reachable_candidates retry_after=%.3f trigger=%s" % [_patrol_wait_timer, _patrol_selection_reason])
-	push_warning("Enemy found no reachable patrol points. Check the patrol markers and NavigationRegion3D links.")
 
 
 func _wait_after_all_reachable_patrol_points_failed() -> void:
@@ -683,7 +670,6 @@ func _wait_after_all_reachable_patrol_points_failed() -> void:
 	_patrol_destination_active = false
 	_patrol_wait_timer = maxf(patrol_wait_time, 1.0)
 	_trace("PATROL_SELECTION_DEFERRED reason=all_reachable_candidates_recently_failed retry_after=%.3f" % _patrol_wait_timer)
-	push_warning("All reachable patrol points recently failed; cleared failure history and will retry after a short wait.")
 
 
 func _remember_visited_patrol_point(point: Node3D) -> void:
@@ -773,13 +759,11 @@ func _try_investigation_recovery() -> bool:
 	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if navigation_agent == null:
 		_trace("INVESTIGATION_RECOVERY result=failed reason=no_navigation_agent")
-		push_warning("Enemy could not recover its investigation: NavigationAgent3D is missing.")
 		return false
 
 	var navigation_map: RID = navigation_agent.get_navigation_map()
 	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
 		_trace("INVESTIGATION_RECOVERY result=failed reason=map_not_ready")
-		push_warning("Enemy could not recover its investigation: navigation map is not ready.")
 		return false
 
 	# Pick one deterministic point one meter toward the enemy, then project it
@@ -788,7 +772,6 @@ func _try_investigation_recovery() -> bool:
 	toward_enemy.y = 0.0
 	if toward_enemy.length_squared() <= 0.0001:
 		_trace("INVESTIGATION_RECOVERY result=failed reason=no_direction_to_enemy")
-		push_warning("Enemy could not recover its investigation: no nearby alternative direction is available.")
 		return false
 
 	var nearby_position: Vector3 = _last_known_position + toward_enemy.normalized() * INVESTIGATION_RECOVERY_OFFSET
@@ -799,14 +782,12 @@ func _try_investigation_recovery() -> bool:
 	)
 	if recovery_projection.is_empty():
 		_trace("INVESTIGATION_RECOVERY result=failed reason=no_matching_region candidate=%s" % nearby_position)
-		push_warning("Enemy could not recover its investigation: no enabled navigation region matches its navigation layers.")
 		return false
 	var recovery_destination: Vector3 = recovery_projection["position"]
 	var target_offset: float = recovery_destination.distance_to(_last_known_position)
 	_trace("INVESTIGATION_RECOVERY projected_candidate=%s destination=%s target_offset=%.3f" % [nearby_position, recovery_destination, target_offset])
 	if target_offset < 0.2 or target_offset > INVESTIGATION_RECOVERY_MAX_TARGET_DISTANCE:
 		_trace("INVESTIGATION_RECOVERY result=failed reason=target_offset_out_of_range target_offset=%.3f" % target_offset)
-		push_warning("Enemy could not recover its investigation: the nearby navigation point is not close enough to the original target.")
 		return false
 
 	# A nearby projection can still land on a disconnected island. Only accept it
@@ -823,15 +804,12 @@ func _try_investigation_recovery() -> bool:
 	_trace("INVESTIGATION_RECOVERY_PATH path_points=%d starts_near_enemy=%s ends_near_destination=%s destination=%s" % [path.size(), str(path_starts_near_enemy), str(path_ends_near_destination), recovery_destination])
 	if path.is_empty():
 		_trace("INVESTIGATION_RECOVERY result=failed reason=disconnected")
-		push_warning("Enemy could not recover its investigation: the nearby navigation point is disconnected.")
 		return false
 	if path[0].distance_to(_enemy.global_position) > 1.0:
 		_trace("INVESTIGATION_RECOVERY result=failed reason=path_start_too_far distance=%.3f" % path[0].distance_to(_enemy.global_position))
-		push_warning("Enemy could not recover its investigation: navigation does not begin near the enemy's current position.")
 		return false
 	if path[path.size() - 1].distance_to(recovery_destination) > 1.0:
 		_trace("INVESTIGATION_RECOVERY result=failed reason=path_end_too_far distance=%.3f" % path[path.size() - 1].distance_to(recovery_destination))
-		push_warning("Enemy could not recover its investigation: navigation did not reach the nearby point.")
 		return false
 
 	_trace("INVESTIGATION_RECOVERY result=accepted destination=%s" % recovery_destination)
@@ -848,7 +826,6 @@ func _end_investigation(reason: String) -> void:
 	_has_chase_destination = false
 	_has_last_known_position = false
 	_set_behavior_state(BehaviorState.PATROL, "investigation_ended:%s" % reason)
-	print("Enemy could not reach the last known area after one recovery attempt; returning to patrol.")
 
 
 func _begin_search() -> void:
@@ -858,7 +835,6 @@ func _begin_search() -> void:
 	_set_behavior_state(BehaviorState.SEARCH, "investigation_destination_reached")
 	_search_elapsed = 0.0
 	_search_scan_state = _new_turn_scan_state()
-	print("Enemy searching the last known area.")
 
 
 func _on_target_detected(target: Node3D) -> void:
@@ -887,7 +863,6 @@ func _on_target_detected(target: Node3D) -> void:
 	_patrol_destination_active = false
 	_active_patrol_point = null
 	_patrol_wait_timer = 0.0
-	print("Enemy saw %s and is starting a chase." % target.name)
 
 
 func _on_target_lost(target: Node3D) -> void:
@@ -944,4 +919,3 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	_hearing_cooldown_remaining = hearing_retarget_cooldown
 	_trace("SOUND_INVESTIGATION_START destination=%s previous_state=%s" % [_last_known_position, get_state_name()])
 	_begin_investigation("sound_event")
-	print("Enemy heard a footstep and is investigating its approximate source.")
