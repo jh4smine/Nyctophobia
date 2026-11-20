@@ -1272,6 +1272,16 @@ mesh = SubResource("ArrayMesh_ou6le")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Wall29/StaticBody3D" unique_id=1409031738]
 shape = SubResource("ConcavePolygonShape3D_aslss")
 
+[node name="Wall30" type="MeshInstance3D" parent="." unique_id=1860777300]
+transform = Transform3D(0.076832145, 0, -0.002287047, 0, 1.1999998, 0, 0.00011619436, 0, 1.5123025, -1.0472624, 1.003322, 4.202054)
+material_override = SubResource("StandardMaterial3D_toyot")
+mesh = SubResource("ArrayMesh_ou6le")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Wall30" unique_id=1854897804]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Wall30/StaticBody3D" unique_id=782106966]
+shape = SubResource("ConcavePolygonShape3D_aslss")
+
 [node name="ceilingLight3" type="MeshInstance3D" parent="." unique_id=2008527281]
 transform = Transform3D(-7.743633e-08, -1.8309315e-10, 1.4966047, -5.4697413e-08, 0.6691474, -1.5515769e-10, -1.7715367, -2.1766404e-08, -6.8216906e-08, 4.4535556, 3.3798995, 5.9992957)
 mesh = SubResource("ArrayMesh_e7nox")
@@ -1452,7 +1462,8 @@ transform = Transform3D(-1, 0, 8.349204e-08, 0, 1, 0, -8.742278e-08, 0, -0.95503
 shape = SubResource("ConcavePolygonShape3D_iujtm")
 
 [node name="Wall25" parent="room3_shell" index="40" unique_id=1743671641]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.65808, 1.3204737, 8.101274)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.65808, 1.3204737, 8.066521)
+visible = false
 mesh = ExtResource("20_door4wall")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/Wall25" index="0" unique_id=918447794]
@@ -1547,7 +1558,7 @@ mesh = SubResource("ArrayMesh_3es8q")
 skeleton = NodePath("")
 
 [node name="Floor2" type="MeshInstance3D" parent="room3_shell" unique_id=322875680]
-transform = Transform3D(-0.008731266, 0, -1.0330795, 0, 1, 0, 0.95467883, 0, -0.009448298, -12.543826, 1.2391816, 10.4414015)
+transform = Transform3D(-0.008736609, 0, -1.1021948, 0, 1, 0, 0.955263, 0, -0.01008041, -12.543826, 1.2391816, 10.4414015)
 mesh = SubResource("ArrayMesh_q73vl")
 skeleton = NodePath("")
 

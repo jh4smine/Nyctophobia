@@ -19,10 +19,14 @@ load_path = "res://.godot/imported/props1_Armchair.png-dbf6e4d5facfb3a5423aca501
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_jeksu"]
 load_path = "res://.godot/imported/props1_emission.png-bf320596f692e32919e474a05799421f.s3tc.ctex"
 
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_reu2n"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qfq4s"]
 resource_name = "ceilingLight2"
 albedo_texture = SubResource("CompressedTexture2D_q1wk2")
+metallic_texture = SubResource("CompressedTexture2D_reu2n")
 metallic_texture_channel = 2
+roughness_texture = SubResource("CompressedTexture2D_reu2n")
 roughness_texture_channel = 1
 emission_enabled = true
 emission = Color(1, 1, 1, 1)
@@ -1018,10 +1022,10 @@ transform = Transform3D(0.9797588, 0, -0.20018166, 0, 1, 0, 0.20018166, 0, 0.979
 transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -16.72339, 2.660431, -1.0123323)
 
 [node name="Plane_017" parent="room2_shell" index="27" unique_id=1082106595]
-transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -16.710814, 2.6604302, -2.9459877)
+transform = Transform3D(-0.037280794, 0.99930495, 8.940697e-08, 0.00269136, 0.00010038244, -0.9999964, -0.99930125, -0.037280623, -0.0026932952, -16.710705, 2.6604283, -2.945256)
 
 [node name="Plane_018" parent="room2_shell" index="28" unique_id=172905793]
-transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -16.702703, 2.66043, -4.767751)
+transform = Transform3D(-0.02527417, 0.99968064, 8.940697e-08, 0.0026923732, 6.804509e-05, -0.9999964, -0.99967694, -0.02527404, -0.0026932952, -16.724188, 2.660561, -4.816452)
 
 [node name="Plane_019" parent="room2_shell" index="29" unique_id=1164160554]
 transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -16.718166, 2.6604307, -6.556756)
