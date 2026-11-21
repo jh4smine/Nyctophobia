@@ -233,6 +233,20 @@ func _ready() -> void:
 	head.add_child(peek_collision)
 
 
+## Exposes the actual beam source to enemy awareness checks.
+func get_flashlight_light() -> SpotLight3D:
+	return flashlight
+
+
+func is_flashlight_on() -> bool:
+	return (
+		is_instance_valid(flashlight)
+		and _flashlight_light_user_visible
+		and flashlight.is_visible_in_tree()
+		and flashlight.light_energy > 0.0
+	)
+
+
 func _update_sprint_fov(is_sprinting: bool) -> void:
 	if _sprint_fov_active == is_sprinting:
 		return

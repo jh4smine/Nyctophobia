@@ -33,6 +33,12 @@ enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 @export_range(0.0, 2.0, 0.1) var chase_prediction_max_distance: float = 1.2
 @export_range(0.1, 1.0, 0.05) var chase_prediction_min_speed: float = 0.35
 @export var debug_chase_prediction: bool = false
+@export_group("Flashlight Counterplay")
+@export_range(0.1, 1.5, 0.05) var flashlight_stagger_duration: float = 0.45
+@export_range(0.5, 5.0, 0.1) var flashlight_stagger_cooldown: float = 1.5
+@export_range(0.5, 5.0, 0.1) var flashlight_retreat_duration: float = 2.4
+@export_range(4.0, 30.0, 0.5) var flashlight_retreat_cooldown: float = 12.0
+@export_range(2.0, 10.0, 0.5) var flashlight_retreat_distance: float = 4.5
 @export_group("Patrol & Search")
 @export_range(0.0, 10.0, 0.1) var patrol_wait_time: float = 1.5
 @export_range(0.0, 1.0, 0.05) var observation_probability: float = 0.4
@@ -200,6 +206,17 @@ var _prediction_debug_label: Label3D
 ## Milestone 3.2: Sound tier of the current active investigation.
 var _active_investigation_tier: SoundTier = SoundTier.NONE
 
+## Flashlight reactions pause normal decisions briefly, then let the existing
+## behavior resume with a fresh destination.
+var _flashlight_stagger_remaining: float = 0.0
+var _flashlight_stagger_cooldown_remaining: float = 0.0
+var _flashlight_retreat_remaining: float = 0.0
+var _flashlight_retreat_cooldown_remaining: float = 0.0
+var _flashlight_retreat_destination: Vector3 = Vector3.ZERO
+var _flashlight_reaction_active: bool = false
+var _flashlight_audio_player: AudioStreamPlayer3D
+var _flashlight_audio_playback: AudioStreamGeneratorPlayback
+
 ## Milestone 3.3: Memory confidence (1.0 = fresh/high certainty, 0.0 = completely faded).
 var _memory_confidence: float = 0.0
 ## Milestone 3.3: Elapsed time since confidence was last refreshed by evidence.
@@ -236,6 +253,20 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not _navigation_ready:
 		return
+	_flashlight_stagger_cooldown_remaining = maxf(0.0, _flashlight_stagger_cooldown_remaining - delta)
+	_flashlight_retreat_cooldown_remaining = maxf(0.0, _flashlight_retreat_cooldown_remaining - delta)
+	if _flashlight_retreat_remaining > 0.0:
+		_flashlight_retreat_remaining = maxf(0.0, _flashlight_retreat_remaining - delta)
+		if _flashlight_retreat_remaining > 0.0:
+			_enemy.call(&"move_to", _flashlight_retreat_destination, "FLASHLIGHT:retreat_active")
+			return
+		_finish_flashlight_reaction()
+	elif _flashlight_stagger_remaining > 0.0:
+		_flashlight_stagger_remaining = maxf(0.0, _flashlight_stagger_remaining - delta)
+		if _flashlight_stagger_remaining > 0.0:
+			_enemy.call(&"stop_moving")
+			return
+		_finish_flashlight_reaction()
 	if _state != BehaviorState.CHASE:
 		_hide_prediction_debug()
 	elif debug_chase_prediction and not is_instance_valid(_prediction_debug_root):
@@ -278,6 +309,140 @@ func _physics_process(delta: float) -> void:
 
 func get_state_name() -> String:
 	return BehaviorState.keys()[_state]
+
+
+func begin_flashlight_stagger() -> void:
+	if _enemy == null or _flashlight_retreat_remaining > 0.0:
+		return
+	if _flashlight_stagger_cooldown_remaining > 0.0:
+		return
+	_flashlight_reaction_active = true
+	_flashlight_stagger_remaining = flashlight_stagger_duration
+	_flashlight_stagger_cooldown_remaining = flashlight_stagger_cooldown
+	_enemy.call(&"stop_moving")
+	_play_flashlight_feedback_cue()
+	_log("The flashlight catches the enemy — it staggers!")
+
+
+func begin_flashlight_retreat(source_position: Vector3) -> bool:
+	if _enemy == null or _flashlight_retreat_cooldown_remaining > 0.0:
+		return false
+	var destination: Vector3 = _get_flashlight_retreat_destination(source_position)
+	if destination.distance_to(_enemy.global_position) < 1.5:
+		return false
+
+	_flashlight_reaction_active = true
+	_flashlight_stagger_remaining = 0.0
+	_flashlight_retreat_remaining = flashlight_retreat_duration
+	_flashlight_retreat_cooldown_remaining = flashlight_retreat_cooldown
+	_flashlight_retreat_destination = destination
+	_enemy.call(&"move_to", _flashlight_retreat_destination, "FLASHLIGHT:retreat")
+	_play_flashlight_feedback_cue()
+	_log("The enemy recoils from the sustained flashlight beam!")
+	return true
+
+
+func _get_flashlight_retreat_destination(source_position: Vector3) -> Vector3:
+	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if navigation_agent == null:
+		return _enemy.global_position
+	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		return _enemy.global_position
+
+	var away_direction: Vector3 = _enemy.global_position - source_position
+	away_direction.y = 0.0
+	if away_direction.length_squared() <= 0.001:
+		away_direction = -_enemy.global_transform.basis.z
+		away_direction.y = 0.0
+	away_direction = away_direction.normalized()
+	var turn_angles: Array[float] = [0.0, -50.0, 50.0, -100.0, 100.0, 180.0]
+	var best_destination: Vector3 = _enemy.global_position
+	var best_score: float = -INF
+	for turn_angle: float in turn_angles:
+		var direction: Vector3 = away_direction.rotated(Vector3.UP, deg_to_rad(turn_angle))
+		var candidate: Vector3 = _enemy.global_position + direction * flashlight_retreat_distance
+		var projected: Vector3 = NavigationServer3D.map_get_closest_point(navigation_map, candidate)
+		var distance_from_enemy: float = _horizontal_distance(_enemy.global_position, projected)
+		if distance_from_enemy < 1.5:
+			continue
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(
+			navigation_map,
+			_enemy.global_position,
+			projected,
+			true,
+			navigation_agent.navigation_layers
+		)
+		if path.size() < 2 or path[path.size() - 1].distance_to(projected) > 1.0:
+			continue
+		var player_separation: float = _horizontal_distance(projected, source_position)
+		var score: float = player_separation - absf(distance_from_enemy - flashlight_retreat_distance) * 0.5
+		if score > best_score:
+			best_score = score
+			best_destination = projected
+	return best_destination
+
+
+func _finish_flashlight_reaction() -> void:
+	if not _flashlight_reaction_active:
+		return
+	_flashlight_reaction_active = false
+	match _state:
+		BehaviorState.PATROL:
+			_patrol_destination_active = false
+			_active_patrol_point = null
+		BehaviorState.CHASE:
+			_has_chase_destination = false
+			if (
+				is_instance_valid(_current_target)
+				and _perception != null
+				and not bool(_perception.call(&"is_target_in_line_of_sight", _current_target))
+			):
+				_enemy.call(&"move_to", _last_known_position, "CHASE:resume_after_flashlight")
+		BehaviorState.INVESTIGATE:
+			if _investigation_active and _has_last_known_position:
+				_enemy.call(&"move_to", _last_known_position, "INVESTIGATE:resume_after_flashlight")
+		BehaviorState.SEARCH:
+			if _search_moving_to_reposition:
+				_search_moving_to_reposition = false
+				_search_scan_state = _new_search_scan_state()
+			_enemy.call(&"stop_moving")
+	if _observation_active:
+		_enemy.call(&"stop_moving")
+
+
+func _play_flashlight_feedback_cue() -> void:
+	if _flashlight_audio_player == null:
+		var audio_stream := AudioStreamGenerator.new()
+		audio_stream.mix_rate = 22050.0
+		audio_stream.buffer_length = 0.35
+		_flashlight_audio_player = AudioStreamPlayer3D.new()
+		_flashlight_audio_player.name = "FlashlightReactionAudio"
+		_flashlight_audio_player.stream = audio_stream
+		_flashlight_audio_player.volume_db = -3.0
+		_flashlight_audio_player.unit_size = 8.0
+		_flashlight_audio_player.max_distance = 18.0
+		_enemy.add_child(_flashlight_audio_player)
+		_flashlight_audio_player.play()
+		_flashlight_audio_playback = _flashlight_audio_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if _flashlight_audio_playback == null:
+		return
+
+	var sample_rate: int = 22050
+	var frame_count: int = 3308
+	if _flashlight_audio_playback.get_frames_available() < frame_count:
+		return
+	var frames := PackedVector2Array()
+	frames.resize(frame_count)
+	for frame_index: int in range(frame_count):
+		var time: float = float(frame_index) / float(sample_rate)
+		var progress: float = float(frame_index) / float(frame_count)
+		var envelope: float = exp(-time * 18.0) * (1.0 - progress * 0.35)
+		var frequency: float = lerpf(620.0, 280.0, progress)
+		var sample: float = sin(TAU * frequency * time) * envelope * 0.28
+		frames[frame_index] = Vector2(sample, sample)
+	_flashlight_audio_player.pitch_scale = randf_range(0.94, 1.04)
+	_flashlight_audio_playback.push_buffer(frames)
 
 
 func _trace(event: String) -> void:
