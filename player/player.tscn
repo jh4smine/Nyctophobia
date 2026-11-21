@@ -9,6 +9,8 @@
 [ext_resource type="AudioStream" uid="uid://wyo3ygdjost8" path="res://sounds/walk.mp3" id="5_walk"]
 [ext_resource type="AudioStream" path="res://sounds/flashlight_on.wav" id="6_flashlight_toggle"]
 [ext_resource type="AudioStream" path="res://sounds/flashlight_off.mp3" id="7_flashlight_off"]
+[ext_resource type="AudioStream" path="res://sounds/first_encounter_with_enemy.mp3" id="8_first_encounter"]
+[ext_resource type="AudioStream" uid="uid://c72y822nf2rtx" path="res://sounds/intense_heartbeat.mp3" id="9_heartbeat"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_toyot"]
 
@@ -129,3 +131,10 @@ volume_db = 6.0
 [node name="FlashlightOffSound" type="AudioStreamPlayer" parent="." unique_id=1836041273]
 stream = ExtResource("7_flashlight_off")
 volume_db = 6.0
+
+[node name="FirstEncounterSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("8_first_encounter")
+
+[node name="HeartbeatSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("9_heartbeat")
+volume_db = -4.0
