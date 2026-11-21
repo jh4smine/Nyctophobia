@@ -148,6 +148,9 @@ var _observation_time_remaining: float = 0.0
 var _observation_scan_state: Dictionary = {}
 var _navigation_ready: bool = false
 var _hearing_cooldown_remaining: float = 0.0
+var _last_accepted_sound_position: Vector3 = Vector3.ZERO
+var _last_accepted_sound_tier: SoundTier = SoundTier.NONE
+var _has_last_accepted_sound: bool = false
 var _sight_loss_grace_remaining: float = 0.0
 var _last_state_transition_reason: String = "initialization"
 var _patrol_selection_reason: String = "initial_patrol"
@@ -314,7 +317,8 @@ func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 	_state = next_state
 	_enemy.call(&"set_chase_mode", next_state == BehaviorState.CHASE)
 	if next_state != BehaviorState.INVESTIGATE:
-		_active_investigation_tier = SoundTier.NONE
+		if next_state != BehaviorState.SEARCH:
+			_active_investigation_tier = SoundTier.NONE
 		_enemy.call(&"set_urgent_investigate_mode", false)
 
 
@@ -670,8 +674,7 @@ func _tick_search(delta: float) -> void:
 		_investigation_active = false
 		# Step 6 — set alert bias toward the searched area before returning.
 		_start_alert_bias(_last_known_position)
-		_search_moving_to_reposition = false
-		_search_sound_hint_strength = 0.0
+		_clear_search_plan(true)
 		_clear_last_known_memory()
 		_set_behavior_state(BehaviorState.PATROL, "search_timeout")
 		return
@@ -1172,13 +1175,17 @@ func _is_patrol_point_available(point: Node3D) -> bool:
 func _begin_investigation(reason: String, destination_already_failed: bool = false) -> void:
 	_cancel_observation()
 	_has_chase_destination = false
-	_search_moving_to_reposition = false
+	_clear_search_plan(reason.begins_with("sound_") or reason == "suspicious_glimpse")
+	_investigation_recovery_attempted = false
 	if reason.begins_with("sound_") or reason == "suspicious_glimpse":
 		_search_last_observed_direction = Vector3.ZERO
 	_patrol_destination_active = false
 	_active_patrol_point = null
 	if not _has_last_known_position:
 		_trace("INVESTIGATION_NOT_STARTED reason=%s result=no_last_known_position %s" % [reason, _trace_context()])
+		_enemy.call(&"stop_moving")
+		_investigation_active = false
+		_clear_search_plan(true)
 		_set_behavior_state(BehaviorState.PATROL, "investigation_unavailable:%s" % reason)
 		return
 
@@ -1190,11 +1197,13 @@ func _begin_investigation(reason: String, destination_already_failed: bool = fal
 
 	# Milestone 3.4: Environmental Awareness — evaluate route reachability and wall separation.
 	var route_info: Dictionary = _evaluate_investigation_route(_last_known_position)
+	var recovery_destination_issued: bool = false
 	if not route_info.get("reachable", true):
 		_log("Disturbance is in a blocked area/room — attempting path recovery...")
 		if not _try_investigation_recovery():
 			_end_investigation("initial_destination_unreachable")
 			return
+		recovery_destination_issued = true
 	elif route_info.get("separated_by_walls", false):
 		_log("Disturbance originated through doorway/corridor — navigating to investigate")
 
@@ -1203,8 +1212,9 @@ func _begin_investigation(reason: String, destination_already_failed: bool = fal
 	_trace_investigation_path(_last_known_position, reason)
 	_set_behavior_state(BehaviorState.INVESTIGATE, "investigation_started:%s" % reason)
 	_investigation_active = true
-	_investigation_recovery_attempted = false
-	if destination_already_failed:
+	if recovery_destination_issued:
+		_trace("INVESTIGATION_START_USING_RECOVERY reason=%s original_destination=%s %s" % [reason, _last_known_position, _trace_context()])
+	elif destination_already_failed:
 		_trace("INVESTIGATION_START_REUSING_FAILED_DESTINATION reason=%s destination=%s" % [reason, _last_known_position])
 	else:
 		_enemy.call(&"move_to", _last_known_position, "INVESTIGATE:%s" % reason)
@@ -1307,9 +1317,7 @@ func _end_investigation(reason: String) -> void:
 	_active_patrol_point = null
 	_has_chase_destination = false
 	_active_investigation_tier = SoundTier.NONE
-	_search_moving_to_reposition = false
-	_search_sound_hint_strength = 0.0
-	_search_visited_positions.clear()
+	_clear_search_plan(true)
 	_enemy.call(&"set_urgent_investigate_mode", false)
 	# Step 6 — record alert bias position when investigation ends without a full chase.
 	_start_alert_bias(_last_known_position)
@@ -1321,7 +1329,6 @@ func _begin_search() -> void:
 	_trace("INVESTIGATION_END reason=destination_reached outcome=enter_search destination=%s" % _last_known_position)
 	_enemy.call(&"stop_moving")
 	_investigation_active = false
-	_active_investigation_tier = SoundTier.NONE
 	_enemy.call(&"set_urgent_investigate_mode", false)
 	_set_behavior_state(BehaviorState.SEARCH, "investigation_destination_reached")
 	_search_elapsed = 0.0
@@ -1331,8 +1338,20 @@ func _begin_search() -> void:
 	_search_moving_to_reposition = false
 	_search_visited_positions.clear()
 	_search_visited_positions.append(_enemy.global_position)
-	_search_sound_hint_strength = 0.0
-	_search_sound_hint_age = INF
+	if _search_sound_hint_strength <= 0.0 or _search_sound_hint_age > SEARCH_SOUND_HINT_MEMORY_AGE:
+		_search_sound_hint_strength = 0.0
+		_search_sound_hint_age = INF
+
+
+func _clear_search_plan(clear_sound_hint: bool = true) -> void:
+	_search_elapsed = 0.0
+	_search_reposition_count = 0
+	_search_moving_to_reposition = false
+	_search_visited_positions.clear()
+	_search_scan_state.clear()
+	if clear_sound_hint:
+		_search_sound_hint_strength = 0.0
+		_search_sound_hint_age = INF
 
 
 ## Milestone 3.1: Triggered when visual awareness passes the suspicion threshold.
@@ -1371,6 +1390,9 @@ func _on_target_detected(target: Node3D) -> void:
 	_log("Spotted the player (100% awareness) — beginning chase!")
 	_current_target = target
 	_search_last_observed_direction = Vector3.ZERO
+	_clear_search_plan(true)
+	_has_last_accepted_sound = false
+	_last_accepted_sound_tier = SoundTier.NONE
 	_clear_chase_position_history()
 	_has_chase_prediction_destination = false
 	var last_visible_position: Vector3 = _perception.call(&"get_last_visible_position", target)
@@ -1414,6 +1436,40 @@ func _on_target_lost(target: Node3D) -> void:
 	_start_alert_bias(_last_known_position)
 
 
+func _remember_faint_sound_clue(heard_point: Vector3, intensity: float) -> bool:
+	if _search_sound_hint_strength > 0.0 \
+		and _search_sound_hint_age <= hearing_retarget_cooldown \
+		and _horizontal_distance(heard_point, _search_sound_hint_position) < hearing_retarget_distance:
+		_trace("SOUND_SOFT_CLUE_IGNORED reason=duplicate_recent_position=%s" % heard_point)
+		return false
+
+	_search_sound_hint_position = heard_point
+	_search_sound_hint_strength = clampf(
+		(intensity - sound_ignore_threshold) / maxf(sound_faint_threshold - sound_ignore_threshold, 0.01),
+		0.0,
+		1.0
+	)
+	_search_sound_hint_age = 0.0
+	_patrol_sound_bias_position = heard_point
+	_has_patrol_sound_bias = true
+	return true
+
+
+func _is_duplicate_sound_evidence(heard_point: Vector3, tier: SoundTier) -> bool:
+	return (
+		_has_last_accepted_sound
+		and _hearing_cooldown_remaining > 0.0
+		and tier <= _last_accepted_sound_tier
+		and _horizontal_distance(heard_point, _last_accepted_sound_position) < hearing_retarget_distance
+	)
+
+
+func _remember_accepted_sound(heard_point: Vector3, tier: SoundTier) -> void:
+	_last_accepted_sound_position = heard_point
+	_last_accepted_sound_tier = tier
+	_has_last_accepted_sound = true
+
+
 func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	if not _navigation_ready:
 		_trace("SOUND_IGNORED reason=navigation_not_ready approximate_source=%s" % approximate_position)
@@ -1446,15 +1502,54 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	elif _intensity >= sound_urgent_threshold:
 		tier = SoundTier.URGENT
 
+	# Faint sounds remain clues. Only patrol pauses for them; active chase,
+	# investigation, and search keep their current movement and state.
+	if tier == SoundTier.FAINT:
+		if not _remember_faint_sound_clue(heard_point, _intensity):
+			return
+		match _state:
+			BehaviorState.PATROL:
+				_patrol_wait_timer = maxf(_patrol_wait_timer, 1.2)
+				_enemy.call(&"stop_moving")
+				_patrol_destination_active = false
+				_hearing_cooldown_remaining = hearing_retarget_cooldown
+				_log("Heard faint muffled sound — pausing patrol to listen, drifting route")
+				_trace("PATROL_SOUND_BIAS set position=%s intensity=%.3f" % [heard_point, _intensity])
+			BehaviorState.SEARCH:
+				_log("Heard faint noise while searching — paying attention")
+			BehaviorState.INVESTIGATE:
+				_trace("SOUND_SOFT_CLUE_RECORDED state=INVESTIGATE position=%s" % heard_point)
+			BehaviorState.CHASE:
+				_trace("SOUND_SOFT_CLUE_RECORDED state=CHASE position=%s" % heard_point)
+		return
+
 	if _state == BehaviorState.INVESTIGATE:
-		# Milestone 3.2: Acoustic Urgency Preemption — louder noises override cooldown/distance filters!
+		var distance_to_investigation: float = _horizontal_distance(heard_point, _last_known_position)
+		if tier < _active_investigation_tier:
+			_trace("SOUND_IGNORED reason=lower_priority_than_investigation tier=%s active=%s" % [SoundTier.keys()[tier], SoundTier.keys()[_active_investigation_tier]])
+			return
+		# Stronger evidence may bypass cooldown, but a sound already covered by
+		# the active destination upgrades priority without restarting movement.
 		var preemption: bool = tier > _active_investigation_tier
+		if preemption and distance_to_investigation < hearing_retarget_distance:
+			_active_investigation_tier = tier
+			_remember_accepted_sound(heard_point, tier)
+			_hearing_cooldown_remaining = hearing_retarget_cooldown
+			_search_sound_hint_strength = 0.0
+			_search_sound_hint_age = INF
+			if tier == SoundTier.URGENT:
+				_enemy.call(&"set_urgent_investigate_mode", true)
+			_log("Heard stronger sound near the current investigation — keeping its destination")
+			return
 		if not preemption:
-			if _hearing_cooldown_remaining > 0.0 or _horizontal_distance(heard_point, _last_known_position) < hearing_retarget_distance:
-				_trace("SOUND_IGNORED reason=%s cooldown_remaining=%.3f distance_to_investigation=%.3f" % ["hearing_cooldown" if _hearing_cooldown_remaining > 0.0 else "within_retarget_distance", _hearing_cooldown_remaining, _horizontal_distance(heard_point, _last_known_position)])
+			if _hearing_cooldown_remaining > 0.0 or distance_to_investigation < hearing_retarget_distance:
+				_trace("SOUND_IGNORED reason=%s cooldown_remaining=%.3f distance_to_investigation=%.3f" % ["hearing_cooldown" if _hearing_cooldown_remaining > 0.0 else "within_retarget_distance", _hearing_cooldown_remaining, distance_to_investigation])
 				return
 
 		_active_investigation_tier = tier
+		_remember_accepted_sound(heard_point, tier)
+		_search_sound_hint_strength = 0.0
+		_search_sound_hint_age = INF
 		_set_last_known_memory(heard_point, 0.85 if tier == SoundTier.URGENT else 0.70, "sound_retarget")
 		_investigation_recovery_attempted = false
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
@@ -1473,19 +1568,14 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 		return
 
 	if _state == BehaviorState.PATROL:
-		if tier == SoundTier.FAINT:
-			# Faint noise: soft disturbance only. Pause to listen, drift future patrol.
-			_patrol_sound_bias_position = heard_point
-			_has_patrol_sound_bias = true
-			_patrol_wait_timer = maxf(_patrol_wait_timer, 1.2)
-			_enemy.call(&"stop_moving")
-			_patrol_destination_active = false
-			_log("Heard faint muffled sound — pausing patrol to listen, drifting route")
-			_trace("PATROL_SOUND_BIAS set position=%s intensity=%.3f" % [heard_point, _intensity])
-			return
-
 		# Clear or Urgent noise from patrol triggers an active investigation.
+		if _is_duplicate_sound_evidence(heard_point, tier):
+			_trace("SOUND_IGNORED reason=duplicate_recent_patrol_evidence position=%s" % heard_point)
+			return
 		_active_investigation_tier = tier
+		_remember_accepted_sound(heard_point, tier)
+		_search_sound_hint_strength = 0.0
+		_search_sound_hint_age = INF
 		_set_last_known_memory(heard_point, 0.90 if tier == SoundTier.URGENT else 0.75, "sound_patrol")
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
 
@@ -1501,21 +1591,19 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 		return
 
 	if _state == BehaviorState.SEARCH:
-		if tier == SoundTier.FAINT:
-			_log("Heard faint noise while searching — paying attention")
-			_patrol_sound_bias_position = heard_point
-			_has_patrol_sound_bias = true
-			_search_sound_hint_position = heard_point
-			_search_sound_hint_strength = clampf(
-				(_intensity - sound_ignore_threshold) / maxf(sound_faint_threshold - sound_ignore_threshold, 0.01),
-				0.0,
-				1.0
-			)
-			_search_sound_hint_age = 0.0
+		var distance_to_search_target: float = _horizontal_distance(heard_point, _last_known_position)
+		if tier < _active_investigation_tier:
+			_trace("SOUND_IGNORED reason=lower_priority_than_search_evidence tier=%s active=%s" % [SoundTier.keys()[tier], SoundTier.keys()[_active_investigation_tier]])
 			return
-
-		# Clear/Urgent noise cancels search and immediately investigates new disturbance.
+		var preemption: bool = tier > _active_investigation_tier
+		if not preemption and (_hearing_cooldown_remaining > 0.0 or distance_to_search_target < hearing_retarget_distance):
+			_trace("SOUND_IGNORED reason=%s cooldown_remaining=%.3f distance_to_search_target=%.3f" % ["hearing_cooldown" if _hearing_cooldown_remaining > 0.0 else "within_search_target", _hearing_cooldown_remaining, distance_to_search_target])
+			return
+		# A stronger or distinct clear/urgent event takes over the search destination.
 		_active_investigation_tier = tier
+		_remember_accepted_sound(heard_point, tier)
+		_search_sound_hint_strength = 0.0
+		_search_sound_hint_age = INF
 		_set_last_known_memory(heard_point, 0.90 if tier == SoundTier.URGENT else 0.75, "sound_search")
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
 
@@ -1532,6 +1620,9 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	if _state == BehaviorState.CHASE:
 		_current_target = null
 	_active_investigation_tier = tier
+	_remember_accepted_sound(heard_point, tier)
+	_search_sound_hint_strength = 0.0
+	_search_sound_hint_age = INF
 	_set_last_known_memory(heard_point, 0.90 if tier == SoundTier.URGENT else 0.75, "sound_chase")
 	_hearing_cooldown_remaining = hearing_retarget_cooldown
 	if tier == SoundTier.URGENT:
