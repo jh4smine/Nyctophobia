@@ -16,7 +16,7 @@ extends Node
 ##   Step 6 — Post-encounter alert bias: the enemy weights patrol points near the
 ##             encounter region for a configurable number of patrol cycles.
 enum BehaviorState { PATROL, CHASE, INVESTIGATE, SEARCH }
-enum StalkMode { NONE, OBSERVE, TRAVEL, WATCHING }
+enum StalkMode { NONE, OBSERVE, TRAVEL, WATCHING, DISAPPEARING, REPOSITIONING, REAPPEARING }
 enum SearchPhase { TURN_LEFT, PAUSE_LEFT, TURN_RIGHT, PAUSE_RIGHT }
 enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 enum SoundTier { NONE, FAINT, CLEAR, URGENT }
@@ -55,6 +55,14 @@ enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 @export_range(0.05, 0.75, 0.01) var watching_gaze_duration: float = 0.35
 @export_range(1.0, 20.0, 0.5) var watching_timeout: float = 8.0
 @export_range(0.0, 60.0, 1.0) var watching_cooldown: float = 20.0
+@export_group("Phase 6B Disappearance")
+@export_range(0.0, 1.0, 0.05) var disappearance_probability: float = 0.15
+@export_range(10.0, 120.0, 1.0) var disappearance_cooldown: float = 45.0
+@export_range(0.1, 1.5, 0.05) var disappearance_fade_duration: float = 0.45
+@export_range(0.0, 5.0, 0.25) var disappearance_reappearance_delay: float = 1.5
+@export_range(5.0, 25.0, 0.5) var disappearance_relocation_timeout: float = 14.0
+@export_range(4.0, 20.0, 0.5) var disappearance_max_navigation_distance: float = 12.0
+@export_range(3.0, 12.0, 0.5) var disappearance_min_player_separation: float = 6.0
 @export_group("Patrol & Search")
 @export_range(0.0, 10.0, 0.1) var patrol_wait_time: float = 1.5
 @export_range(0.0, 1.0, 0.05) var observation_probability: float = 0.4
@@ -153,10 +161,12 @@ const STALK_DESTINATION_HISTORY_SIZE: int = 4
 const FLASHLIGHT_RETREAT_ROUTE_GRACE: float = 3.0
 const WATCHING_GAZE_CHECK_INTERVAL: float = 0.05
 const WATCHING_CLOSE_CONTACT_DISTANCE: float = 0.8
+const PHASE6B_VISIBILITY_CHECK_INTERVAL: float = 0.15
 
 @onready var _enemy: CharacterBody3D = get_parent() as CharacterBody3D
 @onready var _perception: Node = _enemy.get_node_or_null("Perception")
 @onready var _enemy_body_shape: CollisionShape3D = _enemy.get_node_or_null("CollisionShape3D") as CollisionShape3D
+@onready var _phase6b_clue_player: AudioStreamPlayer3D = _enemy.get_node_or_null("RepositionClue") as AudioStreamPlayer3D
 
 var _patrol_points: Array[Node3D] = []
 var _room4_patrol_points: Array[Node3D] = []
@@ -236,6 +246,20 @@ var _watching_cooldown_remaining: float = 0.0
 var _watching_gaze_check_remaining: float = 0.0
 var _watching_gaze_sample_elapsed: float = 0.0
 var _watching_gaze_duration_accumulated: float = 0.0
+var _stalk_disappearance_attempted: bool = false
+var _disappearance_cooldown_remaining: float = 0.0
+var _phase6b_transition_elapsed: float = 0.0
+var _phase6b_relocation_elapsed: float = 0.0
+var _phase6b_reappearance_delay_remaining: float = 0.0
+var _phase6b_visibility_check_remaining: float = 0.0
+var _phase6b_fade_in_start_amount: float = 1.0
+var _phase6b_fade_in_started: bool = false
+var _phase6b_visible_again_reported: bool = false
+var _phase6b_destination: Vector3 = Vector3.ZERO
+var _phase6b_visuals: Array[GeometryInstance3D] = []
+var _phase6b_original_transparencies: Array[float] = []
+var _phase6b_original_shadow_settings: Array[int] = []
+var _phase6b_shadows_are_hidden: bool = false
 
 ## Visible-only samples and smoothed horizontal player motion estimate.
 var _chase_position_samples: Array[Dictionary] = []
@@ -291,6 +315,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 
+	_cache_phase6b_visuals(_enemy)
 	_set_behavior_state(_state, "initialization")
 	_perception.connect(&"target_detected", Callable(self, "_on_target_detected"))
 	_perception.connect(&"target_lost", Callable(self, "_on_target_lost"))
@@ -310,6 +335,7 @@ func _physics_process(delta: float) -> void:
 	_flashlight_retreat_cooldown_remaining = maxf(0.0, _flashlight_retreat_cooldown_remaining - delta)
 	_stalk_cooldown_remaining = maxf(0.0, _stalk_cooldown_remaining - delta)
 	_watching_cooldown_remaining = maxf(0.0, _watching_cooldown_remaining - delta)
+	_disappearance_cooldown_remaining = maxf(0.0, _disappearance_cooldown_remaining - delta)
 	_tick_stalk_trail(delta)
 	if _flashlight_retreat_remaining > 0.0:
 		_flashlight_retreat_remaining = maxf(0.0, _flashlight_retreat_remaining - delta)
@@ -394,6 +420,9 @@ func begin_flashlight_stagger() -> void:
 		return
 	if _flashlight_stagger_cooldown_remaining > 0.0:
 		return
+	if _is_phase6b_stalk_mode():
+		print("[AI] PHASE 6B: Operation interrupted - flashlight exposure")
+		_cancel_stalking()
 	_flashlight_reaction_active = true
 	_flashlight_stagger_remaining = flashlight_stagger_duration
 	_flashlight_stagger_cooldown_remaining = flashlight_stagger_cooldown
@@ -419,6 +448,8 @@ func begin_flashlight_retreat(source_position: Vector3) -> bool:
 
 	if _stalk_mode == StalkMode.WATCHING:
 		print("[AI] RETREAT: Watching interrupted - flashlight")
+	elif _is_phase6b_stalk_mode():
+		print("[AI] PHASE 6B: Operation interrupted - accepted flashlight retreat")
 	_cancel_stalking()
 	_stalk_cooldown_remaining = maxf(_stalk_cooldown_remaining, stalking_cooldown)
 	_flashlight_reaction_active = true
@@ -616,7 +647,12 @@ func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 	var previous_state: BehaviorState = _state
 	if previous_state != next_state:
 		if next_state != BehaviorState.PATROL:
-			if next_state == BehaviorState.CHASE and _stalk_mode != StalkMode.NONE:
+			if _is_phase6b_stalk_mode():
+				print("[AI] PHASE 6B: Operation interrupted - %s (%s)" % [
+					BehaviorState.keys()[next_state],
+					reason,
+				])
+			if next_state == BehaviorState.CHASE and _stalk_mode != StalkMode.NONE and not _is_phase6b_stalk_mode():
 				print("[AI] CHASE: Stalking interrupted - player detected")
 			_cancel_stalking()
 		if next_state != BehaviorState.INVESTIGATE:
@@ -652,6 +688,9 @@ func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 
 func _tick_patrol(delta: float) -> void:
 	if _stalk_mode == StalkMode.WATCHING:
+		_tick_stalking(delta)
+		return
+	if _is_phase6b_stalk_mode():
 		_tick_stalking(delta)
 		return
 	if not patrol_enabled or _patrol_points.is_empty():
@@ -760,6 +799,7 @@ func _record_stalk_observation(position: Vector3) -> void:
 		_stalk_observed_trail.pop_front()
 
 
+func _begin_stalking(observed_position: Vector3, reason: String) -> bool:
 	if _state != BehaviorState.PATROL or _stalk_cooldown_remaining > 0.0 or _stalk_observed_trail.is_empty():
 		return false
 	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
@@ -785,6 +825,7 @@ func _record_stalk_observation(position: Vector3) -> void:
 	_stalk_travel_count = 0
 	_stalk_failed_retries = 0
 	_stalk_withdrawing = false
+	_stalk_disappearance_attempted = false
 	_patrol_destination_active = false
 	_active_patrol_point = null
 	_patrol_wait_timer = 0.0
@@ -799,6 +840,9 @@ func _record_stalk_observation(position: Vector3) -> void:
 func _tick_stalking(delta: float) -> void:
 	if _state != BehaviorState.PATROL or _flashlight_reaction_active:
 		_cancel_stalking()
+		return
+	if _is_phase6b_stalk_mode():
+		_tick_phase6b_disappearance(delta)
 		return
 	if _stalk_mode == StalkMode.WATCHING:
 		_tick_watching(delta)
@@ -855,6 +899,8 @@ func _tick_stalking(delta: float) -> void:
 		_enemy.call(&"stop_moving")
 		print("[AI] STALKING: Observing player position")
 		_trace("STALK_ARRIVED destination=%s move_count=%d" % [_stalk_destination, _stalk_travel_count])
+		if reached_observation_destination and _try_begin_phase6b_disappearance():
+			return
 		if reached_observation_destination and randf() < watching_probability and _begin_watching():
 			return
 	elif bool(_enemy.call(&"has_failed_destination")):
@@ -869,6 +915,361 @@ func _tick_stalking(delta: float) -> void:
 				_trace("STALK_RETRY destination=%s" % _stalk_destination)
 				return
 		_finish_stalking("destination_failed")
+
+
+func _cache_phase6b_visuals(node: Node) -> void:
+	var visual := node as GeometryInstance3D
+	if visual != null:
+		_phase6b_visuals.append(visual)
+		_phase6b_original_transparencies.append(visual.transparency)
+		_phase6b_original_shadow_settings.append(int(visual.cast_shadow))
+	for child: Node in node.get_children():
+		_cache_phase6b_visuals(child)
+
+
+func _is_phase6b_stalk_mode() -> bool:
+	return _stalk_mode in [StalkMode.DISAPPEARING, StalkMode.REPOSITIONING, StalkMode.REAPPEARING]
+
+
+func _get_player_camera_context() -> Dictionary:
+	var player_node: Node3D
+	for candidate: Node in get_tree().get_nodes_in_group(&"player"):
+		if candidate is Node3D and is_instance_valid(candidate):
+			player_node = candidate as Node3D
+			break
+	if player_node == null:
+		return {}
+	var active_camera: Camera3D = get_viewport().get_camera_3d() as Camera3D
+	if active_camera == null or not is_instance_valid(active_camera):
+		return {}
+	var camera_owner: Node = active_camera
+	while camera_owner != null and camera_owner != player_node:
+		camera_owner = camera_owner.get_parent()
+	if camera_owner != player_node:
+		return {}
+	return {"player": player_node, "camera": active_camera}
+
+
+func _get_enemy_visual_sample_points() -> Array[Vector3]:
+	var center: Vector3 = (
+		_enemy_body_shape.global_position
+		if _enemy_body_shape != null
+		else _enemy.global_position + Vector3.UP * 0.9
+	)
+	var sample_points: Array[Vector3] = [
+		center - Vector3.UP * 0.55,
+		center,
+		center + Vector3.UP * 0.55,
+	]
+	return sample_points
+
+
+func _is_player_observing_enemy(camera: Camera3D) -> bool:
+	if camera == null or not is_instance_valid(camera):
+		return false
+	for sample_point: Vector3 in _get_enemy_visual_sample_points():
+		if camera.is_position_in_frustum(sample_point) and _has_clear_sightline(camera.global_position, sample_point):
+			return true
+	return false
+
+
+func _is_location_concealed_from_camera(camera: Camera3D, position: Vector3) -> bool:
+	if camera == null or not is_instance_valid(camera):
+		return false
+	for height: float in [0.55, 1.0, 1.45]:
+		if _has_clear_sightline(camera.global_position, position + Vector3.UP * height):
+			return false
+	return true
+
+
+func _is_player_looking_toward_enemy(camera: Camera3D) -> bool:
+	if camera == null or not is_instance_valid(camera):
+		return false
+	var offset: Vector3 = _enemy.global_position - camera.global_position
+	var distance: float = offset.length()
+	if distance <= 0.001 or distance > disappearance_max_navigation_distance + 4.0:
+		return false
+	var camera_forward: Vector3 = -camera.global_transform.basis.z.normalized()
+	return camera_forward.dot(offset / distance) >= cos(deg_to_rad(30.0))
+
+
+func _is_player_approaching_enemy(player_node: Node3D) -> bool:
+	if not player_node is CharacterBody3D:
+		return false
+	var player_body := player_node as CharacterBody3D
+	var horizontal_velocity := Vector3(player_body.velocity.x, 0.0, player_body.velocity.z)
+	if horizontal_velocity.length() < 0.25:
+		return false
+	var toward_enemy := _enemy.global_position - player_node.global_position
+	toward_enemy.y = 0.0
+	return toward_enemy.length_squared() > 0.001 and horizontal_velocity.normalized().dot(toward_enemy.normalized()) > 0.55
+
+
+func _is_destination_inside_active_flashlight(player_node: Node3D, position: Vector3) -> bool:
+	if not player_node.has_method(&"is_flashlight_on") or not bool(player_node.call(&"is_flashlight_on")):
+		return false
+	if not player_node.has_method(&"get_flashlight_light"):
+		return false
+	var beam := player_node.call(&"get_flashlight_light") as SpotLight3D
+	if beam == null or not is_instance_valid(beam) or not beam.is_visible_in_tree() or beam.light_energy <= 0.0:
+		return false
+	var target: Vector3 = position + Vector3.UP * 1.0
+	var offset: Vector3 = target - beam.global_position
+	var distance: float = offset.length()
+	if distance <= 0.001 or distance >= beam.spot_range:
+		return false
+	var forward: Vector3 = -beam.global_transform.basis.z.normalized()
+	if forward.dot(offset / distance) < cos(deg_to_rad(beam.spot_angle * 0.5)):
+		return false
+	return _has_clear_sightline(beam.global_position, target)
+
+
+func _try_begin_phase6b_disappearance() -> bool:
+	if _stalk_disappearance_attempted:
+		return false
+	_stalk_disappearance_attempted = true
+	print("[AI] DISAPPEAR: Attempt started")
+	if (
+		_state != BehaviorState.PATROL
+		or _stalk_mode != StalkMode.OBSERVE
+		or _stalk_withdrawing
+		or _flashlight_reaction_active
+	):
+		print("[AI] DISAPPEAR: Eligibility rejected - stalking conditions changed")
+		return false
+	if _disappearance_cooldown_remaining > 0.0:
+		print("[AI] DISAPPEAR: Eligibility rejected - cooldown active")
+		return false
+	var player_context: Dictionary = _get_player_camera_context()
+	if player_context.is_empty():
+		print("[AI] DISAPPEAR: Eligibility rejected - player camera unavailable")
+		return false
+	var player_node: Node3D = player_context["player"]
+	var camera: Camera3D = player_context["camera"]
+	if _horizontal_distance(player_node.global_position, _enemy.global_position) < disappearance_min_player_separation:
+		print("[AI] DISAPPEAR: Eligibility rejected - player is too close")
+		return false
+	if (
+		_is_player_observing_enemy(camera)
+		or _is_player_looking_toward_enemy(camera)
+		or _is_player_approaching_enemy(player_node)
+	):
+		print("[AI] DISAPPEAR: Eligibility rejected - player is watching or approaching")
+		return false
+	if not _is_location_concealed_from_camera(camera, _enemy.global_position):
+		print("[AI] DISAPPEAR: Eligibility rejected - no environmental concealment")
+		return false
+	_disappearance_cooldown_remaining = disappearance_cooldown
+	if randf() >= disappearance_probability:
+		print("[AI] DISAPPEAR: Eligibility rejected - chance roll declined")
+		return false
+	var destination_result: Dictionary = _pick_stalking_observation_destination(true)
+	if destination_result.is_empty():
+		print("[AI] REPOSITION: Navigation validation failed - no fair reachable destination")
+		return false
+	print("[AI] REPOSITION: Navigation validated")
+	_phase6b_destination = destination_result["position"]
+	_stalk_destination = _phase6b_destination
+	_stalk_mode = StalkMode.DISAPPEARING
+	_phase6b_transition_elapsed = 0.0
+	_phase6b_relocation_elapsed = 0.0
+	_phase6b_reappearance_delay_remaining = disappearance_reappearance_delay
+	_phase6b_visibility_check_remaining = PHASE6B_VISIBILITY_CHECK_INTERVAL
+	_phase6b_fade_in_started = false
+	_phase6b_visible_again_reported = false
+	_enemy.call(&"stop_moving")
+	print("[AI] DISAPPEAR: Eligibility accepted")
+	print("[AI] REPOSITION: Destination selected: %s" % _phase6b_destination)
+	print("[AI] DISAPPEAR: Fade-out started")
+	_trace("PHASE6B_DISAPPEAR_START destination=%s score=%.3f" % [
+		_phase6b_destination,
+		float(destination_result.get("score", 0.0)),
+	])
+	return true
+
+
+func _tick_phase6b_disappearance(delta: float) -> void:
+	_phase6b_relocation_elapsed += delta
+	if _phase6b_relocation_elapsed >= disappearance_relocation_timeout:
+		_abort_phase6b_disappearance("relocation timeout")
+		return
+	_phase6b_visibility_check_remaining -= delta
+	var reappearance_is_still_hidden: bool = (
+		_stalk_mode != StalkMode.REAPPEARING
+		or _phase6b_reappearance_delay_remaining > 0.0
+	)
+	if _phase6b_visibility_check_remaining <= 0.0 and reappearance_is_still_hidden:
+		_phase6b_visibility_check_remaining = PHASE6B_VISIBILITY_CHECK_INTERVAL
+		var player_context: Dictionary = _get_player_camera_context()
+		if player_context.is_empty():
+			_abort_phase6b_disappearance("player camera unavailable")
+			return
+		var player_node: Node3D = player_context["player"]
+		var camera: Camera3D = player_context["camera"]
+		if (
+			_horizontal_distance(player_node.global_position, _enemy.global_position) < disappearance_min_player_separation
+			or _is_player_observing_enemy(camera)
+			or _is_player_looking_toward_enemy(camera)
+			or _is_player_approaching_enemy(player_node)
+		):
+			_abort_phase6b_disappearance("player regained interest")
+			return
+
+	match _stalk_mode:
+		StalkMode.DISAPPEARING:
+			_phase6b_transition_elapsed += delta
+			var fade_out_progress: float = clampf(_phase6b_transition_elapsed / disappearance_fade_duration, 0.0, 1.0)
+			_set_phase6b_visual_fade(_ease_phase6b_fade(fade_out_progress))
+			if fade_out_progress >= 1.0:
+				_set_phase6b_shadows_hidden(true)
+				_stalk_mode = StalkMode.REPOSITIONING
+				_phase6b_transition_elapsed = 0.0
+				print("[AI] DISAPPEAR: Enemy disappeared")
+				_enemy.call(&"move_to", _phase6b_destination, "STALK:phase6b_reposition")
+				print("[AI] REPOSITION: Movement started to %s" % _phase6b_destination)
+		StalkMode.REPOSITIONING:
+			if bool(_enemy.call(&"has_failed_destination")):
+				_abort_phase6b_disappearance("navigation destination failed")
+				return
+			if bool(_enemy.call(&"has_reached_destination")):
+				_enemy.call(&"stop_moving")
+				var player_context: Dictionary = _get_player_camera_context()
+				if player_context.is_empty() or not _is_location_concealed_from_camera(
+					player_context["camera"],
+					_phase6b_destination
+				):
+					_abort_phase6b_disappearance("destination is no longer concealed")
+					return
+				_remember_stalk_destination(_phase6b_destination)
+				_stalk_travel_count += 1
+				_stalk_mode = StalkMode.REAPPEARING
+				_phase6b_transition_elapsed = 0.0
+				_phase6b_reappearance_delay_remaining = disappearance_reappearance_delay
+				_phase6b_fade_in_start_amount = 1.0
+				_phase6b_fade_in_started = false
+				_phase6b_visible_again_reported = false
+				print("[AI] REPOSITION: Movement completed at %s" % _phase6b_destination)
+				print("[AI] REAPPEAR: Transition started")
+				_play_phase6b_reposition_clue()
+		StalkMode.REAPPEARING:
+			if _phase6b_reappearance_delay_remaining > 0.0:
+				_phase6b_reappearance_delay_remaining = maxf(
+					0.0,
+					_phase6b_reappearance_delay_remaining - delta
+				)
+				return
+			if not _phase6b_fade_in_started:
+				_phase6b_fade_in_started = true
+				print("[AI] REAPPEAR: Fade-in started")
+			_phase6b_transition_elapsed += delta
+			var fade_in_progress: float = clampf(_phase6b_transition_elapsed / disappearance_fade_duration, 0.0, 1.0)
+			if fade_in_progress >= 0.35:
+				_set_phase6b_shadows_hidden(false)
+			_set_phase6b_visual_fade(lerpf(
+				_phase6b_fade_in_start_amount,
+				0.0,
+				_ease_phase6b_fade(fade_in_progress)
+			))
+			if fade_in_progress >= 0.35 and not _phase6b_visible_again_reported:
+				_phase6b_visible_again_reported = true
+				print("[AI] REAPPEAR: Enemy visible again")
+			if fade_in_progress >= 1.0:
+				_stalk_destination = _phase6b_destination
+				_restore_phase6b_visuals()
+				_stalk_mode = StalkMode.OBSERVE
+				_stalk_pause_remaining = randf_range(
+					minf(stalking_pause_min, stalking_pause_max),
+					maxf(stalking_pause_min, stalking_pause_max)
+				)
+				_phase6b_destination = Vector3.ZERO
+				_phase6b_relocation_elapsed = 0.0
+				_stalk_disappearance_attempted = true
+				print("[AI] REAPPEAR: Completed - stalking resumed")
+				_trace("PHASE6B_REAPPEAR_COMPLETE position=%s" % _enemy.global_position)
+
+
+func _ease_phase6b_fade(value: float) -> float:
+	return value * value * (3.0 - 2.0 * value)
+
+
+func _play_phase6b_reposition_clue() -> void:
+	if _phase6b_clue_player == null or _phase6b_clue_player.stream == null or randf() >= 0.25:
+		return
+	_phase6b_clue_player.pitch_scale = randf_range(0.9, 1.05)
+	_phase6b_clue_player.play()
+	print("[AI] REAPPEAR: Played a restrained movement clue")
+
+
+func _set_phase6b_visual_fade(amount: float) -> void:
+	for index: int in range(_phase6b_visuals.size()):
+		var visual: GeometryInstance3D = _phase6b_visuals[index]
+		if not is_instance_valid(visual):
+			continue
+		visual.transparency = lerpf(_phase6b_original_transparencies[index], 1.0, clampf(amount, 0.0, 1.0))
+
+
+func _set_phase6b_shadows_hidden(hidden: bool) -> void:
+	if _phase6b_shadows_are_hidden == hidden:
+		return
+	for index: int in range(_phase6b_visuals.size()):
+		var visual: GeometryInstance3D = _phase6b_visuals[index]
+		if not is_instance_valid(visual):
+			continue
+		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if hidden else _phase6b_original_shadow_settings[index]
+	_phase6b_shadows_are_hidden = hidden
+
+
+func _restore_phase6b_visuals() -> void:
+	for index: int in range(_phase6b_visuals.size()):
+		var visual: GeometryInstance3D = _phase6b_visuals[index]
+		if not is_instance_valid(visual):
+			continue
+		visual.transparency = _phase6b_original_transparencies[index]
+		visual.cast_shadow = _phase6b_original_shadow_settings[index]
+	_phase6b_shadows_are_hidden = false
+	_phase6b_destination = Vector3.ZERO
+	_phase6b_transition_elapsed = 0.0
+	_phase6b_relocation_elapsed = 0.0
+	_phase6b_reappearance_delay_remaining = 0.0
+	_phase6b_visibility_check_remaining = 0.0
+	_phase6b_fade_in_start_amount = 1.0
+
+
+func _abort_phase6b_disappearance(reason: String) -> void:
+	print("[AI] PHASE 6B: Operation interrupted - %s" % reason)
+	if _stalk_mode == StalkMode.REPOSITIONING:
+		print("[AI] REPOSITION: Movement aborted - %s" % reason)
+	if _enemy != null:
+		_enemy.call(&"stop_moving")
+	_phase6b_fade_in_start_amount = _get_phase6b_visual_fade_amount()
+	_phase6b_destination = _enemy.global_position
+	_stalk_destination = _phase6b_destination
+	_phase6b_transition_elapsed = 0.0
+	_phase6b_relocation_elapsed = 0.0
+	_phase6b_reappearance_delay_remaining = 0.0
+	_phase6b_visibility_check_remaining = 0.0
+	_phase6b_fade_in_started = false
+	_phase6b_visible_again_reported = false
+	_stalk_mode = StalkMode.REAPPEARING
+	_stalk_pause_remaining = 0.0
+	print("[AI] REAPPEAR: Transition started - safely restoring visibility")
+	_trace("PHASE6B_ABORT reason=%s position=%s" % [reason, _enemy.global_position])
+
+
+func _get_phase6b_visual_fade_amount() -> float:
+	for index: int in range(_phase6b_visuals.size()):
+		var visual: GeometryInstance3D = _phase6b_visuals[index]
+		if not is_instance_valid(visual):
+			continue
+		var transparency_range: float = 1.0 - _phase6b_original_transparencies[index]
+		if transparency_range <= 0.001:
+			return 0.0
+		return clampf(
+			(visual.transparency - _phase6b_original_transparencies[index]) / transparency_range,
+			0.0,
+			1.0
+		)
+	return 0.0
 
 
 func _begin_watching() -> bool:
@@ -1061,13 +1462,21 @@ func _begin_stalk_withdrawal(source_position: Vector3) -> void:
 	_trace("STALK_WITHDRAW destination=%s source=%s" % [_stalk_destination, source_position])
 
 
-func _pick_stalking_observation_destination() -> Dictionary:
+func _pick_stalking_observation_destination(reposition_for_disappearance: bool = false) -> Dictionary:
 	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if navigation_agent == null:
 		return {}
 	var navigation_map: RID = navigation_agent.get_navigation_map()
 	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
 		return {}
+	var relocation_player: Node3D
+	var relocation_camera: Camera3D
+	if reposition_for_disappearance:
+		var player_context: Dictionary = _get_player_camera_context()
+		if player_context.is_empty():
+			return {}
+		relocation_player = player_context["player"]
+		relocation_camera = player_context["camera"]
 
 	var candidates: Array[Dictionary] = []
 	for point: Node3D in _patrol_points:
@@ -1149,6 +1558,14 @@ func _pick_stalking_observation_destination() -> Dictionary:
 			continue
 		if _is_recent_stalk_destination(projected):
 			continue
+		if reposition_for_disappearance:
+			# Live player position is used only to reject unfair proximity, never as a destination anchor or score target.
+			if _horizontal_distance(relocation_player.global_position, projected) < disappearance_min_player_separation:
+				continue
+			if not _is_location_concealed_from_camera(relocation_camera, projected):
+				continue
+			if _is_destination_inside_active_flashlight(relocation_player, projected):
+				continue
 		var duplicate_candidate: bool = false
 		for checked_position: Vector3 in checked_positions:
 			if _horizontal_distance(checked_position, projected) < 1.25:
@@ -1174,10 +1591,13 @@ func _pick_stalking_observation_destination() -> Dictionary:
 		var sightline_quality: float = _get_stalk_sightline_quality(projected, anchor)
 		var authored_bonus: float = 1.15 if bool(candidate_data["authored_observation"]) else 0.0
 		var desired_separation: float = lerpf(stalking_distance_bounds.x, stalking_distance_bounds.y, 0.45)
+		var path_length: float = _navigation_path_length(path)
+		if reposition_for_disappearance and path_length > disappearance_max_navigation_distance:
+			continue
 		var score: float = authored_bonus + sightline_quality \
 			- absf(player_separation - desired_separation) * 0.65 \
 			- _horizontal_distance(_enemy.global_position, projected) * 0.08 \
-			- _navigation_path_length(path) * 0.035 \
+			- path_length * 0.035 \
 			- float(candidate_data["age"]) * 0.01 \
 			+ randf_range(0.0, 0.12)
 		if score > best_score:
@@ -1238,6 +1658,9 @@ func _turn_toward_stalk_target(delta: float) -> void:
 func _finish_stalking(reason: String) -> void:
 	if _stalk_mode == StalkMode.NONE:
 		return
+	if _is_phase6b_stalk_mode():
+		_enemy.call(&"stop_moving")
+		_restore_phase6b_visuals()
 	print("[AI] STALKING: Resuming normal patrol (%s)" % reason)
 	_trace("STALK_END reason=%s moves=%d" % [reason, _stalk_travel_count])
 	if _stalk_mode == StalkMode.WATCHING:
@@ -1251,11 +1674,15 @@ func _finish_stalking(reason: String) -> void:
 	_stalk_travel_count = 0
 	_stalk_failed_retries = 0
 	_stalk_withdrawing = false
+	_stalk_disappearance_attempted = false
 	_stalk_cooldown_remaining = stalking_cooldown
 
 
 func _cancel_stalking() -> void:
 	if _stalk_mode != StalkMode.NONE:
+		if _is_phase6b_stalk_mode():
+			_enemy.call(&"stop_moving")
+			_restore_phase6b_visuals()
 		if _stalk_mode == StalkMode.WATCHING:
 			_end_watching_encounter()
 		else:
@@ -1267,6 +1694,7 @@ func _cancel_stalking() -> void:
 		_stalk_travel_count = 0
 		_stalk_failed_retries = 0
 		_stalk_withdrawing = false
+		_stalk_disappearance_attempted = false
 		_stalk_cooldown_remaining = maxf(_stalk_cooldown_remaining, stalking_cooldown * 0.5)
 
 
