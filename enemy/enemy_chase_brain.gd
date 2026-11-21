@@ -249,7 +249,7 @@ func _physics_process(delta: float) -> void:
 			_state == BehaviorState.CHASE
 			and is_instance_valid(_current_target)
 			and _perception != null
-			and bool(_perception.call(&"is_target_visible", _current_target))
+			and bool(_perception.call(&"is_target_in_line_of_sight", _current_target))
 		)
 		if is_target_actively_seen:
 			_memory_confidence = 1.0
@@ -292,7 +292,7 @@ func _log(message: String) -> void:
 func _trace_context() -> String:
 	var visible: String = "false"
 	if is_instance_valid(_current_target) and _perception != null:
-		visible = str(bool(_perception.call(&"is_target_visible", _current_target)))
+		visible = str(bool(_perception.call(&"is_target_in_line_of_sight", _current_target)))
 	var nav_target: String = "unavailable"
 	if _enemy != null:
 		var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
@@ -401,8 +401,17 @@ func _tick_chase(delta: float) -> void:
 	# Door frames can interrupt vision briefly as the enemy crosses a threshold.
 	# Continue toward the last confirmed position during this grace period so a
 	# one-frame visibility change does not reverse the navigation target.
-	if not bool(_perception.call(&"is_target_visible", _current_target)):
+	if not bool(_perception.call(&"is_target_in_line_of_sight", _current_target)):
 		_hide_prediction_debug()
+		# A chase target can briefly regain geometric visibility before awareness
+		# reaches 100%. If it hides again, discard those partial-reacquisition samples.
+		if not _chase_position_samples.is_empty():
+			_search_last_observed_direction = _chase_estimated_direction
+			_search_last_observed_direction.y = 0.0
+			if _search_last_observed_direction.length_squared() > 0.001:
+				_search_last_observed_direction = _search_last_observed_direction.normalized()
+			_clear_chase_position_history()
+			_has_chase_prediction_destination = false
 		var previous_grace: float = _sight_loss_grace_remaining
 		_sight_loss_grace_remaining = maxf(0.0, _sight_loss_grace_remaining - delta)
 		if _sight_loss_grace_remaining == 0.0:
@@ -1519,7 +1528,7 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 
 	# Sight takes precedence over sound while actively chasing a visible player.
 	if _state == BehaviorState.CHASE and is_instance_valid(_current_target):
-		if bool(_perception.call(&"is_target_visible", _current_target)):
+		if bool(_perception.call(&"is_target_in_line_of_sight", _current_target)):
 			_trace("SOUND_IGNORED reason=player_visible approximate_source=%s" % approximate_position)
 			return
 		# Do not let a footstep retarget the enemy while a brief doorway occlusion

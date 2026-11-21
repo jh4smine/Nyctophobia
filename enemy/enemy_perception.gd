@@ -34,6 +34,7 @@ var _candidate_targets: Array[Node3D] = []
 var _candidate_last_visible_positions: Array[Vector3] = []
 var _candidate_awareness: Array[float] = []
 var _candidate_suspicion_alerted: Array[bool] = []
+var _line_of_sight_targets: Array[Node3D] = []
 var _visible_targets: Array[Node3D] = []
 var _last_visibility_failure_reason: String = ""
 
@@ -65,10 +66,16 @@ func _physics_process(delta: float) -> void:
 			_candidate_last_visible_positions.remove_at(index)
 			_candidate_awareness.remove_at(index)
 			_candidate_suspicion_alerted.remove_at(index)
+			_line_of_sight_targets.erase(target)
 			_visible_targets.erase(target)
 			continue
 
 		var can_see_target: bool = _is_target_visible(target)
+		if can_see_target:
+			if not _line_of_sight_targets.has(target):
+				_line_of_sight_targets.append(target)
+		else:
+			_line_of_sight_targets.erase(target)
 		var was_visible: bool = _visible_targets.has(target)
 		var current_awareness: float = _candidate_awareness[index]
 		var was_suspicious_alerted: bool = _candidate_suspicion_alerted[index]
@@ -174,8 +181,15 @@ func get_target_aim_point(target: Node3D) -> Vector3:
 	return target.global_position + Vector3.UP * target_point_height
 
 
+## Returns true only after awareness is full and the target is confirmed for chase.
 func is_target_visible(target: Node3D) -> bool:
 	return _visible_targets.has(target)
+
+
+## Geometry-only visibility. Use for targets already known to the chase brain so
+## reacquisition does not wait for awareness to build from zero again.
+func is_target_in_line_of_sight(target: Node3D) -> bool:
+	return _line_of_sight_targets.has(target)
 
 
 ## Receives a single footstep event. The enemy gets only an imprecise source
