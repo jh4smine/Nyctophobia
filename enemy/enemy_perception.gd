@@ -3,6 +3,10 @@ extends Area3D
 signal target_detected(target: Node3D)
 signal target_lost(target: Node3D)
 signal sound_heard(approximate_position: Vector3, intensity: float)
+## Emitted when awareness crosses the suspicion threshold (player glimpsed).
+signal target_suspicious(target: Node3D, approximate_position: Vector3)
+## Emitted when line of sight is broken after player was suspicious but before 100% detection.
+signal target_suspicion_lost(target: Node3D, last_seen_position: Vector3)
 
 @export_range(0.1, 100.0, 0.1) var sight_range: float = 12.0
 @export_range(0.0, 360.0, 1.0) var field_of_view_degrees: float = 90.0
@@ -14,10 +18,23 @@ signal sound_heard(approximate_position: Vector3, intensity: float)
 @export_range(0.05, 0.95, 0.05) var wall_sound_transmission: float = 0.55
 @export_range(0.05, 1.0, 0.05) var minimum_visible_sample_ratio: float = 0.25
 
+@export_group("Visual Awareness & Reaction")
+## Base speed of awareness buildup per second at medium range (1.0 = ~1 second to fully detect).
+@export_range(0.2, 5.0, 0.1) var detection_buildup_speed: float = 1.2
+## Speed at which awareness fades per second when player leaves sight.
+@export_range(0.1, 5.0, 0.1) var detection_decay_speed: float = 0.7
+## Awareness level (0.0 to 1.0) that triggers suspicion if the player breaks line of sight.
+@export_range(0.1, 0.9, 0.05) var suspicion_threshold: float = 0.40
+## Distance within which detection is nearly instantaneous regardless of peripheral angle.
+@export_range(0.5, 4.0, 0.1) var close_detection_instant_range: float = 2.0
+
 @onready var _range_shape: CollisionShape3D = $CollisionShape3D
 
 var _candidate_targets: Array[Node3D] = []
 var _candidate_last_visible_positions: Array[Vector3] = []
+var _candidate_awareness: Array[float] = []
+var _candidate_suspicion_alerted: Array[bool] = []
+var _line_of_sight_targets: Array[Node3D] = []
 var _visible_targets: Array[Node3D] = []
 var _last_visibility_failure_reason: String = ""
 
@@ -38,7 +55,7 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	# The explicit range and ray checks below also decide when a visible target is lost.
 	# Keeping candidates lets those checks handle an Area3D exit cleanly.
 	for index: int in range(_candidate_targets.size() - 1, -1, -1):
@@ -47,28 +64,101 @@ func _physics_process(_delta: float) -> void:
 			_trace("CANDIDATE_REMOVED reason=target_invalid")
 			_candidate_targets.remove_at(index)
 			_candidate_last_visible_positions.remove_at(index)
+			_candidate_awareness.remove_at(index)
+			_candidate_suspicion_alerted.remove_at(index)
+			_line_of_sight_targets.erase(target)
 			_visible_targets.erase(target)
 			continue
 
 		var can_see_target: bool = _is_target_visible(target)
+		if can_see_target:
+			if not _line_of_sight_targets.has(target):
+				_line_of_sight_targets.append(target)
+		else:
+			_line_of_sight_targets.erase(target)
 		var was_visible: bool = _visible_targets.has(target)
+		var current_awareness: float = _candidate_awareness[index]
+		var was_suspicious_alerted: bool = _candidate_suspicion_alerted[index]
+
 		if can_see_target:
 			# Cache positions only while vision confirms the player is visible.
 			_candidate_last_visible_positions[index] = get_target_aim_point(target)
-			if not was_visible:
-				_visible_targets.append(target)
-				_trace("TARGET_DETECTED target=%s confirmed_position=%s" % [target.name, _candidate_last_visible_positions[index]])
-				target_detected.emit(target)
-		elif was_visible:
-			_visible_targets.erase(target)
-			_trace("TARGET_LOST_EMIT target=%s last_confirmed_position=%s reason=%s" % [target.name, _candidate_last_visible_positions[index], _last_visibility_failure_reason])
-			target_lost.emit(target)
+			if was_visible:
+				# Target is already spotted and being actively chased.
+				_candidate_awareness[index] = 1.0
+			else:
+				var rate: float = _calculate_awareness_rate(target)
+				current_awareness = minf(1.0, current_awareness + rate * delta)
+				_candidate_awareness[index] = current_awareness
+
+				# Milestone 3.1: Suspicion trigger when movement is noticed.
+				if current_awareness >= suspicion_threshold and not was_suspicious_alerted:
+					_candidate_suspicion_alerted[index] = true
+					target_suspicious.emit(target, _candidate_last_visible_positions[index])
+
+				# Milestone 3.1: Full 100% awareness triggers chase.
+				if current_awareness >= 1.0:
+					_visible_targets.append(target)
+					_trace("TARGET_DETECTED target=%s confirmed_position=%s" % [target.name, _candidate_last_visible_positions[index]])
+					target_detected.emit(target)
+		else:
+			if was_visible:
+				_visible_targets.erase(target)
+				_candidate_awareness[index] = 0.0
+				_candidate_suspicion_alerted[index] = false
+				_trace("TARGET_LOST_EMIT target=%s last_confirmed_position=%s reason=%s" % [target.name, _candidate_last_visible_positions[index], _last_visibility_failure_reason])
+				target_lost.emit(target)
+			elif current_awareness > 0.0:
+				# Milestone 3.1: Player broke line of sight while enemy was suspicious.
+				if was_suspicious_alerted and current_awareness >= suspicion_threshold:
+					target_suspicion_lost.emit(target, _candidate_last_visible_positions[index])
+					_candidate_suspicion_alerted[index] = false
+
+				# Awareness decays over time when out of sight.
+				current_awareness = maxf(0.0, current_awareness - detection_decay_speed * delta)
+				_candidate_awareness[index] = current_awareness
+				if current_awareness <= 0.0:
+					_candidate_suspicion_alerted[index] = false
+
+
+func _calculate_awareness_rate(target: Node3D) -> float:
+	var target_position: Vector3 = get_target_aim_point(target)
+	var eye_position: Vector3 = global_position + Vector3.UP * eye_height
+	var offset: Vector3 = target_position - eye_position
+	var distance: float = offset.length()
+	if distance <= 0.001:
+		return 10.0
+
+	# Point-blank distance gives near-instant reaction.
+	if distance <= close_detection_instant_range:
+		return 4.5
+
+	# Distance scaling: closer builds faster, edge of sight range builds slower.
+	var dist_factor: float = clampf(1.0 - ((distance - close_detection_instant_range) / maxf(sight_range - close_detection_instant_range, 0.1)), 0.15, 1.0)
+
+	# Angle scaling: dead-center vision (dot ~ 1.0) gets a 1.3x boost; peripheral vision gets 0.6x.
+	var horizontal_offset := Vector3(offset.x, 0.0, offset.z).normalized()
+	var forward_direction := Vector3(-global_transform.basis.z.x, 0.0, -global_transform.basis.z.z).normalized()
+	var forward_dot: float = clampf(forward_direction.dot(horizontal_offset), 0.0, 1.0)
+	var angle_factor: float = lerpf(0.6, 1.3, forward_dot)
+
+	return detection_buildup_speed * dist_factor * angle_factor
 
 
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group(target_group) and not _candidate_targets.has(body):
 		_candidate_targets.append(body)
 		_candidate_last_visible_positions.append(get_target_aim_point(body))
+		_candidate_awareness.append(0.0)
+		_candidate_suspicion_alerted.append(false)
+
+
+## Returns the current awareness level (0.0 to 1.0) of the given target.
+func get_target_awareness(target: Node3D) -> float:
+	var index: int = _candidate_targets.find(target)
+	if index < 0:
+		return 0.0
+	return _candidate_awareness[index]
 
 
 ## Returns the most recent position vision confirmed for this target.
@@ -91,27 +181,39 @@ func get_target_aim_point(target: Node3D) -> Vector3:
 	return target.global_position + Vector3.UP * target_point_height
 
 
+## Returns true only after awareness is full and the target is confirmed for chase.
 func is_target_visible(target: Node3D) -> bool:
 	return _visible_targets.has(target)
 
 
+## Geometry-only visibility. Use for targets already known to the chase brain so
+## reacquisition does not wait for awareness to build from zero again.
+func is_target_in_line_of_sight(target: Node3D) -> bool:
+	return _line_of_sight_targets.has(target)
+
+
 ## Receives a single footstep event. The enemy gets only an imprecise source
 ## point, never a reference to the player's current position.
+## Milestone 3.2: Directional uncertainty scales inversely with intensity (loud sounds are localized more accurately).
 func hear_noise(source_position: Vector3, intensity: float, source_body: CollisionObject3D = null) -> void:
 	if intensity <= 0.0:
 		return
 
 	var transmission: float = _get_sound_transmission(source_position, source_body)
+	var effective_intensity: float = intensity * transmission
 	var distance: float = global_position.distance_to(source_position)
-	if distance > hearing_range * intensity * transmission:
+	if distance > hearing_range * effective_intensity:
 		return
 
-	var uncertainty: float = clampf(distance * 0.12, 0.45, 1.5)
+	# Milestone 3.2: High-intensity noises give sharper acoustic localization;
+	# muffled/quiet noises have wider positional fuzziness.
+	var intensity_clarity: float = clampf(1.0 / maxf(effective_intensity, 0.5), 0.6, 2.0)
+	var uncertainty: float = clampf((distance * 0.10) * intensity_clarity, 0.3, 2.5)
 	var angle: float = randf_range(0.0, TAU)
 	var offset_distance: float = randf_range(0.0, uncertainty)
 	var approximate_position: Vector3 = source_position + Vector3(cos(angle) * offset_distance, 0.0, sin(angle) * offset_distance)
-	_trace("SOUND_EMIT source=%s approximate_source=%s distance=%.3f intensity=%.3f transmission=%.3f uncertainty=%.3f" % [source_position, approximate_position, distance, intensity, transmission, offset_distance])
-	sound_heard.emit(approximate_position, intensity * transmission)
+	_trace("SOUND_EMIT source=%s approximate_source=%s distance=%.3f intensity=%.3f transmission=%.3f effective=%.3f uncertainty=%.3f" % [source_position, approximate_position, distance, intensity, transmission, effective_intensity, offset_distance])
+	sound_heard.emit(approximate_position, effective_intensity)
 
 
 func _get_sound_transmission(source_position: Vector3, source_body: CollisionObject3D) -> float:

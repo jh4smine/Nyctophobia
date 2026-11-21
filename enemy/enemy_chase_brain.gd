@@ -2,9 +2,23 @@ extends Node
 
 ## Chooses patrol/chase/investigate/search behavior. EnemyMovement owns motion,
 ## NavigationAgent3D owns pathfinding, and Perception owns vision.
+##
+## Phase 2 additions (all confined to this file):
+##   Step 1 — Patrol sound bias: hearing a mid-intensity sound during patrol
+##             weights next destination toward that area without triggering investigation.
+##   Step 2 — Territory cool-down: prevents the same territory cluster from being
+##             chosen more than TERRITORY_CONSECUTIVE_THRESHOLD times in a row.
+##   Step 3 — Contextual pause variation: shorter pauses in corridors, random jitter elsewhere.
+##   Step 4 — Search repositioning: enemy physically checks 1–2 nearby positions
+##             around the last-known location before giving up and returning to patrol.
+##   Step 5 — Patrol resume point: after investigation/search, the first patrol
+##             destination is biased toward where the interruption happened.
+##   Step 6 — Post-encounter alert bias: the enemy weights patrol points near the
+##             encounter region for a configurable number of patrol cycles.
 enum BehaviorState { PATROL, CHASE, INVESTIGATE, SEARCH }
 enum SearchPhase { TURN_LEFT, PAUSE_LEFT, TURN_RIGHT, PAUSE_RIGHT }
 enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
+enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 
 @export var patrol_enabled: bool = true
 @export var chase_enabled: bool = true
@@ -14,6 +28,18 @@ enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 @export_range(0.0, 100.0, 1.0) var hallway_territory_weight: float = 5.0
 @export_range(0.1, 2.0, 0.1) var chase_repath_distance: float = 0.6
 @export_range(0.0, 1.0, 0.05) var chase_sight_loss_grace: float = 0.35
+@export_group("Visible Chase Prediction")
+@export_range(0.1, 0.8, 0.05) var chase_prediction_horizon: float = 0.35
+@export_range(0.0, 2.0, 0.1) var chase_prediction_max_distance: float = 1.2
+@export_range(0.1, 1.0, 0.05) var chase_prediction_min_speed: float = 0.35
+@export var debug_chase_prediction: bool = false
+@export_group("Flashlight Counterplay")
+@export_range(0.1, 1.5, 0.05) var flashlight_stagger_duration: float = 0.45
+@export_range(0.5, 5.0, 0.1) var flashlight_stagger_cooldown: float = 1.5
+@export_range(0.5, 5.0, 0.1) var flashlight_retreat_duration: float = 2.4
+@export_range(4.0, 30.0, 0.5) var flashlight_retreat_cooldown: float = 12.0
+@export_range(2.0, 10.0, 0.5) var flashlight_retreat_distance: float = 4.5
+@export_group("Patrol & Search")
 @export_range(0.0, 10.0, 0.1) var patrol_wait_time: float = 1.5
 @export_range(0.0, 1.0, 0.05) var observation_probability: float = 0.4
 @export_range(0.5, 10.0, 0.1) var observation_duration_min: float = 3.0
@@ -22,14 +48,54 @@ enum PatrolSelectionMode { CONTEXTUAL, SEQUENTIAL }
 @export_range(10.0, 180.0, 1.0) var search_scan_angle_degrees: float = 50.0
 @export_range(20.0, 360.0, 1.0) var search_turn_speed_degrees: float = 90.0
 @export_range(0.1, 3.0, 0.05) var search_pause_duration: float = 0.4
+@export_range(0, 4, 1) var search_max_repositions: int = 2
+@export_range(1.0, 2.5, 0.1) var search_fresh_radius_min: float = 1.0
+@export_range(2.0, 4.0, 0.1) var search_fresh_radius_max: float = 3.0
+@export_range(4.0, 8.0, 0.5) var search_stale_radius_max: float = 5.5
+@export_range(6, 20, 1) var search_candidate_count: int = 12
+@export_range(0.0, 1.0, 0.05) var search_heading_bias: float = 0.3
+@export_range(0.0, 1.0, 0.05) var search_sound_bias: float = 0.25
+@export_range(0.5, 3.0, 0.1) var search_visit_separation: float = 1.25
 @export_range(0.0, 3.0, 0.1) var hearing_retarget_cooldown: float = 0.8
 @export_range(0.2, 5.0, 0.1) var hearing_retarget_distance: float = 1.2
+
+@export_group("Sound Perception Tiers")
+## Below this effective intensity, sound is treated as background ambience and ignored.
+@export_range(0.05, 0.5, 0.05) var sound_ignore_threshold: float = 0.15
+## Faint sounds (below this threshold) softly bias future patrol and search choices.
+@export_range(0.1, 0.8, 0.05) var sound_faint_threshold: float = 0.48
+## Clear sounds (between faint and urgent) trigger deliberate walking investigation.
+## Urgent sounds (above this threshold) trigger fast alarm investigation.
+@export_range(0.8, 2.5, 0.05) var sound_urgent_threshold: float = 0.95
+@export_group("Faint Sound Grouping")
+## Related low-priority clues share one disturbance cluster during this window.
+@export_range(0.2, 2.0, 0.1) var faint_sound_group_window: float = 1.0
+## Maximum distance from a cluster's first acoustic position.
+@export_range(0.5, 5.0, 0.1) var faint_sound_group_radius: float = 2.5
+
+@export_group("Memory & Spatial Decay")
+## Rate at which last-known player position confidence decays per second (0.05 = ~20s total lifespan).
+@export_range(0.01, 0.3, 0.01) var memory_decay_rate: float = 0.05
+## Confidence threshold below which the trail is considered cold, concluding the search early.
+@export_range(0.05, 0.4, 0.05) var memory_expiration_threshold: float = 0.15
+## Step 1 — minimum sound intensity that triggers a soft patrol bias (not investigation).
+@export_range(0.0, 1.0, 0.05) var patrol_sound_bias_intensity_threshold: float = 0.35
+## Step 1 — extra weight multiplier applied to candidates near the heard position.
+@export_range(1.0, 6.0, 0.5) var patrol_sound_bias_weight_bonus: float = 2.5
+## Step 6 — how many patrol cycles the post-encounter alert bias persists.
+@export_range(0, 6, 1) var alert_bias_patrol_cycles: int = 3
+## Step 6 — weight multiplier applied to candidates near the alert region.
+@export_range(1.0, 4.0, 0.25) var alert_bias_weight_multiplier: float = 1.8
+## Step 6 — radius within which patrol candidates receive the alert bias bonus.
+@export_range(2.0, 12.0, 0.5) var alert_bias_influence_radius: float = 5.0
 
 const PATROL_POINTS_PATH: NodePath = ^"../../PatrolPoints"
 const EXTENDED_PATROL_POINTS_PATH: NodePath = ^"../../ExtendedPatrolPoints"
 const PATROL_ROOM4_GROUP: StringName = &"patrol_room4"
 const PATROL_HALLWAY_GROUP: StringName = &"patrol_hallway"
 const PATROL_OBSERVATION_GROUP: StringName = &"patrol_observation"
+## Step 3 — patrol point name suffix that marks corridor/hallway placement.
+const PATROL_CORRIDOR_GROUP: StringName = &"patrol_corridor"
 const MAX_PATROL_SNAP_DISTANCE: float = 1.5
 const PATROL_PATH_ENDPOINT_TOLERANCE: float = 1.0
 const PATROL_DISTANCE_INFLUENCE: float = 0.025
@@ -37,6 +103,29 @@ const RECENT_VISIT_PENALTY: float = 0.1
 const RECENT_VISIT_HISTORY_SIZE: int = 3
 const INVESTIGATION_RECOVERY_OFFSET: float = 1.0
 const INVESTIGATION_RECOVERY_MAX_TARGET_DISTANCE: float = 1.5
+## Step 2 — after this many consecutive visits to the same territory type,
+## apply TERRITORY_COOLDOWN_FACTOR to that type's weight for the next selection.
+const TERRITORY_CONSECUTIVE_THRESHOLD: int = 2
+const TERRITORY_COOLDOWN_FACTOR: float = 0.3
+## Step 3 — wait time multiplier for corridor/hallway-labelled patrol points.
+const CORRIDOR_WAIT_MULTIPLIER: float = 0.55
+## Step 3 — ± fraction of patrol_wait_time applied as random jitter.
+const PATROL_WAIT_JITTER_RATIO: float = 0.20
+## Search points are sampled around memory, then projected and path-validated.
+const SEARCH_PATH_ENDPOINT_TOLERANCE: float = 1.0
+const SEARCH_MAX_CANDIDATE_SAMPLES: int = 24
+const SEARCH_MAX_CANDIDATE_PATH_CHECKS: int = 8
+const SEARCH_TOP_CANDIDATES_FOR_VARIATION: int = 4
+const SEARCH_MEMORY_EXPANSION_AGE: float = 12.0
+const SEARCH_HEADING_MEMORY_AGE: float = 8.0
+const SEARCH_SOUND_HINT_MEMORY_AGE: float = 6.0
+const CHASE_SAMPLE_INTERVAL: float = 0.1
+const CHASE_SAMPLE_HISTORY_SIZE: int = 6
+const CHASE_SAMPLE_MAX_AGE: float = 0.8
+const CHASE_SAMPLE_MAX_GAP: float = 0.5
+const CHASE_SAMPLE_MAX_SPEED: float = 8.0
+const CHASE_PROJECTION_MAX_DISTANCE: float = 1.5
+const CHASE_PATH_ENDPOINT_TOLERANCE: float = 1.0
 
 @onready var _enemy: CharacterBody3D = get_parent() as CharacterBody3D
 @onready var _perception: Node = _enemy.get_node_or_null("Perception")
@@ -60,17 +149,85 @@ var _investigation_recovery_attempted: bool = false
 var _patrol_wait_timer: float = 0.0
 var _search_elapsed: float = 0.0
 var _search_scan_state: Dictionary = {}
+var _search_visited_positions: Array[Vector3] = []
+var _search_sound_hint_position: Vector3 = Vector3.ZERO
+var _search_sound_hint_strength: float = 0.0
+var _search_sound_hint_age: float = INF
+var _search_last_observed_direction: Vector3 = Vector3.ZERO
 var _observation_active: bool = false
 var _observation_time_remaining: float = 0.0
 var _observation_scan_state: Dictionary = {}
 var _navigation_ready: bool = false
 var _hearing_cooldown_remaining: float = 0.0
+var _last_accepted_sound_position: Vector3 = Vector3.ZERO
+var _last_accepted_sound_tier: SoundTier = SoundTier.NONE
+var _has_last_accepted_sound: bool = false
+var _faint_sound_group_anchor: Vector3 = Vector3.ZERO
+var _faint_sound_group_age: float = INF
+var _has_faint_sound_group: bool = false
 var _sight_loss_grace_remaining: float = 0.0
 var _last_state_transition_reason: String = "initialization"
 var _patrol_selection_reason: String = "initial_patrol"
 
+## Step 1 — imprecise position bias toward a recently heard sound during patrol.
+var _patrol_sound_bias_position: Vector3 = Vector3.ZERO
+var _has_patrol_sound_bias: bool = false
+
+## Step 2 — tracks consecutive visits per territory type to apply cool-down.
+var _territory_consecutive_type: String = ""
+var _territory_consecutive_count: int = 0
+
+## Step 4 — search repositioning sub-state.
+var _search_reposition_count: int = 0
+var _search_moving_to_reposition: bool = false
+
+## Step 5 — position stored when patrol is interrupted by investigation.
+var _patrol_interrupted_position: Vector3 = Vector3.ZERO
+var _has_patrol_interrupted_position: bool = false
+
+## Step 6 — post-encounter alert bias state.
+var _alert_region_position: Vector3 = Vector3.ZERO
+var _alert_region_cycles_remaining: int = 0
+
+## Visible-only samples and smoothed horizontal player motion estimate.
+var _chase_position_samples: Array[Dictionary] = []
+var _chase_estimated_direction: Vector3 = Vector3.ZERO
+var _chase_estimated_speed: float = 0.0
+var _chase_prediction_confidence: float = 0.0
+var _chase_prediction_destination: Vector3 = Vector3.ZERO
+var _has_chase_prediction_destination: bool = false
+var _chase_last_sample_time: float = -INF
+var _prediction_debug_root: Node3D
+var _prediction_debug_observed: MeshInstance3D
+var _prediction_debug_predicted: MeshInstance3D
+var _prediction_debug_line: MeshInstance3D
+var _prediction_debug_label: Label3D
+
+## Milestone 3.2: Sound tier of the current active investigation.
+var _active_investigation_tier: SoundTier = SoundTier.NONE
+
+## Flashlight reactions pause normal decisions briefly, then let the existing
+## behavior resume with a fresh destination.
+var _flashlight_stagger_remaining: float = 0.0
+var _flashlight_stagger_cooldown_remaining: float = 0.0
+var _flashlight_retreat_remaining: float = 0.0
+var _flashlight_retreat_cooldown_remaining: float = 0.0
+var _flashlight_retreat_destination: Vector3 = Vector3.ZERO
+var _flashlight_reaction_active: bool = false
+var _flashlight_audio_player: AudioStreamPlayer3D
+var _flashlight_audio_playback: AudioStreamGeneratorPlayback
+
+## Milestone 3.3: Memory confidence (1.0 = fresh/high certainty, 0.0 = completely faded).
+var _memory_confidence: float = 0.0
+## Milestone 3.3: Elapsed time since confidence was last refreshed by evidence.
+var _memory_age: float = 0.0
+## Milestone 3.3: Source of the stored memory (sight, urgent sound, faint sound, etc.).
+var _memory_source_type: String = ""
+
 
 func _ready() -> void:
+	if debug_chase_prediction:
+		_create_prediction_debug_nodes()
 	if _enemy == null:
 		push_error("Enemy chase brain must be a child of a CharacterBody3D.")
 		set_physics_process(false)
@@ -85,6 +242,10 @@ func _ready() -> void:
 	_perception.connect(&"target_detected", Callable(self, "_on_target_detected"))
 	_perception.connect(&"target_lost", Callable(self, "_on_target_lost"))
 	_perception.connect(&"sound_heard", Callable(self, "_on_sound_heard"))
+	if _perception.has_signal(&"target_suspicious"):
+		_perception.connect(&"target_suspicious", Callable(self, "_on_target_suspicious"))
+	if _perception.has_signal(&"target_suspicion_lost"):
+		_perception.connect(&"target_suspicion_lost", Callable(self, "_on_target_suspicion_lost"))
 	_collect_patrol_points()
 	_wait_until_navigation_is_ready()
 
@@ -92,7 +253,48 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not _navigation_ready:
 		return
+	_flashlight_stagger_cooldown_remaining = maxf(0.0, _flashlight_stagger_cooldown_remaining - delta)
+	_flashlight_retreat_cooldown_remaining = maxf(0.0, _flashlight_retreat_cooldown_remaining - delta)
+	if _flashlight_retreat_remaining > 0.0:
+		_flashlight_retreat_remaining = maxf(0.0, _flashlight_retreat_remaining - delta)
+		if _flashlight_retreat_remaining > 0.0:
+			_enemy.call(&"move_to", _flashlight_retreat_destination, "FLASHLIGHT:retreat_active")
+			return
+		_finish_flashlight_reaction()
+	elif _flashlight_stagger_remaining > 0.0:
+		_flashlight_stagger_remaining = maxf(0.0, _flashlight_stagger_remaining - delta)
+		if _flashlight_stagger_remaining > 0.0:
+			_enemy.call(&"stop_moving")
+			return
+		_finish_flashlight_reaction()
+	if _state != BehaviorState.CHASE:
+		_hide_prediction_debug()
+	elif debug_chase_prediction and not is_instance_valid(_prediction_debug_root):
+		_create_prediction_debug_nodes()
 	_hearing_cooldown_remaining = maxf(0.0, _hearing_cooldown_remaining - delta)
+
+	# Milestone 3.3: Decay memory confidence over time when player is not actively seen.
+	if _has_last_known_position:
+		_memory_age += delta
+		var is_target_actively_seen: bool = (
+			_state == BehaviorState.CHASE
+			and is_instance_valid(_current_target)
+			and _perception != null
+			and bool(_perception.call(&"is_target_in_line_of_sight", _current_target))
+		)
+		if is_target_actively_seen:
+			_memory_confidence = 1.0
+			_memory_age = 0.0
+		else:
+			_memory_confidence = maxf(0.0, _memory_confidence - memory_decay_rate * delta)
+			if _memory_confidence <= memory_expiration_threshold:
+				if _state == BehaviorState.INVESTIGATE or _state == BehaviorState.SEARCH:
+					_log("The trail went cold (memory faded) — giving up search")
+					_end_investigation("memory_trail_cold")
+	if _search_sound_hint_strength > 0.0:
+		_search_sound_hint_age += delta
+	if _has_faint_sound_group:
+		_faint_sound_group_age += delta
 
 	match _state:
 		BehaviorState.PATROL:
@@ -109,14 +311,153 @@ func get_state_name() -> String:
 	return BehaviorState.keys()[_state]
 
 
+func begin_flashlight_stagger() -> void:
+	if _enemy == null or _flashlight_retreat_remaining > 0.0:
+		return
+	if _flashlight_stagger_cooldown_remaining > 0.0:
+		return
+	_flashlight_reaction_active = true
+	_flashlight_stagger_remaining = flashlight_stagger_duration
+	_flashlight_stagger_cooldown_remaining = flashlight_stagger_cooldown
+	_enemy.call(&"stop_moving")
+	_play_flashlight_feedback_cue()
+	_log("The flashlight catches the enemy — it staggers!")
+
+
+func begin_flashlight_retreat(source_position: Vector3) -> bool:
+	if _enemy == null or _flashlight_retreat_cooldown_remaining > 0.0:
+		return false
+	var destination: Vector3 = _get_flashlight_retreat_destination(source_position)
+	if destination.distance_to(_enemy.global_position) < 1.5:
+		return false
+
+	_flashlight_reaction_active = true
+	_flashlight_stagger_remaining = 0.0
+	_flashlight_retreat_remaining = flashlight_retreat_duration
+	_flashlight_retreat_cooldown_remaining = flashlight_retreat_cooldown
+	_flashlight_retreat_destination = destination
+	_enemy.call(&"move_to", _flashlight_retreat_destination, "FLASHLIGHT:retreat")
+	_play_flashlight_feedback_cue()
+	_log("The enemy recoils from the sustained flashlight beam!")
+	return true
+
+
+func _get_flashlight_retreat_destination(source_position: Vector3) -> Vector3:
+	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if navigation_agent == null:
+		return _enemy.global_position
+	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		return _enemy.global_position
+
+	var away_direction: Vector3 = _enemy.global_position - source_position
+	away_direction.y = 0.0
+	if away_direction.length_squared() <= 0.001:
+		away_direction = -_enemy.global_transform.basis.z
+		away_direction.y = 0.0
+	away_direction = away_direction.normalized()
+	var turn_angles: Array[float] = [0.0, -50.0, 50.0, -100.0, 100.0, 180.0]
+	var best_destination: Vector3 = _enemy.global_position
+	var best_score: float = -INF
+	for turn_angle: float in turn_angles:
+		var direction: Vector3 = away_direction.rotated(Vector3.UP, deg_to_rad(turn_angle))
+		var candidate: Vector3 = _enemy.global_position + direction * flashlight_retreat_distance
+		var projected: Vector3 = NavigationServer3D.map_get_closest_point(navigation_map, candidate)
+		var distance_from_enemy: float = _horizontal_distance(_enemy.global_position, projected)
+		if distance_from_enemy < 1.5:
+			continue
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(
+			navigation_map,
+			_enemy.global_position,
+			projected,
+			true,
+			navigation_agent.navigation_layers
+		)
+		if path.size() < 2 or path[path.size() - 1].distance_to(projected) > 1.0:
+			continue
+		var player_separation: float = _horizontal_distance(projected, source_position)
+		var score: float = player_separation - absf(distance_from_enemy - flashlight_retreat_distance) * 0.5
+		if score > best_score:
+			best_score = score
+			best_destination = projected
+	return best_destination
+
+
+func _finish_flashlight_reaction() -> void:
+	if not _flashlight_reaction_active:
+		return
+	_flashlight_reaction_active = false
+	match _state:
+		BehaviorState.PATROL:
+			_patrol_destination_active = false
+			_active_patrol_point = null
+		BehaviorState.CHASE:
+			_has_chase_destination = false
+			if (
+				is_instance_valid(_current_target)
+				and _perception != null
+				and not bool(_perception.call(&"is_target_in_line_of_sight", _current_target))
+			):
+				_enemy.call(&"move_to", _last_known_position, "CHASE:resume_after_flashlight")
+		BehaviorState.INVESTIGATE:
+			if _investigation_active and _has_last_known_position:
+				_enemy.call(&"move_to", _last_known_position, "INVESTIGATE:resume_after_flashlight")
+		BehaviorState.SEARCH:
+			if _search_moving_to_reposition:
+				_search_moving_to_reposition = false
+				_search_scan_state = _new_search_scan_state()
+			_enemy.call(&"stop_moving")
+	if _observation_active:
+		_enemy.call(&"stop_moving")
+
+
+func _play_flashlight_feedback_cue() -> void:
+	if _flashlight_audio_player == null:
+		var audio_stream := AudioStreamGenerator.new()
+		audio_stream.mix_rate = 22050.0
+		audio_stream.buffer_length = 0.35
+		_flashlight_audio_player = AudioStreamPlayer3D.new()
+		_flashlight_audio_player.name = "FlashlightReactionAudio"
+		_flashlight_audio_player.stream = audio_stream
+		_flashlight_audio_player.volume_db = -3.0
+		_flashlight_audio_player.unit_size = 8.0
+		_flashlight_audio_player.max_distance = 18.0
+		_enemy.add_child(_flashlight_audio_player)
+		_flashlight_audio_player.play()
+		_flashlight_audio_playback = _flashlight_audio_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if _flashlight_audio_playback == null:
+		return
+
+	var sample_rate: int = 22050
+	var frame_count: int = 3308
+	if _flashlight_audio_playback.get_frames_available() < frame_count:
+		return
+	var frames := PackedVector2Array()
+	frames.resize(frame_count)
+	for frame_index: int in range(frame_count):
+		var time: float = float(frame_index) / float(sample_rate)
+		var progress: float = float(frame_index) / float(frame_count)
+		var envelope: float = exp(-time * 18.0) * (1.0 - progress * 0.35)
+		var frequency: float = lerpf(620.0, 280.0, progress)
+		var sample: float = sin(TAU * frequency * time) * envelope * 0.28
+		frames[frame_index] = Vector2(sample, sample)
+	_flashlight_audio_player.pitch_scale = randf_range(0.94, 1.04)
+	_flashlight_audio_playback.push_buffer(frames)
+
+
 func _trace(event: String) -> void:
 	pass
+
+
+## Human-readable console output for key AI events. Always prints.
+func _log(message: String) -> void:
+	print("[Enemy AI] %s" % message)
 
 
 func _trace_context() -> String:
 	var visible: String = "false"
 	if is_instance_valid(_current_target) and _perception != null:
-		visible = str(bool(_perception.call(&"is_target_visible", _current_target)))
+		visible = str(bool(_perception.call(&"is_target_in_line_of_sight", _current_target)))
 	var nav_target: String = "unavailable"
 	if _enemy != null:
 		var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
@@ -128,12 +469,32 @@ func _trace_context() -> String:
 func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 	var previous_state: BehaviorState = _state
 	if previous_state != next_state:
-		print("%s -> %s" % [BehaviorState.keys()[previous_state], BehaviorState.keys()[next_state]])
 		_last_state_transition_reason = reason
 		if next_state == BehaviorState.PATROL:
 			_patrol_selection_reason = "state_entry:%s" % reason
+		match next_state:
+			BehaviorState.PATROL:
+				match previous_state:
+					BehaviorState.CHASE:
+						_log("Lost the player — resuming patrol")
+					BehaviorState.INVESTIGATE:
+						_log("Nothing found — resuming patrol")
+					BehaviorState.SEARCH:
+						_log("Search complete — resuming patrol")
+					_:
+						_log("Patrolling")
+			BehaviorState.CHASE:
+				_log("SPOTTED PLAYER — chasing!")
+			BehaviorState.INVESTIGATE:
+				_log("Investigating suspicious activity...")
+			BehaviorState.SEARCH:
+				_log("Searching the area for the player...")
 	_state = next_state
 	_enemy.call(&"set_chase_mode", next_state == BehaviorState.CHASE)
+	if next_state != BehaviorState.INVESTIGATE:
+		if next_state != BehaviorState.SEARCH:
+			_active_investigation_tier = SoundTier.NONE
+		_enemy.call(&"set_urgent_investigate_mode", false)
 
 
 func _tick_patrol(delta: float) -> void:
@@ -161,6 +522,12 @@ func _tick_patrol(delta: float) -> void:
 			is_instance_valid(_active_patrol_point)
 			and _active_patrol_point.is_in_group(PATROL_OBSERVATION_GROUP)
 		)
+		# Step 2 — update territory consecutive count before clearing the point.
+		_update_territory_consecutive(_active_patrol_point)
+		# Step 6 — decrement alert bias cycle on each successful patrol arrival.
+		if _alert_region_cycles_remaining > 0:
+			_alert_region_cycles_remaining -= 1
+			_trace("ALERT_BIAS_CYCLE_DECREMENTED remaining=%d" % _alert_region_cycles_remaining)
 		_failed_patrol_points.clear()
 		_active_patrol_point = null
 		_patrol_destination_active = false
@@ -168,7 +535,8 @@ func _tick_patrol(delta: float) -> void:
 		if reached_observation_point and randf() < observation_probability:
 			_begin_observation()
 		else:
-			_patrol_wait_timer = patrol_wait_time
+			# Step 3 — contextual wait time replaces the fixed patrol_wait_time.
+			_patrol_wait_timer = _get_contextual_wait_time(_active_patrol_point)
 	elif bool(_enemy.call(&"has_failed_destination")):
 		var failed_point_name: String = "unknown"
 		if is_instance_valid(_active_patrol_point):
@@ -198,7 +566,17 @@ func _tick_chase(delta: float) -> void:
 	# Door frames can interrupt vision briefly as the enemy crosses a threshold.
 	# Continue toward the last confirmed position during this grace period so a
 	# one-frame visibility change does not reverse the navigation target.
-	if not bool(_perception.call(&"is_target_visible", _current_target)):
+	if not bool(_perception.call(&"is_target_in_line_of_sight", _current_target)):
+		_hide_prediction_debug()
+		# A chase target can briefly regain geometric visibility before awareness
+		# reaches 100%. If it hides again, discard those partial-reacquisition samples.
+		if not _chase_position_samples.is_empty():
+			_search_last_observed_direction = _chase_estimated_direction
+			_search_last_observed_direction.y = 0.0
+			if _search_last_observed_direction.length_squared() > 0.001:
+				_search_last_observed_direction = _search_last_observed_direction.normalized()
+			_clear_chase_position_history()
+			_has_chase_prediction_destination = false
 		var previous_grace: float = _sight_loss_grace_remaining
 		_sight_loss_grace_remaining = maxf(0.0, _sight_loss_grace_remaining - delta)
 		if _sight_loss_grace_remaining == 0.0:
@@ -212,12 +590,223 @@ func _tick_chase(delta: float) -> void:
 	_sight_loss_grace_remaining = chase_sight_loss_grace
 	var target_aim_point: Vector3 = _perception.call(&"get_target_aim_point", _current_target)
 	var target_position: Vector3 = _to_navigation_point(target_aim_point, "chase_visible_player")
-	_last_known_position = target_position
-	_has_last_known_position = true
-	if not _has_chase_destination or _horizontal_distance(target_position, _last_chase_destination) >= chase_repath_distance:
-		_enemy.call(&"move_to", target_position, "CHASE:_tick_chase_visible_player")
-		_last_chase_destination = target_position
+	var prediction_retracted: bool = false
+	if _record_visible_chase_sample(target_aim_point):
+		var had_prediction_destination: bool = _has_chase_prediction_destination
+		var previous_prediction_destination: Vector3 = _chase_prediction_destination
+		_chase_prediction_destination = target_position
+		_has_chase_prediction_destination = true
+		var predicted_destination: Vector3 = _get_validated_chase_prediction(target_aim_point, target_position)
+		if predicted_destination != target_position:
+			_chase_prediction_destination = predicted_destination
+			_trace("CHASE_PREDICTION_ACCEPTED observed=%s predicted=%s speed=%.2f confidence=%.2f" % [target_position, predicted_destination, _chase_estimated_speed, _chase_prediction_confidence])
+		else:
+			prediction_retracted = had_prediction_destination and _horizontal_distance(previous_prediction_destination, target_position) >= 0.2
+			if _chase_estimated_speed >= chase_prediction_min_speed:
+				_trace("CHASE_PREDICTION_REJECTED observed=%s speed=%.2f confidence=%.2f" % [target_position, _chase_estimated_speed, _chase_prediction_confidence])
+	_set_last_known_memory(target_position, 1.0, "chase_visible_player")
+	_update_prediction_debug(target_aim_point, _chase_prediction_destination, _horizontal_distance(target_position, _chase_prediction_destination) > 0.01)
+	var chase_destination: Vector3 = _chase_prediction_destination if _has_chase_prediction_destination else target_position
+	if prediction_retracted or not _has_chase_destination or _horizontal_distance(chase_destination, _last_chase_destination) >= chase_repath_distance:
+		_enemy.call(&"move_to", chase_destination, "CHASE:_tick_chase_visible_player")
+		_last_chase_destination = chase_destination
 		_has_chase_destination = true
+
+
+func _create_prediction_debug_nodes() -> void:
+	if is_instance_valid(_prediction_debug_root):
+		return
+	if not is_instance_valid(_enemy) or not _enemy.is_inside_tree():
+		return
+	_prediction_debug_root = Node3D.new()
+	_prediction_debug_root.name = "ChasePredictionDebug"
+	_prediction_debug_root.top_level = true
+	_enemy.add_child(_prediction_debug_root)
+	_prediction_debug_observed = _create_prediction_debug_sphere(Color.GREEN)
+	_prediction_debug_predicted = _create_prediction_debug_sphere(Color.BLUE)
+	var line_mesh := ImmediateMesh.new()
+	_prediction_debug_line = MeshInstance3D.new()
+	_prediction_debug_line.mesh = line_mesh
+	var line_material := StandardMaterial3D.new()
+	line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	line_material.albedo_color = Color.CYAN
+	_prediction_debug_line.material_override = line_material
+	_prediction_debug_root.add_child(_prediction_debug_line)
+	_prediction_debug_label = Label3D.new()
+	_prediction_debug_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_prediction_debug_label.font_size = 32
+	_prediction_debug_root.add_child(_prediction_debug_label)
+	_hide_prediction_debug()
+
+
+func _create_prediction_debug_sphere(color: Color) -> MeshInstance3D:
+	var sphere := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.09
+	mesh.height = 0.18
+	sphere.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	sphere.material_override = material
+	_prediction_debug_root.add_child(sphere)
+	return sphere
+
+
+func _update_prediction_debug(observed: Vector3, predicted: Vector3, validated: bool) -> void:
+	if not debug_chase_prediction:
+		_hide_prediction_debug()
+		return
+	if not is_instance_valid(_prediction_debug_root) \
+		or not _prediction_debug_root.is_inside_tree() \
+		or not is_instance_valid(_prediction_debug_observed) \
+		or not _prediction_debug_observed.is_inside_tree() \
+		or not is_instance_valid(_prediction_debug_predicted) \
+		or not _prediction_debug_predicted.is_inside_tree() \
+		or not is_instance_valid(_prediction_debug_line) \
+		or not _prediction_debug_line.is_inside_tree() \
+		or not is_instance_valid(_prediction_debug_label) \
+		or not _prediction_debug_label.is_inside_tree():
+		_hide_prediction_debug()
+		return
+	_prediction_debug_root.visible = true
+	_prediction_debug_observed.global_position = observed
+	_prediction_debug_predicted.global_position = predicted
+	_prediction_debug_label.global_position = observed + Vector3.UP * 0.3
+	var distance: float = observed.distance_to(predicted)
+	_prediction_debug_label.text = "State: %s | Visible: yes | Prediction: %s\nSpeed: %.2f m/s | Distance: %.2f m | Nav valid: %s" % [BehaviorState.keys()[_state], str(distance > 0.01), _chase_estimated_speed, distance, str(validated)]
+	var immediate_mesh := _prediction_debug_line.mesh as ImmediateMesh
+	immediate_mesh.clear_surfaces()
+	immediate_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	immediate_mesh.surface_add_vertex(observed)
+	immediate_mesh.surface_add_vertex(predicted)
+	immediate_mesh.surface_end()
+
+
+func _hide_prediction_debug() -> void:
+	if is_instance_valid(_prediction_debug_root) and _prediction_debug_root.is_inside_tree():
+		_prediction_debug_root.visible = false
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_prediction_debug_root):
+		_prediction_debug_root.queue_free()
+	_prediction_debug_root = null
+	_prediction_debug_observed = null
+	_prediction_debug_predicted = null
+	_prediction_debug_line = null
+	_prediction_debug_label = null
+
+
+## Samples only positions passed from the confirmed-visible branch of _tick_chase.
+## Returns true when a new sample was accepted and the estimate should be refreshed.
+func _record_visible_chase_sample(observed_position: Vector3) -> bool:
+	var now: float = float(Time.get_ticks_msec()) / 1000.0
+	var horizontal_position := Vector3(observed_position.x, 0.0, observed_position.z)
+	if not _chase_position_samples.is_empty() and now - _chase_last_sample_time < CHASE_SAMPLE_INTERVAL:
+		return false
+	if not _chase_position_samples.is_empty() and now - _chase_last_sample_time > CHASE_SAMPLE_MAX_GAP:
+		_clear_chase_position_history()
+	var sample := {"position": horizontal_position, "time": now}
+	if _chase_position_samples.is_empty():
+		_chase_position_samples.append(sample)
+		_chase_last_sample_time = now
+		return true
+
+	var previous: Dictionary = _chase_position_samples.back()
+	var elapsed: float = now - float(previous["time"])
+	if elapsed <= 0.0:
+		return false
+	var previous_position: Vector3 = previous["position"]
+	var displacement: Vector3 = horizontal_position - previous_position
+	var sample_speed: float = displacement.length() / elapsed
+	if sample_speed > CHASE_SAMPLE_MAX_SPEED:
+		return false
+	_chase_position_samples.append(sample)
+	_chase_last_sample_time = now
+	while _chase_position_samples.size() > CHASE_SAMPLE_HISTORY_SIZE:
+		_chase_position_samples.pop_front()
+	while _chase_position_samples.size() > 1 and now - float(_chase_position_samples[0]["time"]) > CHASE_SAMPLE_MAX_AGE:
+		_chase_position_samples.pop_front()
+
+	if sample_speed < chase_prediction_min_speed:
+		_chase_estimated_speed = lerpf(_chase_estimated_speed, 0.0, 0.55)
+		_chase_prediction_confidence *= 0.45
+		return true
+
+	var observed_direction: Vector3 = displacement / displacement.length()
+	if _chase_estimated_direction.length_squared() > 0.001:
+		var turn_dot: float = _chase_estimated_direction.dot(observed_direction)
+		if turn_dot < 0.2:
+			_chase_prediction_confidence *= 0.15
+			_chase_estimated_direction = observed_direction
+		else:
+			_chase_estimated_direction = _chase_estimated_direction.lerp(observed_direction, 0.45).normalized()
+			_chase_prediction_confidence = lerpf(_chase_prediction_confidence, clampf((turn_dot + 1.0) * 0.5, 0.0, 1.0), 0.35)
+	else:
+		_chase_estimated_direction = observed_direction
+		_chase_prediction_confidence = 0.45
+	_chase_estimated_speed = lerpf(_chase_estimated_speed, sample_speed, 0.45)
+	_chase_prediction_confidence = clampf(_chase_prediction_confidence + 0.1, 0.0, 1.0)
+	return true
+
+
+func _clear_chase_position_history() -> void:
+	_chase_position_samples.clear()
+	_chase_estimated_direction = Vector3.ZERO
+	_chase_estimated_speed = 0.0
+	_chase_prediction_confidence = 0.0
+	_chase_last_sample_time = -INF
+
+
+func _get_validated_chase_prediction(observed_position: Vector3, observed_navigation_position: Vector3) -> Vector3:
+	if _chase_estimated_speed < chase_prediction_min_speed or _chase_prediction_confidence < 0.35:
+		return observed_navigation_position
+	var lead_distance: float = minf(
+		_chase_estimated_speed * chase_prediction_horizon * _chase_prediction_confidence,
+		chase_prediction_max_distance
+	)
+	if lead_distance < 0.1:
+		return observed_navigation_position
+	var candidate: Vector3 = observed_navigation_position + _chase_estimated_direction * lead_distance
+	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if navigation_agent == null:
+		return observed_navigation_position
+	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		return observed_navigation_position
+	var projection: Dictionary = _get_closest_navigation_point(navigation_map, candidate, navigation_agent.navigation_layers)
+	if projection.is_empty() or float(projection["distance"]) > CHASE_PROJECTION_MAX_DISTANCE:
+		return observed_navigation_position
+	candidate = projection["position"]
+	if not _is_prediction_clear_of_obstacles(observed_position, candidate):
+		return observed_navigation_position
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(
+		navigation_map,
+		_enemy.global_position,
+		candidate,
+		true,
+		navigation_agent.navigation_layers
+	)
+	if path.is_empty() \
+		or path[0].distance_to(_enemy.global_position) > CHASE_PATH_ENDPOINT_TOLERANCE \
+		or path[path.size() - 1].distance_to(candidate) > CHASE_PATH_ENDPOINT_TOLERANCE:
+		return observed_navigation_position
+	return candidate
+
+
+func _is_prediction_clear_of_obstacles(observed_position: Vector3, candidate: Vector3) -> bool:
+	if _enemy == null or _enemy.get_world_3d() == null:
+		return false
+	var mask: int = int(_perception.get("obstruction_collision_mask"))
+	var ray_from: Vector3 = observed_position
+	var ray_to: Vector3 = candidate
+	ray_to.y = ray_from.y
+	var excluded_rids: Array[RID] = [_enemy.get_rid()]
+	if _current_target is CollisionObject3D:
+		excluded_rids.append((_current_target as CollisionObject3D).get_rid())
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, mask, excluded_rids)
+	return _enemy.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _tick_investigate() -> void:
@@ -234,11 +823,43 @@ func _tick_investigate() -> void:
 
 
 func _tick_search(delta: float) -> void:
+	# Wait for a selected location to arrive or fail before the search timer resumes.
+	if _search_moving_to_reposition:
+		var reached: bool = bool(_enemy.call(&"has_reached_destination"))
+		var failed: bool = bool(_enemy.call(&"has_failed_destination"))
+		if reached or failed:
+			_enemy.call(&"stop_moving")
+			_search_moving_to_reposition = false
+			if reached:
+				_trace("SEARCH_REPOSITION_REACHED position=%s" % _enemy.global_position)
+			else:
+				_trace("SEARCH_REPOSITION_FAILED attempt=%d" % _search_reposition_count)
+			# Reset the scan so the enemy inspects from each reached position.
+			_search_scan_state = _new_search_scan_state()
+		return
+
 	_search_elapsed += delta
 	if _search_elapsed >= search_duration:
+		# Step 4 — attempt a physical reposition before fully giving up.
+		if _search_reposition_count < search_max_repositions and _has_last_known_position:
+			var reposition_result: Dictionary = _pick_search_reposition_point()
+			if not reposition_result.is_empty():
+				var reposition: Vector3 = reposition_result["position"]
+				_search_reposition_count += 1
+				_search_elapsed = 0.0
+				_search_moving_to_reposition = true
+				_search_visited_positions.append(reposition)
+				_log("Moving to check nearby spot (%d/%d)..." % [_search_reposition_count, search_max_repositions])
+				_trace("SEARCH_REPOSITION attempt=%d destination=%s score=%.3f" % [_search_reposition_count, reposition, float(reposition_result["score"])])
+				_enemy.call(&"move_to", reposition, "SEARCH:reposition_%d" % _search_reposition_count)
+				return
+		# No valid reposition found or limit reached — return to patrol.
 		_enemy.call(&"stop_moving")
 		_investigation_active = false
-		_has_last_known_position = false
+		# Step 6 — set alert bias toward the searched area before returning.
+		_start_alert_bias(_last_known_position)
+		_clear_search_plan(true)
+		_clear_last_known_memory()
 		_set_behavior_state(BehaviorState.PATROL, "search_timeout")
 		return
 
@@ -262,6 +883,7 @@ func _begin_observation() -> void:
 	)
 	_observation_scan_state = _new_turn_scan_state()
 	_patrol_wait_timer = 0.0
+	_log("Stopping to observe the area (%.1fs)" % _observation_time_remaining)
 
 
 func _cancel_observation() -> void:
@@ -278,8 +900,21 @@ func _new_turn_scan_state() -> Dictionary:
 	}
 
 
+func _new_search_scan_state() -> Dictionary:
+	var phase: int = SearchPhase.TURN_LEFT if randf() < 0.5 else SearchPhase.TURN_RIGHT
+	var scan_angle: float = deg_to_rad(search_scan_angle_degrees * randf_range(0.7, 1.25))
+	return {
+		"phase": phase,
+		"pause_elapsed": 0.0,
+		"progress": 0.0,
+		"scan_angle": scan_angle,
+		"pause_duration": search_pause_duration * randf_range(0.75, 1.25),
+	}
+
+
 func _advance_turn_scan(delta: float, scan_state: Dictionary) -> void:
-	var scan_angle: float = deg_to_rad(search_scan_angle_degrees)
+	var scan_angle: float = float(scan_state.get("scan_angle", deg_to_rad(search_scan_angle_degrees)))
+	var pause_duration: float = float(scan_state.get("pause_duration", search_pause_duration))
 	var max_turn_step: float = deg_to_rad(search_turn_speed_degrees) * delta
 	var phase: int = int(scan_state["phase"])
 	var pause_elapsed: float = float(scan_state["pause_elapsed"])
@@ -294,7 +929,7 @@ func _advance_turn_scan(delta: float, scan_state: Dictionary) -> void:
 				pause_elapsed = 0.0
 		SearchPhase.PAUSE_LEFT:
 			pause_elapsed += delta
-			if pause_elapsed >= search_pause_duration:
+			if pause_elapsed >= pause_duration:
 				phase = SearchPhase.TURN_RIGHT
 		SearchPhase.TURN_RIGHT:
 			var right_step: float = minf(max_turn_step, scan_progress + scan_angle)
@@ -305,7 +940,7 @@ func _advance_turn_scan(delta: float, scan_state: Dictionary) -> void:
 				pause_elapsed = 0.0
 		SearchPhase.PAUSE_RIGHT:
 			pause_elapsed += delta
-			if pause_elapsed >= search_pause_duration:
+			if pause_elapsed >= pause_duration:
 				phase = SearchPhase.TURN_LEFT
 	scan_state["phase"] = phase
 	scan_state["pause_elapsed"] = pause_elapsed
@@ -484,6 +1119,16 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 		_handle_no_reachable_patrol_points()
 		return
 
+	# Step 2 — apply territory cool-down penalty to the overused type.
+	if _territory_consecutive_count >= TERRITORY_CONSECUTIVE_THRESHOLD and not _territory_consecutive_type.is_empty():
+		for candidate: Dictionary in reachable_candidates:
+			if candidate.get("type", "") == _territory_consecutive_type:
+				candidate["weight"] = float(candidate["weight"]) * TERRITORY_COOLDOWN_FACTOR
+		_trace("TERRITORY_COOLDOWN applied type=%s count=%d factor=%.2f" % [_territory_consecutive_type, _territory_consecutive_count, TERRITORY_COOLDOWN_FACTOR])
+
+	# Steps 1, 5, 6 — apply positional weight bonuses from active biases.
+	_apply_patrol_positional_biases(reachable_candidates)
+
 	_clean_failed_patrol_history()
 	var eligible_candidates: Array[Dictionary] = []
 	for candidate: Dictionary in reachable_candidates:
@@ -525,9 +1170,6 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 
 	var selection_candidates: Array[Dictionary] = preferred_candidates
 	if selection_candidates.is_empty():
-		# Keep the arrival protection and last-visit exclusion first. If all such
-		# candidates are recent, progressively allow an older visit, then allow
-		# points inside the arrival envelope while continuing to avoid the last visit.
 		var non_arrival_nonlast_candidates: Array[Dictionary] = []
 		for candidate: Dictionary in non_arrival_candidates:
 			if candidate["point"] != last_visited_point:
@@ -540,8 +1182,6 @@ func _set_contextual_patrol_destination(navigation_agent: NavigationAgent3D, nav
 			selection_candidates = non_last_visit_candidates
 
 	if selection_candidates.is_empty():
-		# A single reachable point can be both the last visit and already within
-		# arrival range. Reuse it rather than leaving patrol without a destination.
 		selection_candidates = eligible_candidates
 
 	var selected_candidate: Dictionary = _select_weighted_patrol_candidate(selection_candidates)
@@ -642,9 +1282,19 @@ func _activate_patrol_destination(candidate: Dictionary) -> void:
 	_active_patrol_point = candidate["point"] as Node3D
 	var destination: Vector3 = candidate["destination"]
 	var final_weight: float = float(candidate.get("final_selection_weight", candidate["weight"]))
-	_trace("PATROL_DESTINATION_SELECTED node=%s type=%s configured_position=%s destination=%s projection_delta=%.3f selection_weight=%.5f final_weight=%.5f trigger=%s" % [_active_patrol_point.name, candidate.get("type", _get_patrol_candidate_type(_active_patrol_point)), _active_patrol_point.global_position, destination, _active_patrol_point.global_position.distance_to(destination), float(candidate["weight"]), final_weight, _patrol_selection_reason])
+	var territory_type: String = candidate.get("type", _get_patrol_candidate_type(_active_patrol_point))
+	var territory_label: String = "core territory"
+	match territory_type:
+		"room4":    territory_label = "Room 4"
+		"hallway":  territory_label = "the hallway"
+		"core":     territory_label = "core territory"
+	_log("Patrolling to %s (%s)" % [_active_patrol_point.name, territory_label])
+	_trace("PATROL_DESTINATION_SELECTED node=%s type=%s configured_position=%s destination=%s projection_delta=%.3f selection_weight=%.5f final_weight=%.5f trigger=%s" % [_active_patrol_point.name, territory_type, _active_patrol_point.global_position, destination, _active_patrol_point.global_position.distance_to(destination), float(candidate["weight"]), final_weight, _patrol_selection_reason])
 	_enemy.call(&"move_to", destination, "PATROL:%s" % _active_patrol_point.name)
 	_patrol_destination_active = true
+	# Steps 1 & 5 — consume one-shot biases once a destination is committed.
+	_clear_patrol_sound_bias()
+	_clear_patrol_interrupted_position()
 
 
 func _get_patrol_candidate_type(point: Node3D) -> String:
@@ -709,20 +1359,46 @@ func _is_patrol_point_available(point: Node3D) -> bool:
 func _begin_investigation(reason: String, destination_already_failed: bool = false) -> void:
 	_cancel_observation()
 	_has_chase_destination = false
+	_clear_search_plan(reason.begins_with("sound_") or reason == "suspicious_glimpse")
+	_investigation_recovery_attempted = false
+	if reason.begins_with("sound_") or reason == "suspicious_glimpse":
+		_search_last_observed_direction = Vector3.ZERO
 	_patrol_destination_active = false
 	_active_patrol_point = null
 	if not _has_last_known_position:
 		_trace("INVESTIGATION_NOT_STARTED reason=%s result=no_last_known_position %s" % [reason, _trace_context()])
+		_enemy.call(&"stop_moving")
+		_investigation_active = false
+		_clear_search_plan(true)
 		_set_behavior_state(BehaviorState.PATROL, "investigation_unavailable:%s" % reason)
 		return
 
-	var investigation_source: String = "sound_event" if reason == "sound_event" else "last_known_position"
+	# Step 5 — remember where patrol was interrupted so we can resume nearby.
+	if _state == BehaviorState.PATROL and _enemy != null:
+		_patrol_interrupted_position = _enemy.global_position
+		_has_patrol_interrupted_position = true
+		_trace("PATROL_INTERRUPTED_POSITION stored=%s reason=%s" % [_patrol_interrupted_position, reason])
+
+	# Milestone 3.4: Environmental Awareness — evaluate route reachability and wall separation.
+	var route_info: Dictionary = _evaluate_investigation_route(_last_known_position)
+	var recovery_destination_issued: bool = false
+	if not route_info.get("reachable", true):
+		_log("Disturbance is in a blocked area/room — attempting path recovery...")
+		if not _try_investigation_recovery():
+			_end_investigation("initial_destination_unreachable")
+			return
+		recovery_destination_issued = true
+	elif route_info.get("separated_by_walls", false):
+		_log("Disturbance originated through doorway/corridor — navigating to investigate")
+
+	var investigation_source: String = "sound_event" if reason.begins_with("sound_") else "last_known_position"
 	_trace("INVESTIGATION_START reason=%s source=%s original_destination=%s navigation_destination=%s %s" % [reason, investigation_source, _last_known_position, _last_known_position, _trace_context()])
 	_trace_investigation_path(_last_known_position, reason)
 	_set_behavior_state(BehaviorState.INVESTIGATE, "investigation_started:%s" % reason)
 	_investigation_active = true
-	_investigation_recovery_attempted = false
-	if destination_already_failed:
+	if recovery_destination_issued:
+		_trace("INVESTIGATION_START_USING_RECOVERY reason=%s original_destination=%s %s" % [reason, _last_known_position, _trace_context()])
+	elif destination_already_failed:
 		_trace("INVESTIGATION_START_REUSING_FAILED_DESTINATION reason=%s destination=%s" % [reason, _last_known_position])
 	else:
 		_enemy.call(&"move_to", _last_known_position, "INVESTIGATE:%s" % reason)
@@ -824,7 +1500,12 @@ func _end_investigation(reason: String) -> void:
 	_patrol_destination_active = false
 	_active_patrol_point = null
 	_has_chase_destination = false
-	_has_last_known_position = false
+	_active_investigation_tier = SoundTier.NONE
+	_clear_search_plan(true)
+	_enemy.call(&"set_urgent_investigate_mode", false)
+	# Step 6 — record alert bias position when investigation ends without a full chase.
+	_start_alert_bias(_last_known_position)
+	_clear_last_known_memory()
 	_set_behavior_state(BehaviorState.PATROL, "investigation_ended:%s" % reason)
 
 
@@ -832,9 +1513,51 @@ func _begin_search() -> void:
 	_trace("INVESTIGATION_END reason=destination_reached outcome=enter_search destination=%s" % _last_known_position)
 	_enemy.call(&"stop_moving")
 	_investigation_active = false
+	_enemy.call(&"set_urgent_investigate_mode", false)
 	_set_behavior_state(BehaviorState.SEARCH, "investigation_destination_reached")
 	_search_elapsed = 0.0
-	_search_scan_state = _new_turn_scan_state()
+	_search_scan_state = _new_search_scan_state()
+	# Step 4 — reset reposition counters for a fresh search phase.
+	_search_reposition_count = 0
+	_search_moving_to_reposition = false
+	_search_visited_positions.clear()
+	_search_visited_positions.append(_enemy.global_position)
+	if _search_sound_hint_strength <= 0.0 or _search_sound_hint_age > SEARCH_SOUND_HINT_MEMORY_AGE:
+		_search_sound_hint_strength = 0.0
+		_search_sound_hint_age = INF
+
+
+func _clear_search_plan(clear_sound_hint: bool = true) -> void:
+	_search_elapsed = 0.0
+	_search_reposition_count = 0
+	_search_moving_to_reposition = false
+	_search_visited_positions.clear()
+	_search_scan_state.clear()
+	if clear_sound_hint:
+		_search_sound_hint_strength = 0.0
+		_search_sound_hint_age = INF
+
+
+## Milestone 3.1: Triggered when visual awareness passes the suspicion threshold.
+func _on_target_suspicious(target: Node3D, approximate_position: Vector3) -> void:
+	if _state == BehaviorState.PATROL:
+		var awareness_pct: int = 40
+		if _perception != null and _perception.has_method(&"get_target_awareness"):
+			awareness_pct = int(float(_perception.call(&"get_target_awareness", target)) * 100.0)
+		_log("Noticed suspicious movement nearby (awareness %d%%)..." % awareness_pct)
+		# Briefly pause in place to look/listen toward the disturbance.
+		_patrol_wait_timer = maxf(_patrol_wait_timer, 0.75)
+		_enemy.call(&"stop_moving")
+		_patrol_destination_active = false
+
+
+## Milestone 3.1: Triggered when player breaks line of sight after being glimpsed suspiciously.
+func _on_target_suspicion_lost(target: Node3D, last_seen_position: Vector3) -> void:
+	if _state == BehaviorState.PATROL:
+		_log("Suspicious movement vanished into hiding — investigating spot...")
+		var glimpse_point: Vector3 = _to_navigation_point(last_seen_position, "suspicious_glimpse")
+		_set_last_known_memory(glimpse_point, 0.75, "suspicious_glimpse")
+		_begin_investigation("suspicious_glimpse")
 
 
 func _on_target_detected(target: Node3D) -> void:
@@ -848,10 +1571,17 @@ func _on_target_detected(target: Node3D) -> void:
 		_set_behavior_state(BehaviorState.CHASE, "target_visible_again")
 		return
 
+	_log("Spotted the player (100% awareness) — beginning chase!")
 	_current_target = target
+	_search_last_observed_direction = Vector3.ZERO
+	_clear_search_plan(true)
+	_has_last_accepted_sound = false
+	_last_accepted_sound_tier = SoundTier.NONE
+	_clear_chase_position_history()
+	_has_chase_prediction_destination = false
 	var last_visible_position: Vector3 = _perception.call(&"get_last_visible_position", target)
-	_last_known_position = _to_navigation_point(last_visible_position, "target_detected")
-	_has_last_known_position = true
+	var target_nav_point: Vector3 = _to_navigation_point(last_visible_position, "target_detected")
+	_set_last_known_memory(target_nav_point, 1.0, "target_detected")
 	_trace("TARGET_DETECTED target=%s last_visible=%s projected=%s" % [target.name, last_visible_position, _last_known_position])
 	_set_behavior_state(BehaviorState.CHASE, "target_detected")
 	_sight_loss_grace_remaining = chase_sight_loss_grace
@@ -869,27 +1599,101 @@ func _on_target_lost(target: Node3D) -> void:
 	if _current_target != target:
 		_trace("TARGET_LOST_IGNORED target=%s current_target=%s" % [target.name, _current_target.name if is_instance_valid(_current_target) else "none"])
 		return
+	_search_last_observed_direction = _chase_estimated_direction
+	_search_last_observed_direction.y = 0.0
+	if _search_last_observed_direction.length_squared() > 0.001:
+		_search_last_observed_direction = _search_last_observed_direction.normalized()
+	_clear_chase_position_history()
+	_has_chase_prediction_destination = false
 
 	# Cache only the last position perception confirmed before sight was lost.
 	var last_visible_position: Vector3 = _perception.call(&"get_last_visible_position", target)
-	_last_known_position = _to_navigation_point(last_visible_position, "target_lost")
-	_has_last_known_position = true
+	var lost_nav_point: Vector3 = _to_navigation_point(last_visible_position, "target_lost")
+	if _has_last_known_position:
+		# The frozen visual cache may be a little newer than the brain's last
+		# visible tick. Refresh the observed point without making it seem newly
+		# observed or replacing its confidence/source metadata.
+		_last_known_position = lost_nav_point
+		_trace(
+			"MEMORY_VISUAL_POSITION_REFRESH pos=%s confidence=%.2f age=%.2f source=%s"
+			% [lost_nav_point, _memory_confidence, _memory_age, _memory_source_type]
+		)
+	else:
+		# Defensive fallback: CHASE normally has visual memory from detection.
+		_set_last_known_memory(lost_nav_point, 0.95, "target_lost")
 	_sight_loss_grace_remaining = chase_sight_loss_grace
+	_log("Lost sight of player — moving to last known position")
 	_trace("SIGHT_LOST target=%s last_visible=%s projected=%s grace_started=%.3f %s" % [target.name, last_visible_position, _last_known_position, chase_sight_loss_grace, _trace_context()])
 	# Keep the existing chase moving toward the last position vision confirmed;
 	# never replace it with the player's hidden, live position.
 	_enemy.call(&"move_to", _last_known_position, "CHASE:target_lost_last_visible")
+	# Step 6 — record the encounter region for alert bias when chase ends.
+	_start_alert_bias(_last_known_position)
+
+
+func _remember_faint_sound_clue(heard_point: Vector3, intensity: float) -> bool:
+	var belongs_to_active_group: bool = (
+		_has_faint_sound_group
+		and _faint_sound_group_age <= faint_sound_group_window
+		and heard_point.distance_to(_faint_sound_group_anchor) <= faint_sound_group_radius
+	)
+	if not belongs_to_active_group:
+		_faint_sound_group_anchor = heard_point
+		_has_faint_sound_group = true
+	var clue_strength: float = clampf(
+		(intensity - sound_ignore_threshold) / maxf(sound_faint_threshold - sound_ignore_threshold, 0.01),
+		0.0,
+		1.0
+	)
+
+	# Keep the cluster anchored to its first point, while letting newer footsteps
+	# refine the remembered direction used by patrol and search scoring.
+	_faint_sound_group_age = 0.0
+	_search_sound_hint_position = heard_point
+	if belongs_to_active_group:
+		_search_sound_hint_strength = maxf(_search_sound_hint_strength, clue_strength)
+	else:
+		_search_sound_hint_strength = clue_strength
+	_search_sound_hint_age = 0.0
+	_patrol_sound_bias_position = heard_point
+	_has_patrol_sound_bias = true
+	if belongs_to_active_group:
+		_trace("FAINT_SOUND_GROUP_UPDATED position=%s" % heard_point)
+		return false
+	_trace("FAINT_SOUND_GROUP_STARTED anchor=%s" % heard_point)
+	return true
+
+
+func _is_duplicate_sound_evidence(heard_point: Vector3, tier: SoundTier) -> bool:
+	return (
+		_has_last_accepted_sound
+		and _hearing_cooldown_remaining > 0.0
+		and tier <= _last_accepted_sound_tier
+		and _horizontal_distance(heard_point, _last_accepted_sound_position) < hearing_retarget_distance
+	)
+
+
+func _remember_accepted_sound(heard_point: Vector3, tier: SoundTier) -> void:
+	_last_accepted_sound_position = heard_point
+	_last_accepted_sound_tier = tier
+	_has_last_accepted_sound = true
 
 
 func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	if not _navigation_ready:
 		_trace("SOUND_IGNORED reason=navigation_not_ready approximate_source=%s" % approximate_position)
 		return
+
+	# Milestone 3.2: Filter out background/ambient sounds.
+	if _intensity < sound_ignore_threshold:
+		_trace("SOUND_IGNORED reason=below_ignore_threshold intensity=%.3f threshold=%.3f" % [_intensity, sound_ignore_threshold])
+		return
+
 	_trace("SOUND_RECEIVED approximate_source=%s intensity=%.3f state=%s investigating=%s" % [approximate_position, _intensity, get_state_name(), str(_investigation_active)])
-	# Sight wins over sound. The brain only receives an approximate point from
-	# Perception and never queries a hidden player's live position.
+
+	# Sight takes precedence over sound while actively chasing a visible player.
 	if _state == BehaviorState.CHASE and is_instance_valid(_current_target):
-		if bool(_perception.call(&"is_target_visible", _current_target)):
+		if bool(_perception.call(&"is_target_in_line_of_sight", _current_target)):
 			_trace("SOUND_IGNORED reason=player_visible approximate_source=%s" % approximate_position)
 			return
 		# Do not let a footstep retarget the enemy while a brief doorway occlusion
@@ -899,23 +1703,401 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 			return
 
 	var heard_point: Vector3 = _to_navigation_point(approximate_position, "sound_event")
-	if _state == BehaviorState.INVESTIGATE:
-		if _hearing_cooldown_remaining > 0.0 or _horizontal_distance(heard_point, _last_known_position) < hearing_retarget_distance:
-			_trace("SOUND_IGNORED reason=%s cooldown_remaining=%.3f distance_to_investigation=%.3f" % ["hearing_cooldown" if _hearing_cooldown_remaining > 0.0 else "within_retarget_distance", _hearing_cooldown_remaining, _horizontal_distance(heard_point, _last_known_position)])
+
+	# Milestone 3.2: Classify acoustic urgency tier based on effective intensity.
+	var tier: SoundTier = SoundTier.CLEAR
+	if _intensity < sound_faint_threshold:
+		tier = SoundTier.FAINT
+	elif _intensity >= sound_urgent_threshold:
+		tier = SoundTier.URGENT
+
+	# Faint sounds remain non-blocking clues. They bias future patrol/search choices;
+	# active movement and state are left alone in every behavior.
+	if tier == SoundTier.FAINT:
+		if not _remember_faint_sound_clue(heard_point, _intensity):
 			return
-		_last_known_position = heard_point
-		_has_last_known_position = true
+		match _state:
+			BehaviorState.PATROL:
+				_log("Faint movement detected — noting disturbance, adjusting patrol bias")
+				_trace("PATROL_SOUND_BIAS set position=%s intensity=%.3f" % [heard_point, _intensity])
+			BehaviorState.SEARCH:
+				_trace("SOUND_SOFT_CLUE_RECORDED state=SEARCH position=%s" % heard_point)
+			BehaviorState.INVESTIGATE:
+				_trace("SOUND_SOFT_CLUE_RECORDED state=INVESTIGATE position=%s" % heard_point)
+			BehaviorState.CHASE:
+				_trace("SOUND_SOFT_CLUE_RECORDED state=CHASE position=%s" % heard_point)
+		return
+
+	if _state == BehaviorState.INVESTIGATE:
+		var distance_to_investigation: float = _horizontal_distance(heard_point, _last_known_position)
+		if tier < _active_investigation_tier:
+			_trace("SOUND_IGNORED reason=lower_priority_than_investigation tier=%s active=%s" % [SoundTier.keys()[tier], SoundTier.keys()[_active_investigation_tier]])
+			return
+		# Stronger evidence may bypass cooldown, but a sound already covered by
+		# the active destination upgrades priority without restarting movement.
+		var preemption: bool = tier > _active_investigation_tier
+		if preemption and distance_to_investigation < hearing_retarget_distance:
+			_active_investigation_tier = tier
+			_remember_accepted_sound(heard_point, tier)
+			_hearing_cooldown_remaining = hearing_retarget_cooldown
+			_search_sound_hint_strength = 0.0
+			_search_sound_hint_age = INF
+			if tier == SoundTier.URGENT:
+				_enemy.call(&"set_urgent_investigate_mode", true)
+			_log("Heard stronger sound near the current investigation — keeping its destination")
+			return
+		if not preemption:
+			if _hearing_cooldown_remaining > 0.0 or distance_to_investigation < hearing_retarget_distance:
+				_trace("SOUND_IGNORED reason=%s cooldown_remaining=%.3f distance_to_investigation=%.3f" % ["hearing_cooldown" if _hearing_cooldown_remaining > 0.0 else "within_retarget_distance", _hearing_cooldown_remaining, distance_to_investigation])
+				return
+
+		_active_investigation_tier = tier
+		_remember_accepted_sound(heard_point, tier)
+		_search_sound_hint_strength = 0.0
+		_search_sound_hint_age = INF
+		_set_last_known_memory(heard_point, 0.85 if tier == SoundTier.URGENT else 0.70, "sound_retarget")
 		_investigation_recovery_attempted = false
 		_hearing_cooldown_remaining = hearing_retarget_cooldown
-		_trace("SOUND_INVESTIGATION_RETARGET destination=%s" % _last_known_position)
+
+		if tier == SoundTier.URGENT:
+			_enemy.call(&"set_urgent_investigate_mode", true)
+			_log("Heard loud running noise during investigation — urgently redirecting!")
+		elif preemption:
+			_log("Heard clearer noise during investigation — redirecting route!")
+		else:
+			_log("Heard another sound — updating investigation route")
+
+		_trace("SOUND_INVESTIGATION_RETARGET destination=%s tier=%s preemption=%s" % [_last_known_position, SoundTier.keys()[tier], str(preemption)])
 		_trace_investigation_path(_last_known_position, "sound_retarget")
 		_enemy.call(&"move_to", _last_known_position, "INVESTIGATE:sound_retarget")
 		return
 
+	if _state == BehaviorState.PATROL:
+		# Clear or Urgent noise from patrol triggers an active investigation.
+		if _is_duplicate_sound_evidence(heard_point, tier):
+			_trace("SOUND_IGNORED reason=duplicate_recent_patrol_evidence position=%s" % heard_point)
+			return
+		_active_investigation_tier = tier
+		_remember_accepted_sound(heard_point, tier)
+		_search_sound_hint_strength = 0.0
+		_search_sound_hint_age = INF
+		_set_last_known_memory(heard_point, 0.90 if tier == SoundTier.URGENT else 0.75, "sound_patrol")
+		_hearing_cooldown_remaining = hearing_retarget_cooldown
+
+		if tier == SoundTier.URGENT:
+			_enemy.call(&"set_urgent_investigate_mode", true)
+			_log("HEARD LOUD RUNNING NOISE! Urgently investigating disturbance!")
+		else:
+			_enemy.call(&"set_urgent_investigate_mode", false)
+			_log("Heard clear footsteps — walking to investigate...")
+
+		_trace("SOUND_INVESTIGATION_START destination=%s tier=%s" % [_last_known_position, SoundTier.keys()[tier]])
+		_begin_investigation("sound_event_%s" % SoundTier.keys()[tier].to_lower())
+		return
+
+	if _state == BehaviorState.SEARCH:
+		var distance_to_search_target: float = _horizontal_distance(heard_point, _last_known_position)
+		if tier < _active_investigation_tier:
+			_trace("SOUND_IGNORED reason=lower_priority_than_search_evidence tier=%s active=%s" % [SoundTier.keys()[tier], SoundTier.keys()[_active_investigation_tier]])
+			return
+		var preemption: bool = tier > _active_investigation_tier
+		if not preemption and (_hearing_cooldown_remaining > 0.0 or distance_to_search_target < hearing_retarget_distance):
+			_trace("SOUND_IGNORED reason=%s cooldown_remaining=%.3f distance_to_search_target=%.3f" % ["hearing_cooldown" if _hearing_cooldown_remaining > 0.0 else "within_search_target", _hearing_cooldown_remaining, distance_to_search_target])
+			return
+		# A stronger or distinct clear/urgent event takes over the search destination.
+		_active_investigation_tier = tier
+		_remember_accepted_sound(heard_point, tier)
+		_search_sound_hint_strength = 0.0
+		_search_sound_hint_age = INF
+		_set_last_known_memory(heard_point, 0.90 if tier == SoundTier.URGENT else 0.75, "sound_search")
+		_hearing_cooldown_remaining = hearing_retarget_cooldown
+
+		if tier == SoundTier.URGENT:
+			_enemy.call(&"set_urgent_investigate_mode", true)
+			_log("Heard loud running noise during search — urgently checking!")
+		else:
+			_enemy.call(&"set_urgent_investigate_mode", false)
+			_log("Heard footsteps during search — investigating new noise!")
+
+		_begin_investigation("sound_from_search")
+		return
+
 	if _state == BehaviorState.CHASE:
 		_current_target = null
-	_last_known_position = heard_point
-	_has_last_known_position = true
+	_active_investigation_tier = tier
+	_remember_accepted_sound(heard_point, tier)
+	_search_sound_hint_strength = 0.0
+	_search_sound_hint_age = INF
+	_set_last_known_memory(heard_point, 0.90 if tier == SoundTier.URGENT else 0.75, "sound_chase")
 	_hearing_cooldown_remaining = hearing_retarget_cooldown
-	_trace("SOUND_INVESTIGATION_START destination=%s previous_state=%s" % [_last_known_position, get_state_name()])
+	if tier == SoundTier.URGENT:
+		_enemy.call(&"set_urgent_investigate_mode", true)
+		_log("HEARD LOUD RUNNING NOISE! Urgently investigating disturbance!")
+	else:
+		_enemy.call(&"set_urgent_investigate_mode", false)
+		_log("Heard footsteps! Moving to investigate...")
+	_trace("SOUND_INVESTIGATION_START destination=%s previous_state=%s tier=%s" % [_last_known_position, get_state_name(), SoundTier.keys()[tier]])
 	_begin_investigation("sound_event")
+
+
+## ─────────────────────────────────────────────────────────────────────────────
+## Phase 2 helper functions
+## ─────────────────────────────────────────────────────────────────────────────
+
+## Step 2 — called after each patrol point is reached to track territory runs.
+func _update_territory_consecutive(point: Node3D) -> void:
+	if not is_instance_valid(point):
+		_territory_consecutive_type = ""
+		_territory_consecutive_count = 0
+		return
+	var visited_type: String = _get_patrol_candidate_type(point)
+	if visited_type == _territory_consecutive_type:
+		_territory_consecutive_count += 1
+	else:
+		_territory_consecutive_type = visited_type
+		_territory_consecutive_count = 1
+	_trace("TERRITORY_CONSECUTIVE type=%s count=%d" % [_territory_consecutive_type, _territory_consecutive_count])
+
+
+## Step 3 — returns a contextually appropriate pause duration for the given
+## patrol point: shorter in corridors, jittered elsewhere.
+func _get_contextual_wait_time(point: Node3D) -> float:
+	# point is already cleared to null before this call in _tick_patrol;
+	# fall back to the base wait time with jitter.
+	if not is_instance_valid(point):
+		return _jittered_wait_time(patrol_wait_time)
+	if point.is_in_group(PATROL_CORRIDOR_GROUP) or point.is_in_group(PATROL_HALLWAY_GROUP):
+		return _jittered_wait_time(patrol_wait_time * CORRIDOR_WAIT_MULTIPLIER)
+	return _jittered_wait_time(patrol_wait_time)
+
+
+func _jittered_wait_time(base_time: float) -> float:
+	var jitter: float = base_time * PATROL_WAIT_JITTER_RATIO
+	return base_time + randf_range(-jitter, jitter)
+
+
+## Steps 1, 5, 6 — applies all active positional weight biases to candidates.
+## Modifies the "weight" field of each dictionary in-place.
+func _apply_patrol_positional_biases(candidates: Array[Dictionary]) -> void:
+	for candidate: Dictionary in candidates:
+		var destination: Vector3 = candidate["destination"]
+		var weight: float = float(candidate["weight"])
+
+		# Step 1 — sound bias toward an imprecise heard position.
+		if _has_patrol_sound_bias:
+			var sound_distance: float = _horizontal_distance(destination, _patrol_sound_bias_position)
+			if sound_distance < alert_bias_influence_radius:
+				var proximity: float = 1.0 - (sound_distance / alert_bias_influence_radius)
+				var bonus: float = lerpf(1.0, patrol_sound_bias_weight_bonus, proximity)
+				weight *= bonus
+
+		# Step 5 — resume bias toward where patrol was interrupted.
+		if _has_patrol_interrupted_position:
+			var resume_distance: float = _horizontal_distance(destination, _patrol_interrupted_position)
+			if resume_distance < alert_bias_influence_radius:
+				var proximity: float = 1.0 - (resume_distance / alert_bias_influence_radius)
+				# Modest bonus — just enough to steer back without locking a single point.
+				weight *= lerpf(1.0, 1.6, proximity)
+
+		# Step 6 — post-encounter alert bias.
+		if _alert_region_cycles_remaining > 0:
+			var alert_distance: float = _horizontal_distance(destination, _alert_region_position)
+			if alert_distance < alert_bias_influence_radius:
+				var proximity: float = 1.0 - (alert_distance / alert_bias_influence_radius)
+				weight *= lerpf(1.0, alert_bias_weight_multiplier, proximity)
+
+		candidate["weight"] = weight
+
+
+## Scores reachable nearby points using only remembered positions and heard clues.
+## A weak heading prior reflects the last direction actually observed in CHASE.
+func _pick_search_reposition_point() -> Dictionary:
+	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if navigation_agent == null or not _has_last_known_position:
+		return {}
+	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		return {}
+
+	# Age and confidence both expand the area conservatively; memory expiry remains
+	# owned by the existing confidence decay in _physics_process.
+	var memory_fade: float = clampf(maxf(1.0 - _memory_confidence, _memory_age / SEARCH_MEMORY_EXPANSION_AGE), 0.0, 1.0)
+	var min_radius: float = lerpf(search_fresh_radius_min, minf(search_fresh_radius_min + 0.75, search_stale_radius_max - 0.5), memory_fade)
+	var fresh_max_radius: float = maxf(search_fresh_radius_max, min_radius + 0.5)
+	var max_radius: float = lerpf(fresh_max_radius, search_stale_radius_max, memory_fade)
+	var sample_count: int = clampi(search_candidate_count, 6, SEARCH_MAX_CANDIDATE_SAMPLES)
+	var angular_step: float = TAU / float(sample_count)
+	var angular_offset: float = randf() * TAU
+	var candidates: Array[Dictionary] = []
+	var preferred_radius: float = (min_radius + max_radius) * 0.5
+
+	for sample_index: int in range(sample_count):
+		var angle: float = angular_offset + angular_step * float(sample_index)
+		angle += randf_range(-angular_step * 0.2, angular_step * 0.2)
+		var radius: float = randf_range(min_radius, max_radius)
+		var candidate_position: Vector3 = _last_known_position + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		var projection: Dictionary = _get_closest_navigation_point(
+			navigation_map,
+			candidate_position,
+			navigation_agent.navigation_layers
+		)
+		if projection.is_empty():
+			continue
+		var projected: Vector3 = projection["position"]
+		if float(projection["distance"]) > MAX_PATROL_SNAP_DISTANCE:
+			continue
+		var offset_from_memory: float = _horizontal_distance(projected, _last_known_position)
+		if offset_from_memory < min_radius * 0.55 or offset_from_memory > max_radius + MAX_PATROL_SNAP_DISTANCE:
+			continue
+		if _search_position_was_visited(projected):
+			continue
+
+		var radius_score: float = 1.0 - clampf(absf(offset_from_memory - preferred_radius) / maxf(max_radius - min_radius, 0.1), 0.0, 1.0)
+		var score: float = 0.25 + radius_score * 0.5
+		if _search_last_observed_direction.length_squared() > 0.001:
+			var heading_freshness: float = clampf(1.0 - _memory_age / SEARCH_HEADING_MEMORY_AGE, 0.0, 1.0)
+			var candidate_direction: Vector3 = projected - _last_known_position
+			candidate_direction.y = 0.0
+			if candidate_direction.length_squared() > 0.001:
+				var heading_alignment: float = (_search_last_observed_direction.dot(candidate_direction.normalized()) + 1.0) * 0.5
+				score += search_heading_bias * heading_alignment * heading_freshness
+		if _search_sound_hint_strength > 0.0:
+			var sound_freshness: float = clampf(1.0 - _search_sound_hint_age / SEARCH_SOUND_HINT_MEMORY_AGE, 0.0, 1.0)
+			var sound_proximity: float = 1.0 - clampf(
+				_horizontal_distance(projected, _search_sound_hint_position) / search_stale_radius_max,
+				0.0,
+				1.0
+			)
+			score += search_sound_bias * _search_sound_hint_strength * sound_freshness * sound_proximity
+		candidates.append({"position": projected, "score": score})
+
+	if candidates.is_empty():
+		return {}
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) > float(b["score"]))
+	var reachable_candidates: Array[Dictionary] = []
+	var path_checks: int = 0
+	for candidate: Dictionary in candidates:
+		if path_checks >= SEARCH_MAX_CANDIDATE_PATH_CHECKS:
+			break
+		path_checks += 1
+		var candidate_position: Vector3 = candidate["position"]
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(
+			navigation_map,
+			_enemy.global_position,
+			candidate_position,
+			true,
+			navigation_agent.navigation_layers
+		)
+		if path.is_empty() \
+			or path[0].distance_to(_enemy.global_position) > SEARCH_PATH_ENDPOINT_TOLERANCE \
+			or path[path.size() - 1].distance_to(candidate_position) > SEARCH_PATH_ENDPOINT_TOLERANCE:
+			continue
+		reachable_candidates.append(candidate)
+		if reachable_candidates.size() >= SEARCH_TOP_CANDIDATES_FOR_VARIATION:
+			break
+	if reachable_candidates.is_empty():
+		return {}
+	var selection_count: int = reachable_candidates.size()
+	var total_weight: float = 0.0
+	for candidate_index: int in range(selection_count):
+		total_weight += maxf(float(reachable_candidates[candidate_index]["score"]), 0.01)
+	var selection: float = randf() * total_weight
+	for candidate_index: int in range(selection_count):
+		selection -= maxf(float(reachable_candidates[candidate_index]["score"]), 0.01)
+		if selection <= 0.0:
+			return reachable_candidates[candidate_index]
+	return reachable_candidates[0]
+
+
+func _search_position_was_visited(position: Vector3) -> bool:
+	for visited_position: Vector3 in _search_visited_positions:
+		if _horizontal_distance(position, visited_position) < search_visit_separation:
+			return true
+	return false
+
+
+## Step 6 — stores the alert region position and resets the cycle counter.
+## Uses the imprecise last-known position, never the player's real location.
+func _start_alert_bias(region_position: Vector3) -> void:
+	if alert_bias_patrol_cycles <= 0:
+		return
+	_alert_region_position = region_position
+	_alert_region_cycles_remaining = alert_bias_patrol_cycles
+	_log("On alert — patrolling near encounter area for %d cycles" % alert_bias_patrol_cycles)
+	_trace("ALERT_BIAS_STARTED position=%s cycles=%d" % [region_position, alert_bias_patrol_cycles])
+
+
+## Clears the patrol sound bias. Called after one successful patrol arrival.
+func _clear_patrol_sound_bias() -> void:
+	if _has_patrol_sound_bias:
+		_has_patrol_sound_bias = false
+		_trace("PATROL_SOUND_BIAS cleared")
+
+
+## Clears the patrol resume-point bias. Called after one successful patrol arrival.
+func _clear_patrol_interrupted_position() -> void:
+	if _has_patrol_interrupted_position:
+		_has_patrol_interrupted_position = false
+		_trace("PATROL_INTERRUPTED_POSITION cleared")
+
+
+## Milestone 3.3: Updates last-known position with confidence score and timestamp.
+func _set_last_known_memory(pos: Vector3, initial_confidence: float = 1.0, source: String = "") -> void:
+	_last_known_position = pos
+	_has_last_known_position = true
+	_memory_confidence = clampf(initial_confidence, 0.0, 1.0)
+	_memory_age = 0.0
+	_memory_source_type = source
+	_trace("MEMORY_SET pos=%s confidence=%.2f source=%s" % [pos, _memory_confidence, source])
+
+
+## Milestone 3.3: Clears memory when expired or explicitly dropped.
+func _clear_last_known_memory() -> void:
+	_has_last_known_position = false
+	_memory_confidence = 0.0
+	_memory_age = 0.0
+	_memory_source_type = ""
+	_trace("MEMORY_CLEARED")
+
+
+## Milestone 3.4: Evaluates reachability and environmental separation (e.g. walls/doorways) to a target.
+func _evaluate_investigation_route(destination: Vector3) -> Dictionary:
+	var result := {"reachable": true, "separated_by_walls": false}
+	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if navigation_agent == null:
+		return result
+	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		return result
+
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(
+		navigation_map,
+		_enemy.global_position,
+		destination,
+		true,
+		navigation_agent.navigation_layers
+	)
+
+	if path.is_empty():
+		result["reachable"] = false
+		return result
+
+	var ends_near_target: bool = path[path.size() - 1].distance_to(destination) <= PATROL_PATH_ENDPOINT_TOLERANCE
+	if not ends_near_target:
+		result["reachable"] = false
+		return result
+
+	# Direct raycast from enemy eye to target point to detect if walls/partitions separate them.
+	var space_state: PhysicsDirectSpaceState3D = _enemy.get_world_3d().direct_space_state
+	var ray_from: Vector3 = _enemy.global_position + Vector3.UP * 1.5
+	var ray_to: Vector3 = destination + Vector3.UP * 0.7
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1, [_enemy.get_rid()])
+	var hit: Dictionary = space_state.intersect_ray(query)
+	if not hit.is_empty():
+		result["separated_by_walls"] = true
+
+	return result
+
+	if _has_patrol_interrupted_position:
+		_has_patrol_interrupted_position = false
+		_trace("PATROL_INTERRUPTED_POSITION cleared")

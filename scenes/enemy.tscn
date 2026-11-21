@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://0i73uyp8853t" path="res://enemy/enemy_movement.gd" id="1_movement"]
 [ext_resource type="Script" uid="uid://1bdxf11icut8" path="res://enemy/enemy_perception.gd" id="2_perception"]
 [ext_resource type="Script" uid="uid://chr8h8kwn4vio" path="res://enemy/enemy_chase_brain.gd" id="3_chase"]
+[ext_resource type="Script" path="res://enemy/enemy_flashlight_vulnerability.gd" id="4_flashlight"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_enemy"]
 radius = 0.28
@@ -30,6 +31,7 @@ script = ExtResource("1_movement")
 
 [node name="ChaseBrain" type="Node" parent="." unique_id=322610340]
 script = ExtResource("3_chase")
+debug_chase_prediction = false
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1096277246]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -53,6 +55,9 @@ radius = 0.28
 [node name="Perception" type="Area3D" parent="." unique_id=745432381]
 collision_layer = 0
 script = ExtResource("2_perception")
+
+[node name="FlashlightVulnerability" type="Node" parent="."]
+script = ExtResource("4_flashlight")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Perception" unique_id=863392048]
 shape = SubResource("SphereShape3D_perception")
