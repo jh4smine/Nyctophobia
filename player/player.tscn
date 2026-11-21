@@ -50,31 +50,34 @@ shape = SubResource("ConvexPolygonShape3D_b5rfl")
 [node name="Head" type="Node3D" parent="." unique_id=985105320]
 transform = Transform3D(1, 8.9245604e-11, -4.4703484e-08, -6.544144e-11, 0.99999994, -1.1393824e-10, 5.5879354e-08, -4.6659465e-10, 1, -2.896785e-05, -0.5007495, -0.0008528232)
 
-[node name="Camera" type="Camera3D" parent="Head" unique_id=1540662895]
-transform = Transform3D(1.2499999, -1.3889455e-10, -1.6298141e-07, 1.0913936e-10, 1.25, -1.474485e-10, 1.4901158e-07, 8.731145e-10, 1.2499999, -0.036398187, 0, -0.16753036)
+[node name="CameraEffectsPivot" type="Node3D" parent="Head"]
+position = Vector3(-0.036398187, 0, -0.16753036)
+
+[node name="Camera" type="Camera3D" parent="Head/CameraEffectsPivot" unique_id=1540662895]
+transform = Transform3D(1.2499999, -1.3889455e-10, -1.6298141e-07, 1.0913936e-10, 1.25, -1.474485e-10, 1.4901158e-07, 8.731145e-10, 1.2499999, 0, 0, 0)
 keep_aspect = 0
 current = true
 fov = 130.8
 
-[node name="RayCast3D" type="RayCast3D" parent="Head/Camera" unique_id=364094539]
+[node name="RayCast3D" type="RayCast3D" parent="Head/CameraEffectsPivot/Camera" unique_id=364094539]
 transform = Transform3D(1, 6.1536106e-26, -1.3449143e-33, 0, -8.742278e-08, -1, -3.0768053e-26, 2, -4.371139e-08, -3.7252903e-08, 0, -0.22083616)
 collision_mask = 3
 script = ExtResource("2_rkbax")
 
-[node name="FlashlightMotionPivot" type="Node3D" parent="Head/Camera" unique_id=630799521]
+[node name="FlashlightMotionPivot" type="Node3D" parent="Head/CameraEffectsPivot/Camera" unique_id=630799521]
 
-[node name="FlashlightLocomotionPivot" type="Node3D" parent="Head/Camera/FlashlightMotionPivot" unique_id=699636946]
+[node name="FlashlightLocomotionPivot" type="Node3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot" unique_id=699636946]
 
-[node name="FlashlightStrafePivot" type="Node3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot" unique_id=1612077297]
+[node name="FlashlightStrafePivot" type="Node3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot" unique_id=1612077297]
 
-[node name="FlashlightCollisionPivot" type="Node3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot" unique_id=75426031]
+[node name="FlashlightCollisionPivot" type="Node3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot" unique_id=75426031]
 
-[node name="FlashlightPhysicalPivot" type="Node3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot" unique_id=75426032]
+[node name="FlashlightPhysicalPivot" type="Node3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot" unique_id=75426032]
 
-[node name="Flashlight" type="Node3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot" unique_id=596995269]
+[node name="Flashlight" type="Node3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot" unique_id=596995269]
 transform = Transform3D(0.8, 1.7496029e-11, 1.4007091e-07, -1.749606e-11, 0.8, 1.8551762e-10, -1.4007091e-07, -1.8551762e-10, 0.8, 0.19708467, -0.2456139, -1.0133784)
 
-[node name="Light" type="SpotLight3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight" unique_id=443039253]
+[node name="Light" type="SpotLight3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight" unique_id=443039253]
 transform = Transform3D(1.2317599, -3.8143325e-18, 0.2127619, -4.135903e-25, 1.25, -6.6860616e-19, -0.2127619, 6.5884967e-19, 1.2317599, 0.016882539, -0.006542921, -0.17254877)
 light_energy = 1.2
 light_indirect_energy = 0.35
@@ -84,7 +87,7 @@ spot_attenuation = 1.2
 spot_angle = 62.0
 shadow_enabled = true
 
-[node name="PeripheralSpill" type="SpotLight3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light"]
+[node name="PeripheralSpill" type="SpotLight3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light"]
 light_energy = 0.18
 light_indirect_energy = 0.0
 light_volumetric_fog_energy = 0.0
@@ -93,13 +96,13 @@ spot_attenuation = 1.4
 spot_angle = 82.0
 shadow_enabled = false
 
-[node name="Lens" type="MeshInstance3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight" unique_id=2132827421]
+[node name="Lens" type="MeshInstance3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight" unique_id=2132827421]
 transform = Transform3D(-1.2499988, 1.0927913e-07, -5.4639532e-08, -5.463924e-08, 2.3245295e-15, 1.2500076, 1.0927855e-07, 1.2500076, 2.289835e-15, -0.0013437867, -0.00897944, -0.08635199)
 material_override = SubResource("StandardMaterial3D_hg6s5")
 mesh = SubResource("CylinderMesh_qsuaf")
 skeleton = NodePath("")
 
-[node name="Body" type="MeshInstance3D" parent="Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight" unique_id=993654187]
+[node name="Body" type="MeshInstance3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight" unique_id=993654187]
 transform = Transform3D(1.249991, -1.110223e-13, 6.2972585e-16, 2.5081972e-16, -5.4638814e-08, 1.2499998, -4.8849813e-14, -1.249991, -5.463924e-08, -0.00059494376, -0.00831902, 0.2325443)
 material_override = SubResource("StandardMaterial3D_rgyib")
 mesh = SubResource("CylinderMesh_wb4oo")

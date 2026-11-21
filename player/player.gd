@@ -33,6 +33,8 @@ const LOOK_BEHIND_SMOOTHING: float = 7.0
 @export_range(10.0, 300.0, 1.0) var landing_camera_spring_strength: float = 120.0
 @export_range(1.0, 50.0, 0.5) var landing_camera_spring_damping: float = 22.0
 
+@export_group("Look Inertia")
+@export_range(0.0, 0.5, 0.01) var camera_look_inertia_scale: float = 0.2
 @export_range(0.0, 0.1, 0.001) var look_inertia_strength: float = 0.07
 @export_range(0.0, 10.0, 0.1) var max_horizontal_look_offset_degrees: float = 7.0
 @export_range(0.0, 10.0, 0.1) var max_vertical_look_offset_degrees: float = 5.5
@@ -62,11 +64,14 @@ const LOOK_BEHIND_SMOOTHING: float = 7.0
 @export_range(0.0, 5.0, 0.1) var flashlight_max_inertia_rotation_degrees: float = 2.0
 
 # Phase 5 - Idle breathing
-@export_group("Flashlight Idle Breathing")
+@export_group("Idle Breathing")
 @export_range(0.1, 2.0, 0.05) var flashlight_breathing_speed: float = 0.25
 @export_range(0.0, 0.02, 0.001) var flashlight_breathing_amplitude: float = 0.004
 @export_range(0.0, 2.0, 0.05) var flashlight_breathing_rotation_degrees: float = 0.25
 @export_range(1.0, 20.0, 0.1) var flashlight_breathing_blend_speed: float = 5.0
+@export_range(0.0, 0.01, 0.0005) var camera_breathing_vertical_amplitude: float = 0.002
+@export_range(0.0, 0.005, 0.0005) var camera_breathing_lateral_amplitude: float = 0.001
+@export_range(0.0, 0.5, 0.01) var camera_breathing_pitch_degrees: float = 0.12
 
 const BOB_FREQ: float = 6.0
 const BOB_AMP: float = 0.08
@@ -131,6 +136,8 @@ var _landing_camera_offset_velocity: float = 0.0
 # Look inertia
 var _look_input_rotation_delta: Vector2 = Vector2.ZERO
 var _pending_mouse_motion: Vector2 = Vector2.ZERO
+var _camera_look_offset: Vector2 = Vector2.ZERO
+var _camera_look_velocity: Vector2 = Vector2.ZERO
 var _flashlight_look_offset: Vector2 = Vector2.ZERO
 var _flashlight_look_velocity: Vector2 = Vector2.ZERO
 
@@ -181,13 +188,14 @@ var _flashlight_light_has_last_safe_position: bool = false
 var _flashlight_light_source_failure_reported: bool = false
 
 @onready var head: Node3D = $Head
-@onready var camera: Camera3D = $Head/Camera
+@onready var camera_effect_pivot: Node3D = $Head/CameraEffectsPivot
+@onready var camera: Camera3D = $Head/CameraEffectsPivot/Camera
 
-@onready var flashlight_motion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot
-@onready var flashlight_locomotion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot
-@onready var flashlight_strafe_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot
-@onready var flashlight_collision_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot
-@onready var flashlight_physical_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot
+@onready var flashlight_motion_pivot: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot
+@onready var flashlight_locomotion_pivot: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot
+@onready var flashlight_strafe_pivot: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot
+@onready var flashlight_collision_pivot: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot
+@onready var flashlight_physical_pivot: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot
 
 @onready var stair_ray: RayCast3D = get_node_or_null("Leg/stair_ray") as RayCast3D
 @onready var stair_max: RayCast3D = get_node_or_null("Leg/stair_max") as RayCast3D
@@ -200,14 +208,17 @@ var _flashlight_light_source_failure_reported: bool = false
 @onready var flashlight_off_sound: AudioStreamPlayer = get_node_or_null("FlashlightOffSound") as AudioStreamPlayer
 
 # Flashlight
-@onready var flashlight: SpotLight3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light
-@onready var flashlight_mount: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight
-@onready var flashlight_lens_mesh: MeshInstance3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Lens
-@onready var flashlight_body_mesh: MeshInstance3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Body
+@onready var flashlight: SpotLight3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light
+@onready var flashlight_mount: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight
+@onready var flashlight_lens_mesh: MeshInstance3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Lens
+@onready var flashlight_body_mesh: MeshInstance3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Body
+
+var camera_effect_start_position: Vector3
 
 
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	camera_effect_start_position = camera_effect_pivot.position
 	camera_start_position = camera.position
 	_normal_camera_fov = camera.fov
 	prev_bob_y = 0.0
@@ -240,7 +251,7 @@ func _ready() -> void:
 	peek_shape.radius = PEEK_COLLISION_RADIUS
 
 	peek_collision.shape = peek_shape
-	peek_collision.position = camera_start_position
+	peek_collision.position = camera_effect_pivot.position + camera_start_position
 	peek_collision.collision_mask = collision_mask
 	peek_collision.add_exception(self)
 
@@ -666,7 +677,7 @@ func _physics_process(delta: float) -> void:
 		_trigger_landing_camera_impact(-downward_velocity_before_slide, is_sprinting)
 
 	# Update flashlight systems after camera movement and rotation
-	_update_flashlight_look_inertia(delta)
+	_update_look_inertia(delta)
 	_update_flashlight_locomotion(delta, is_sprinting)
 	_update_flashlight_strafe(delta)
 
@@ -1047,8 +1058,8 @@ func _flashlight_proxy_intersects(proxy_transform: Transform3D) -> bool:
 	).is_empty()
 
 
-# Apply spring-damped look lag to the flashlight without affecting the camera.
-func _update_flashlight_look_inertia(delta: float) -> void:
+# Apply spring-damped visual offsets without delaying the mouse-controlled look.
+func _update_look_inertia(delta: float) -> void:
 	if delta <= 0.0:
 		return
 
@@ -1064,6 +1075,9 @@ func _update_flashlight_look_inertia(delta: float) -> void:
 
 	target_offset.x = clampf(target_offset.x, -max_vertical_offset, max_vertical_offset)
 	target_offset.y = clampf(target_offset.y, -max_horizontal_offset, max_horizontal_offset)
+	var camera_target_offset: Vector2 = target_offset * camera_look_inertia_scale
+	var max_camera_vertical_offset: float = max_vertical_offset * camera_look_inertia_scale
+	var max_camera_horizontal_offset: float = max_horizontal_offset * camera_look_inertia_scale
 
 	# Small fixed substeps keep the spring stable across frame rates and brief hitches.
 	var remaining: float = delta
@@ -1075,13 +1089,29 @@ func _update_flashlight_look_inertia(delta: float) -> void:
 			(target_offset - _flashlight_look_offset) * look_inertia_spring_strength
 			- _flashlight_look_velocity * look_inertia_damping
 		)
+		var camera_acceleration: Vector2 = (
+			(camera_target_offset - _camera_look_offset) * look_inertia_spring_strength
+			- _camera_look_velocity * look_inertia_damping
+		)
 
 		_flashlight_look_velocity += acceleration * step
 		_flashlight_look_offset += _flashlight_look_velocity * step
+		_camera_look_velocity += camera_acceleration * step
+		_camera_look_offset += _camera_look_velocity * step
 		remaining -= step
 
 		_flashlight_look_offset.x = clampf(_flashlight_look_offset.x, -max_vertical_offset, max_vertical_offset)
 		_flashlight_look_offset.y = clampf(_flashlight_look_offset.y, -max_horizontal_offset, max_horizontal_offset)
+		_camera_look_offset.x = clampf(
+			_camera_look_offset.x,
+			-max_camera_vertical_offset,
+			max_camera_vertical_offset
+		)
+		_camera_look_offset.y = clampf(
+			_camera_look_offset.y,
+			-max_camera_horizontal_offset,
+			max_camera_horizontal_offset
+		)
 
 	flashlight_motion_pivot.rotation = Vector3(
 		_flashlight_look_offset.x,
@@ -1303,21 +1333,50 @@ func _update_flashlight_physical_motion(delta: float) -> void:
 		breathing_blend
 	)
 
-	# Natural, slow breathing cycle
+	# A slightly uneven, slowly modulated cycle keeps the existing breath motion
+	# smooth while avoiding a perfectly mechanical sine wave.
 	_flashlight_breathing_time += (
 		delta * flashlight_breathing_speed * TAU
 	)
+	var breathing_phase: float = (
+		_flashlight_breathing_time
+		+ sin(_flashlight_breathing_time * 0.13) * 0.04
+	)
+	var breathing_wave: float = (
+		sin(breathing_phase)
+		+ sin(breathing_phase * 2.0 - 0.55) * 0.12
+	)
 
 	var breathing_position: float = (
-		sin(_flashlight_breathing_time)
+		breathing_wave
 		* flashlight_breathing_amplitude
 		* _flashlight_idle_weight
 	)
 
 	var breathing_rotation: float = (
-		sin(_flashlight_breathing_time - 0.3)
+		sin(breathing_phase - 0.3)
 		* deg_to_rad(flashlight_breathing_rotation_degrees)
 		* _flashlight_idle_weight
+	)
+	var camera_breathing_offset := Vector3(
+		sin(breathing_phase - 1.15)
+		* camera_breathing_lateral_amplitude
+		* _flashlight_idle_weight,
+		breathing_wave
+		* camera_breathing_vertical_amplitude
+		* _flashlight_idle_weight,
+		0.0
+	)
+	var camera_breathing_pitch: float = (
+		sin(breathing_phase - 0.3)
+		* deg_to_rad(camera_breathing_pitch_degrees)
+		* _flashlight_idle_weight
+	)
+	camera_effect_pivot.position = camera_effect_start_position + camera_breathing_offset
+	camera_effect_pivot.rotation = Vector3(
+		_camera_look_offset.x + camera_breathing_pitch,
+		_camera_look_offset.y,
+		0.0
 	)
 
 	# Physical inertia and breathing share one pivot; the mount remains at its
@@ -1335,7 +1394,7 @@ func _get_safe_peek_offset(peek_input: float) -> float:
 	if is_zero_approx(peek_input):
 		return 0.0
 
-	peek_collision.position = camera_start_position
+	peek_collision.position = camera_effect_pivot.position + camera_start_position
 
 	peek_collision.target_position = Vector3(
 		PEEK_OFFSET * peek_input,
