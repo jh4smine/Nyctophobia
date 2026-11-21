@@ -56,11 +56,16 @@ enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 @export_group("Sound Perception Tiers")
 ## Below this effective intensity, sound is treated as background ambience and ignored.
 @export_range(0.05, 0.5, 0.05) var sound_ignore_threshold: float = 0.15
-## Faint sounds (below this threshold) pause patrol to listen and softly bias future pathing.
+## Faint sounds (below this threshold) softly bias future patrol and search choices.
 @export_range(0.1, 0.8, 0.05) var sound_faint_threshold: float = 0.48
 ## Clear sounds (between faint and urgent) trigger deliberate walking investigation.
 ## Urgent sounds (above this threshold) trigger fast alarm investigation.
 @export_range(0.8, 2.5, 0.05) var sound_urgent_threshold: float = 0.95
+@export_group("Faint Sound Grouping")
+## Related low-priority clues share one disturbance cluster during this window.
+@export_range(0.2, 2.0, 0.1) var faint_sound_group_window: float = 1.0
+## Maximum distance from a cluster's first acoustic position.
+@export_range(0.5, 5.0, 0.1) var faint_sound_group_radius: float = 2.5
 
 @export_group("Memory & Spatial Decay")
 ## Rate at which last-known player position confidence decays per second (0.05 = ~20s total lifespan).
@@ -151,6 +156,9 @@ var _hearing_cooldown_remaining: float = 0.0
 var _last_accepted_sound_position: Vector3 = Vector3.ZERO
 var _last_accepted_sound_tier: SoundTier = SoundTier.NONE
 var _has_last_accepted_sound: bool = false
+var _faint_sound_group_anchor: Vector3 = Vector3.ZERO
+var _faint_sound_group_age: float = INF
+var _has_faint_sound_group: bool = false
 var _sight_loss_grace_remaining: float = 0.0
 var _last_state_transition_reason: String = "initialization"
 var _patrol_selection_reason: String = "initial_patrol"
@@ -194,7 +202,7 @@ var _active_investigation_tier: SoundTier = SoundTier.NONE
 
 ## Milestone 3.3: Memory confidence (1.0 = fresh/high certainty, 0.0 = completely faded).
 var _memory_confidence: float = 0.0
-## Milestone 3.3: Time in seconds since the last-known position was updated.
+## Milestone 3.3: Elapsed time since confidence was last refreshed by evidence.
 var _memory_age: float = 0.0
 ## Milestone 3.3: Source of the stored memory (sight, urgent sound, faint sound, etc.).
 var _memory_source_type: String = ""
@@ -254,6 +262,8 @@ func _physics_process(delta: float) -> void:
 					_end_investigation("memory_trail_cold")
 	if _search_sound_hint_strength > 0.0:
 		_search_sound_hint_age += delta
+	if _has_faint_sound_group:
+		_faint_sound_group_age += delta
 
 	match _state:
 		BehaviorState.PATROL:
@@ -1425,7 +1435,18 @@ func _on_target_lost(target: Node3D) -> void:
 	# Cache only the last position perception confirmed before sight was lost.
 	var last_visible_position: Vector3 = _perception.call(&"get_last_visible_position", target)
 	var lost_nav_point: Vector3 = _to_navigation_point(last_visible_position, "target_lost")
-	_set_last_known_memory(lost_nav_point, 0.95, "target_lost")
+	if _has_last_known_position:
+		# The frozen visual cache may be a little newer than the brain's last
+		# visible tick. Refresh the observed point without making it seem newly
+		# observed or replacing its confidence/source metadata.
+		_last_known_position = lost_nav_point
+		_trace(
+			"MEMORY_VISUAL_POSITION_REFRESH pos=%s confidence=%.2f age=%.2f source=%s"
+			% [lost_nav_point, _memory_confidence, _memory_age, _memory_source_type]
+		)
+	else:
+		# Defensive fallback: CHASE normally has visual memory from detection.
+		_set_last_known_memory(lost_nav_point, 0.95, "target_lost")
 	_sight_loss_grace_remaining = chase_sight_loss_grace
 	_log("Lost sight of player — moving to last known position")
 	_trace("SIGHT_LOST target=%s last_visible=%s projected=%s grace_started=%.3f %s" % [target.name, last_visible_position, _last_known_position, chase_sight_loss_grace, _trace_context()])
@@ -1437,21 +1458,35 @@ func _on_target_lost(target: Node3D) -> void:
 
 
 func _remember_faint_sound_clue(heard_point: Vector3, intensity: float) -> bool:
-	if _search_sound_hint_strength > 0.0 \
-		and _search_sound_hint_age <= hearing_retarget_cooldown \
-		and _horizontal_distance(heard_point, _search_sound_hint_position) < hearing_retarget_distance:
-		_trace("SOUND_SOFT_CLUE_IGNORED reason=duplicate_recent_position=%s" % heard_point)
-		return false
-
-	_search_sound_hint_position = heard_point
-	_search_sound_hint_strength = clampf(
+	var belongs_to_active_group: bool = (
+		_has_faint_sound_group
+		and _faint_sound_group_age <= faint_sound_group_window
+		and heard_point.distance_to(_faint_sound_group_anchor) <= faint_sound_group_radius
+	)
+	if not belongs_to_active_group:
+		_faint_sound_group_anchor = heard_point
+		_has_faint_sound_group = true
+	var clue_strength: float = clampf(
 		(intensity - sound_ignore_threshold) / maxf(sound_faint_threshold - sound_ignore_threshold, 0.01),
 		0.0,
 		1.0
 	)
+
+	# Keep the cluster anchored to its first point, while letting newer footsteps
+	# refine the remembered direction used by patrol and search scoring.
+	_faint_sound_group_age = 0.0
+	_search_sound_hint_position = heard_point
+	if belongs_to_active_group:
+		_search_sound_hint_strength = maxf(_search_sound_hint_strength, clue_strength)
+	else:
+		_search_sound_hint_strength = clue_strength
 	_search_sound_hint_age = 0.0
 	_patrol_sound_bias_position = heard_point
 	_has_patrol_sound_bias = true
+	if belongs_to_active_group:
+		_trace("FAINT_SOUND_GROUP_UPDATED position=%s" % heard_point)
+		return false
+	_trace("FAINT_SOUND_GROUP_STARTED anchor=%s" % heard_point)
 	return true
 
 
@@ -1502,21 +1537,17 @@ func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
 	elif _intensity >= sound_urgent_threshold:
 		tier = SoundTier.URGENT
 
-	# Faint sounds remain clues. Only patrol pauses for them; active chase,
-	# investigation, and search keep their current movement and state.
+	# Faint sounds remain non-blocking clues. They bias future patrol/search choices;
+	# active movement and state are left alone in every behavior.
 	if tier == SoundTier.FAINT:
 		if not _remember_faint_sound_clue(heard_point, _intensity):
 			return
 		match _state:
 			BehaviorState.PATROL:
-				_patrol_wait_timer = maxf(_patrol_wait_timer, 1.2)
-				_enemy.call(&"stop_moving")
-				_patrol_destination_active = false
-				_hearing_cooldown_remaining = hearing_retarget_cooldown
-				_log("Heard faint muffled sound — pausing patrol to listen, drifting route")
+				_log("Faint movement detected — noting disturbance, adjusting patrol bias")
 				_trace("PATROL_SOUND_BIAS set position=%s intensity=%.3f" % [heard_point, _intensity])
 			BehaviorState.SEARCH:
-				_log("Heard faint noise while searching — paying attention")
+				_trace("SOUND_SOFT_CLUE_RECORDED state=SEARCH position=%s" % heard_point)
 			BehaviorState.INVESTIGATE:
 				_trace("SOUND_SOFT_CLUE_RECORDED state=INVESTIGATE position=%s" % heard_point)
 			BehaviorState.CHASE:
