@@ -7,6 +7,8 @@ signal door_slammed_locked
 var toggle: bool = false
 var interactable: bool = true
 
+@export var interaction_prompt_enabled: bool = false
+
 const OPEN_DOOR_SOUND_TRANSMISSION: float = 1.0
 
 @export_range(0.05, 1.0, 0.05) var closed_door_sound_transmission: float = 0.55
@@ -58,6 +60,10 @@ func _ready() -> void:
 
 func get_sound_transmission() -> float:
 	return OPEN_DOOR_SOUND_TRANSMISSION if toggle else closed_door_sound_transmission
+
+
+func should_show_interaction_prompt() -> bool:
+	return interaction_prompt_enabled and interactable and not _is_locked and animation_player != null
 
 
 ## Derive a safe approach range from this instance's actual leaf bounds and the enemy capsule.

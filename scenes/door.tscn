@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3 uid="uid://b17u35a2jn76o"]
+[gd_scene format=3 uid="uid://b17u35a2jn76o"]
 
 [ext_resource type="Script" uid="uid://cbnohkcoxyg8m" path="res://scenes/door.gd" id="1_83dcw"]
 [ext_resource type="Texture2D" uid="uid://cqrru78ecjpj1" path="res://assets/SBS - Base Materials Pack 512x512/Base Materials 512x512/Clay/Mat_Clay_Red_10-128x128.png" id="1_xc1x7"]
