@@ -29,15 +29,16 @@ func _physics_process(delta: float) -> void:
 	var input_direction: Vector2 = Input.get_vector("left", "right", "up", "down")
 	var move_direction := Vector3(input_direction.x, 0.0, input_direction.y)
 	var is_moving: bool = move_direction.length_squared() > 0.0
-	var is_sprinting: bool = is_moving and Input.is_action_pressed("sprint")
-	var movement_speed: float = TEST_PLAYER_SPRINT_SPEED if is_sprinting else TEST_PLAYER_SPEED
+	var is_slow_moving: bool = Input.is_action_pressed("slow_movement") or Input.is_key_pressed(KEY_CTRL)
+	var is_sprinting: bool = is_moving and Input.is_action_pressed("sprint") and not is_slow_moving
+	var movement_speed: float = TEST_PLAYER_SPRINT_SPEED if is_sprinting else (1.8 if is_slow_moving else TEST_PLAYER_SPEED)
 	test_player.velocity.x = move_direction.x * movement_speed
 	test_player.velocity.z = move_direction.z * movement_speed
 	if not test_player.is_on_floor():
 		test_player.velocity += test_player.get_gravity() * delta
 	test_player.move_and_slide()
 
-	if is_moving and test_player.is_on_floor():
+	if is_moving and test_player.is_on_floor() and not is_slow_moving:
 		_footstep_timer -= delta
 		if _footstep_timer <= 0.0:
 			var noise_strength: float = TEST_SPRINT_NOISE_STRENGTH if is_sprinting else TEST_WALK_NOISE_STRENGTH

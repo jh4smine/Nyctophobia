@@ -33,6 +33,8 @@ const LOOK_BEHIND_SMOOTHING: float = 7.0
 @export_range(10.0, 300.0, 1.0) var landing_camera_spring_strength: float = 120.0
 @export_range(1.0, 50.0, 0.5) var landing_camera_spring_damping: float = 22.0
 
+@export_group("Look Inertia")
+@export_range(0.0, 0.5, 0.01) var camera_look_inertia_scale: float = 0.2
 @export_range(0.0, 0.1, 0.001) var look_inertia_strength: float = 0.07
 @export_range(0.0, 10.0, 0.1) var max_horizontal_look_offset_degrees: float = 7.0
 @export_range(0.0, 10.0, 0.1) var max_vertical_look_offset_degrees: float = 5.5
@@ -62,14 +64,22 @@ const LOOK_BEHIND_SMOOTHING: float = 7.0
 @export_range(0.0, 5.0, 0.1) var flashlight_max_inertia_rotation_degrees: float = 2.0
 
 # Phase 5 - Idle breathing
-@export_group("Flashlight Idle Breathing")
+@export_group("Idle Breathing")
 @export_range(0.1, 2.0, 0.05) var flashlight_breathing_speed: float = 0.25
 @export_range(0.0, 0.02, 0.001) var flashlight_breathing_amplitude: float = 0.004
 @export_range(0.0, 2.0, 0.05) var flashlight_breathing_rotation_degrees: float = 0.25
 @export_range(1.0, 20.0, 0.1) var flashlight_breathing_blend_speed: float = 5.0
+@export_range(0.0, 0.01, 0.0005) var camera_breathing_vertical_amplitude: float = 0.002
+@export_range(0.0, 0.005, 0.0005) var camera_breathing_lateral_amplitude: float = 0.001
+@export_range(0.0, 0.5, 0.01) var camera_breathing_pitch_degrees: float = 0.12
 
 const BOB_FREQ: float = 6.0
 const BOB_AMP: float = 0.08
+const SPRINT_FOOTSTEP_VOLUME_BOOST_DB: float = 4.0
+const FIRST_ENEMY_SIGHT_CHECK_INTERVAL: float = 0.1
+const HEARTBEAT_START_DELAY: float = 0.5
+const HEARTBEAT_FADE_OUT_DURATION: float = 2.0
+const HEARTBEAT_FADE_OUT_DB: float = -60.0
 const SPRINT_PANT_THRESHOLD: float = 3.0
 const WALK_NOISE_STRENGTH: float = 0.75
 const SPRINT_NOISE_STRENGTH: float = 1.55
@@ -113,6 +123,10 @@ var step_triggered: bool = false
 var sprint_timer: float = 0.0
 var _noise_footstep_timer: float = 0.0
 var _was_sprinting: bool = false
+var _walking_footstep_volume_db: float = 0.0
+var _walking_footstep_max_db: float = 3.0
+var _first_enemy_encounter_sound_played: bool = false
+var _first_enemy_sight_check_timer: float = 0.0
 var _normal_camera_fov: float = 0.0
 var _sprint_fov_active: bool = false
 var _sprint_fov_tween: Tween
@@ -122,6 +136,8 @@ var _landing_camera_offset_velocity: float = 0.0
 # Look inertia
 var _look_input_rotation_delta: Vector2 = Vector2.ZERO
 var _pending_mouse_motion: Vector2 = Vector2.ZERO
+var _camera_look_offset: Vector2 = Vector2.ZERO
+var _camera_look_velocity: Vector2 = Vector2.ZERO
 var _flashlight_look_offset: Vector2 = Vector2.ZERO
 var _flashlight_look_velocity: Vector2 = Vector2.ZERO
 
@@ -172,32 +188,43 @@ var _flashlight_light_has_last_safe_position: bool = false
 var _flashlight_light_source_failure_reported: bool = false
 
 @onready var head: Node3D = $Head
-@onready var camera: Camera3D = $Head/Camera
+@onready var camera_effect_pivot: Node3D = $Head/CameraEffectsPivot
+@onready var camera: Camera3D = $Head/CameraEffectsPivot/Camera
 
-@onready var flashlight_motion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot
-@onready var flashlight_locomotion_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot
-@onready var flashlight_strafe_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot
-@onready var flashlight_collision_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot
-@onready var flashlight_physical_pivot: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot
+@onready var flashlight_motion_pivot: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot
+@onready var flashlight_locomotion_pivot: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot
+@onready var flashlight_strafe_pivot: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot
+@onready var flashlight_collision_pivot: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot
+@onready var flashlight_physical_pivot: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot
 
 @onready var stair_ray: RayCast3D = get_node_or_null("Leg/stair_ray") as RayCast3D
 @onready var stair_max: RayCast3D = get_node_or_null("Leg/stair_max") as RayCast3D
 
 @onready var footstep_sound: AudioStreamPlayer3D = get_node_or_null("FootstepSound") as AudioStreamPlayer3D
 @onready var breathing_sound: AudioStreamPlayer3D = get_node_or_null("BreathingSound") as AudioStreamPlayer3D
+@onready var first_encounter_sound: AudioStreamPlayer = get_node_or_null("FirstEncounterSound") as AudioStreamPlayer
+@onready var heartbeat_sound: AudioStreamPlayer = get_node_or_null("HeartbeatSound") as AudioStreamPlayer
+@onready var flashlight_toggle_sound: AudioStreamPlayer = get_node_or_null("FlashlightToggleSound") as AudioStreamPlayer
+@onready var flashlight_off_sound: AudioStreamPlayer = get_node_or_null("FlashlightOffSound") as AudioStreamPlayer
 
 # Flashlight
-@onready var flashlight: SpotLight3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light
-@onready var flashlight_mount: Node3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight
-@onready var flashlight_lens_mesh: MeshInstance3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Lens
-@onready var flashlight_body_mesh: MeshInstance3D = $Head/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Body
+@onready var flashlight: SpotLight3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light
+@onready var flashlight_mount: Node3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight
+@onready var flashlight_lens_mesh: MeshInstance3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Lens
+@onready var flashlight_body_mesh: MeshInstance3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Body
+
+var camera_effect_start_position: Vector3
 
 
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	camera_effect_start_position = camera_effect_pivot.position
 	camera_start_position = camera.position
 	_normal_camera_fov = camera.fov
 	prev_bob_y = 0.0
+	if footstep_sound != null:
+		_walking_footstep_volume_db = footstep_sound.volume_db
+		_walking_footstep_max_db = footstep_sound.max_db
 
 	# Initialize flashlight
 	_setup_flashlight_collision()
@@ -224,11 +251,25 @@ func _ready() -> void:
 	peek_shape.radius = PEEK_COLLISION_RADIUS
 
 	peek_collision.shape = peek_shape
-	peek_collision.position = camera_start_position
+	peek_collision.position = camera_effect_pivot.position + camera_start_position
 	peek_collision.collision_mask = collision_mask
 	peek_collision.add_exception(self)
 
 	head.add_child(peek_collision)
+
+
+## Exposes the actual beam source to enemy awareness checks.
+func get_flashlight_light() -> SpotLight3D:
+	return flashlight
+
+
+func is_flashlight_on() -> bool:
+	return (
+		is_instance_valid(flashlight)
+		and _flashlight_light_user_visible
+		and flashlight.is_visible_in_tree()
+		and flashlight.light_energy > 0.0
+	)
 
 
 func _update_sprint_fov(is_sprinting: bool) -> void:
@@ -344,13 +385,101 @@ func _apply_pending_mouse_look() -> void:
 	_look_input_rotation_delta.y += mouse_pitch - previous_pitch
 
 
+func _check_first_enemy_sighting(delta: float) -> void:
+	if _first_enemy_encounter_sound_played or first_encounter_sound == null or first_encounter_sound.stream == null:
+		return
+
+	_first_enemy_sight_check_timer -= delta
+	if _first_enemy_sight_check_timer > 0.0:
+		return
+	_first_enemy_sight_check_timer = FIRST_ENEMY_SIGHT_CHECK_INTERVAL
+
+	for perception: Node in get_tree().get_nodes_in_group(&"enemy_listeners"):
+		if not is_instance_valid(perception):
+			continue
+
+		var enemy := perception.get_parent() as CharacterBody3D
+		if enemy != null and _is_enemy_visible_to_player(enemy):
+			_first_enemy_encounter_sound_played = true
+			first_encounter_sound.play()
+			_queue_heartbeat_start()
+			return
+
+
+func _queue_heartbeat_start() -> void:
+	await get_tree().create_timer(HEARTBEAT_START_DELAY).timeout
+	_start_heartbeat_fade_out()
+
+
+func _start_heartbeat_fade_out() -> void:
+	if heartbeat_sound == null or heartbeat_sound.stream == null or heartbeat_sound.playing:
+		return
+	heartbeat_sound.play()
+	var stream_length: float = heartbeat_sound.stream.get_length()
+	if stream_length <= 0.0:
+		return
+
+	var fade_duration: float = minf(HEARTBEAT_FADE_OUT_DURATION, stream_length)
+	var fade_start_delay: float = maxf(stream_length - fade_duration, 0.0)
+	if fade_start_delay > 0.0:
+		await get_tree().create_timer(fade_start_delay).timeout
+
+	if not is_instance_valid(heartbeat_sound) or not heartbeat_sound.playing:
+		return
+
+	var fade_tween := create_tween()
+	fade_tween.tween_property(heartbeat_sound, "volume_db", HEARTBEAT_FADE_OUT_DB, fade_duration)
+	await fade_tween.finished
+	if is_instance_valid(heartbeat_sound):
+		heartbeat_sound.stop()
+
+
+func _is_enemy_visible_to_player(enemy: CharacterBody3D) -> bool:
+	var enemy_body_shape := enemy.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	var enemy_center: Vector3 = enemy_body_shape.global_position if enemy_body_shape != null else enemy.global_position + Vector3.UP * 0.9
+	var camera_right: Vector3 = Vector3(
+		camera.global_transform.basis.x.x,
+		0.0,
+		camera.global_transform.basis.x.z
+	).normalized()
+	var excluded_rids: Array[RID] = [get_rid()]
+
+	# Require the whole body to fit in view and stay unobstructed across its width.
+	for height_offset: float in [-0.6, -0.3, 0.0, 0.3, 0.6]:
+		for width_offset: float in [-0.24, 0.0, 0.24]:
+			var sample_position: Vector3 = (
+				enemy_center
+				+ Vector3.UP * height_offset
+				+ camera_right * width_offset
+			)
+			if not camera.is_position_in_frustum(sample_position):
+				return false
+
+			var query := PhysicsRayQueryParameters3D.create(
+				camera.global_position,
+				sample_position,
+				0xFFFFFFFF,
+				excluded_rids
+			)
+			var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+			if hit.is_empty() or hit.get("collider") != enemy:
+				return false
+
+	return true
+
+
 func _physics_process(delta: float) -> void:
 	_apply_pending_mouse_look()
+	_check_first_enemy_sighting(delta)
 
 	# Flashlight toggle
 	if Input.is_action_just_pressed("Light"):
 		_flashlight_light_user_visible = not _flashlight_light_user_visible
 		flashlight.visible = _flashlight_light_user_visible
+		if _flashlight_light_user_visible and flashlight_toggle_sound != null:
+			flashlight_toggle_sound.play()
+		elif not _flashlight_light_user_visible and flashlight_off_sound != null:
+			flashlight_off_sound.play()
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
@@ -522,7 +651,7 @@ func _physics_process(delta: float) -> void:
 		)
 
 		if is_on_floor():
-			_handle_footsteps(is_sprinting)
+			_handle_footsteps(is_sprinting, is_slow_moving)
 
 	else:
 		t_bob = 0.0
@@ -548,7 +677,7 @@ func _physics_process(delta: float) -> void:
 		_trigger_landing_camera_impact(-downward_velocity_before_slide, is_sprinting)
 
 	# Update flashlight systems after camera movement and rotation
-	_update_flashlight_look_inertia(delta)
+	_update_look_inertia(delta)
 	_update_flashlight_locomotion(delta, is_sprinting)
 	_update_flashlight_strafe(delta)
 
@@ -557,7 +686,7 @@ func _physics_process(delta: float) -> void:
 	_update_flashlight_collision(delta)
 	_update_flashlight_light_source_occlusion()
 
-	_update_footstep_noise(delta, is_sprinting)
+	_update_footstep_noise(delta, is_sprinting, is_slow_moving)
 
 
 # Resolve the complete intended flashlight pose against nearby geometry.
@@ -929,8 +1058,8 @@ func _flashlight_proxy_intersects(proxy_transform: Transform3D) -> bool:
 	).is_empty()
 
 
-# Apply spring-damped look lag to the flashlight without affecting the camera.
-func _update_flashlight_look_inertia(delta: float) -> void:
+# Apply spring-damped visual offsets without delaying the mouse-controlled look.
+func _update_look_inertia(delta: float) -> void:
 	if delta <= 0.0:
 		return
 
@@ -946,6 +1075,9 @@ func _update_flashlight_look_inertia(delta: float) -> void:
 
 	target_offset.x = clampf(target_offset.x, -max_vertical_offset, max_vertical_offset)
 	target_offset.y = clampf(target_offset.y, -max_horizontal_offset, max_horizontal_offset)
+	var camera_target_offset: Vector2 = target_offset * camera_look_inertia_scale
+	var max_camera_vertical_offset: float = max_vertical_offset * camera_look_inertia_scale
+	var max_camera_horizontal_offset: float = max_horizontal_offset * camera_look_inertia_scale
 
 	# Small fixed substeps keep the spring stable across frame rates and brief hitches.
 	var remaining: float = delta
@@ -957,13 +1089,29 @@ func _update_flashlight_look_inertia(delta: float) -> void:
 			(target_offset - _flashlight_look_offset) * look_inertia_spring_strength
 			- _flashlight_look_velocity * look_inertia_damping
 		)
+		var camera_acceleration: Vector2 = (
+			(camera_target_offset - _camera_look_offset) * look_inertia_spring_strength
+			- _camera_look_velocity * look_inertia_damping
+		)
 
 		_flashlight_look_velocity += acceleration * step
 		_flashlight_look_offset += _flashlight_look_velocity * step
+		_camera_look_velocity += camera_acceleration * step
+		_camera_look_offset += _camera_look_velocity * step
 		remaining -= step
 
 		_flashlight_look_offset.x = clampf(_flashlight_look_offset.x, -max_vertical_offset, max_vertical_offset)
 		_flashlight_look_offset.y = clampf(_flashlight_look_offset.y, -max_horizontal_offset, max_horizontal_offset)
+		_camera_look_offset.x = clampf(
+			_camera_look_offset.x,
+			-max_camera_vertical_offset,
+			max_camera_vertical_offset
+		)
+		_camera_look_offset.y = clampf(
+			_camera_look_offset.y,
+			-max_camera_horizontal_offset,
+			max_camera_horizontal_offset
+		)
 
 	flashlight_motion_pivot.rotation = Vector3(
 		_flashlight_look_offset.x,
@@ -1185,21 +1333,50 @@ func _update_flashlight_physical_motion(delta: float) -> void:
 		breathing_blend
 	)
 
-	# Natural, slow breathing cycle
+	# A slightly uneven, slowly modulated cycle keeps the existing breath motion
+	# smooth while avoiding a perfectly mechanical sine wave.
 	_flashlight_breathing_time += (
 		delta * flashlight_breathing_speed * TAU
 	)
+	var breathing_phase: float = (
+		_flashlight_breathing_time
+		+ sin(_flashlight_breathing_time * 0.13) * 0.04
+	)
+	var breathing_wave: float = (
+		sin(breathing_phase)
+		+ sin(breathing_phase * 2.0 - 0.55) * 0.12
+	)
 
 	var breathing_position: float = (
-		sin(_flashlight_breathing_time)
+		breathing_wave
 		* flashlight_breathing_amplitude
 		* _flashlight_idle_weight
 	)
 
 	var breathing_rotation: float = (
-		sin(_flashlight_breathing_time - 0.3)
+		sin(breathing_phase - 0.3)
 		* deg_to_rad(flashlight_breathing_rotation_degrees)
 		* _flashlight_idle_weight
+	)
+	var camera_breathing_offset := Vector3(
+		sin(breathing_phase - 1.15)
+		* camera_breathing_lateral_amplitude
+		* _flashlight_idle_weight,
+		breathing_wave
+		* camera_breathing_vertical_amplitude
+		* _flashlight_idle_weight,
+		0.0
+	)
+	var camera_breathing_pitch: float = (
+		sin(breathing_phase - 0.3)
+		* deg_to_rad(camera_breathing_pitch_degrees)
+		* _flashlight_idle_weight
+	)
+	camera_effect_pivot.position = camera_effect_start_position + camera_breathing_offset
+	camera_effect_pivot.rotation = Vector3(
+		_camera_look_offset.x + camera_breathing_pitch,
+		_camera_look_offset.y,
+		0.0
 	)
 
 	# Physical inertia and breathing share one pivot; the mount remains at its
@@ -1217,7 +1394,7 @@ func _get_safe_peek_offset(peek_input: float) -> float:
 	if is_zero_approx(peek_input):
 		return 0.0
 
-	peek_collision.position = camera_start_position
+	peek_collision.position = camera_effect_pivot.position + camera_start_position
 
 	peek_collision.target_position = Vector3(
 		PEEK_OFFSET * peek_input,
@@ -1248,7 +1425,11 @@ func _headbob(time: float, on_stairs: bool = false) -> Vector3:
 	)
 
 
-func _handle_footsteps(is_sprinting: bool) -> void:
+func _handle_footsteps(is_sprinting: bool, is_slow_moving: bool = false) -> void:
+	if is_slow_moving:
+		step_triggered = false
+		return
+
 	var bob_y: float = camera.position.y - camera_start_position.y
 
 	if bob_y < prev_bob_y and not step_triggered and bob_y < -BOB_AMP * 0.4:
@@ -1262,6 +1443,10 @@ func _handle_footsteps(is_sprinting: bool) -> void:
 
 func _play_footstep_sound(is_sprinting: bool) -> void:
 	if footstep_sound != null and footstep_sound.stream != null:
+		var volume_boost_db: float = SPRINT_FOOTSTEP_VOLUME_BOOST_DB if is_sprinting else 0.0
+		footstep_sound.volume_db = _walking_footstep_volume_db + volume_boost_db
+		footstep_sound.max_db = _walking_footstep_max_db + volume_boost_db
+
 		var base_pitch: float = 1.15 if is_sprinting else 0.95
 
 		footstep_sound.pitch_scale = randf_range(
@@ -1272,10 +1457,10 @@ func _play_footstep_sound(is_sprinting: bool) -> void:
 		footstep_sound.play()
 
 
-func _update_footstep_noise(delta: float, is_sprinting: bool) -> void:
+func _update_footstep_noise(delta: float, is_sprinting: bool, is_slow_moving: bool = false) -> void:
 	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
 
-	if not is_on_floor() or horizontal_speed <= 0.1:
+	if not is_on_floor() or horizontal_speed <= 0.1 or is_slow_moving:
 		_noise_footstep_timer = 0.0
 		return
 

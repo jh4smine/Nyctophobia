@@ -72,9 +72,8 @@ func get_enemy_swing_plan(enemy_body: CharacterBody3D, enemy_radius: float) -> D
 		return {"valid": false, "safe_to_open": false}
 	var signed_side: float = (enemy_body.global_position - door_root.global_position).dot(normal)
 	var side_sign: float = signf(signed_side)
-	# The existing positive-Y clip swings the leaf's local +X axis toward local
-	# -Z, which is the negative side of this root's doorway normal.
-	var enemy_open_animation: StringName = &"open"
+	# Enemy passage always uses the same fixed positive-Y swing as player interaction.
+	var open_animation: StringName = &"open"
 	var leaf_half_depth: float = box_shape.size.z * _collision_shape.global_basis.z.length() * 0.5
 	var required_standoff: float = leaf_half_depth + enemy_radius
 	var swept_volume_clearance: float = get_enemy_safe_approach_distance(enemy_radius)
@@ -99,7 +98,7 @@ func get_enemy_swing_plan(enemy_body: CharacterBody3D, enemy_radius: float) -> D
 	return {
 		"valid": true,
 		"signed_side": signed_side,
-		"open_animation": enemy_open_animation,
+		"open_animation": open_animation,
 		"active_animation": animation_name,
 		"active_swing_toward_enemy": active_swing_toward_enemy,
 		"swing_direction": swing_direction,

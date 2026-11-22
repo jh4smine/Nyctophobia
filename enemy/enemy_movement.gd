@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 ## Horizontal movement speed while following a navigation path.
 @export_range(0.0, 10.0, 0.1) var move_speed: float = 2.0
+@export_range(0.0, 10.0, 0.1) var alert_investigate_speed: float = 2.6
 @export_range(0.0, 10.0, 0.1) var chase_move_speed: float = 3.2
 @export_range(0.1, 10.0, 0.1) var horizontal_acceleration: float = 3.0
 @export_range(0.1, 20.0, 0.1) var horizontal_deceleration: float = 5.0
@@ -32,6 +33,7 @@ var _destination_reached: bool = false
 var _destination_failed: bool = false
 var _destination_arrival_pending: bool = false
 var _chase_mode: bool = false
+var _urgent_investigate_mode: bool = false
 var _path_update_frames_remaining: int = 0
 var _door_waiting: bool = false
 var _waiting_door: StaticBody3D
@@ -526,9 +528,18 @@ func set_chase_mode(enabled: bool) -> void:
 	_chase_mode = enabled
 
 
+## Milestone 3.2: Selects an elevated speed cap when urgently investigating loud sounds.
+func set_urgent_investigate_mode(enabled: bool) -> void:
+	_urgent_investigate_mode = enabled
+
+
 ## Returns the speed ceiling currently used by navigation and braking calculations.
 func get_active_move_speed() -> float:
-	return chase_move_speed if _chase_mode else move_speed
+	if _chase_mode:
+		return chase_move_speed
+	if _urgent_investigate_mode:
+		return alert_investigate_speed
+	return move_speed
 
 
 func _horizontal_distance(first: Vector3, second: Vector3) -> float:
@@ -676,7 +687,25 @@ func _follow_doorway_alignment(delta: float) -> void:
 			_trace_align_calculation["assigned_horizontal_velocity"] = Vector3(velocity.x, 0.0, velocity.z)
 		return
 
-	desired_direction = desired_direction.normalized()
+	var alignment_outward_direction: Vector3 = Vector3.ZERO
+	var alignment_outward_is_valid: bool = true
+	if _doorway_maneuver_stage == DoorwayStage.ALIGN:
+		alignment_outward_direction = normal * _doorway_maneuver_side_sign
+		alignment_outward_direction.y = 0.0
+		if alignment_outward_direction.length_squared() > 0.0001:
+			alignment_outward_direction = alignment_outward_direction.normalized()
+			var inward_heading_component: float = desired_direction.dot(alignment_outward_direction)
+			if inward_heading_component < 0.0:
+				desired_direction -= alignment_outward_direction * inward_heading_component
+		else:
+			alignment_outward_is_valid = false
+			desired_direction = Vector3.ZERO
+		if desired_direction.length_squared() > 0.0001:
+			desired_direction = desired_direction.normalized()
+		else:
+			desired_direction = Vector3.ZERO
+	else:
+		desired_direction = desired_direction.normalized()
 	var facing_direction: Vector3 = _turn_toward_direction(desired_direction, delta)
 	var facing_dot: float = facing_direction.dot(desired_direction)
 	var remaining_distance: float = maxf(distance_to_stage_target - position_tolerance, 0.0)
@@ -687,10 +716,11 @@ func _follow_doorway_alignment(delta: float) -> void:
 	# aligned. Translation may stay lateral or move farther from the opening, but
 	# it must not carry the capsule inward toward the swinging leaf.
 	if _doorway_maneuver_stage == DoorwayStage.ALIGN:
-		var outward_direction: Vector3 = normal * _doorway_maneuver_side_sign
-		var outward_facing_dot: float = facing_direction.dot(outward_direction)
-		var facing_alignment_gate_blocked: bool = facing_dot < DOORWAY_FACE_MOVE_ALIGNMENT_DOT
-		var inward_facing_gate_blocked: bool = outward_facing_dot < -0.01
+		var outward_facing_dot: float = facing_direction.dot(alignment_outward_direction)
+		var facing_alignment_gate_blocked: bool = not alignment_outward_is_valid \
+			or facing_dot < DOORWAY_FACE_MOVE_ALIGNMENT_DOT
+		var inward_facing_gate_blocked: bool = alignment_outward_is_valid \
+			and outward_facing_dot < -0.01
 		var base_target_speed: float = target_speed
 		if facing_alignment_gate_blocked or inward_facing_gate_blocked:
 			target_speed = 0.0
@@ -706,10 +736,10 @@ func _follow_doorway_alignment(delta: float) -> void:
 			"target": align_target,
 			"direction": desired_direction,
 			"direction_valid": desired_direction.is_finite() and desired_direction.length_squared() > 0.0001,
-			"direction_outward_dot": desired_direction.dot(outward_direction),
+			"direction_outward_dot": desired_direction.dot(alignment_outward_direction),
 			"facing_direction": facing_direction,
 			"facing_dot": facing_dot,
-			"outward_direction": outward_direction,
+			"outward_direction": alignment_outward_direction,
 			"outward_facing_dot": outward_facing_dot,
 			"facing_alignment_gate_blocked": facing_alignment_gate_blocked,
 			"inward_facing_gate_blocked": inward_facing_gate_blocked,
