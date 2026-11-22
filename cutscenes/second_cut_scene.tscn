@@ -1,0 +1,205 @@
+[gd_scene format=3 uid="uid://cgeyvil4tskju"]
+
+[ext_resource type="Script" uid="uid://djqwfiw2u3cyh" path="res://cutscenes/cutscenesript/second_cut_scene.gd" id="1_6glkl"]
+[ext_resource type="PackedScene" uid="uid://dkxgc0iu1k4id" path="res://levels/living_room.tscn" id="1_76lhf"]
+[ext_resource type="AudioStream" uid="uid://bk8fdlrhxabye" path="res://levels/keys.mp3" id="2_hf5xe"]
+[ext_resource type="AudioStream" uid="uid://0bwrxcicj555" path="res://sounds/dooropen.mp3" id="3_r08fg"]
+[ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://materials/fonts/bulletinV1.ttf" id="5_p2g6r"]
+
+[sub_resource type="Animation" id="Animation_hf5xe"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(0, 0, 0, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("../../Camera3D:current")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("../../CaptionLayer/ThoughtLabel:text")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": ["[keys jingling]"]
+}
+
+[sub_resource type="Animation" id="Animation_r08fg"]
+resource_name = "enter_house"
+length = 5.866667
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 4.63, 5.18),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Color(0.09239707, 0.09239706, 0.09239706, 1), Color(0.09411765, 0.09411765, 0.09411765, 1), Color(0.09411765, 0.09411765, 0.09411765, 0.58431375)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("../../Camera3D:current")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 5.9666667),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/2/type = "audio"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("../../AudioStreamPlayer")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("2_hf5xe")
+}],
+"times": PackedFloat32Array(0.46666667)
+}
+tracks/2/use_blend = true
+tracks/3/type = "audio"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("../../AudioStreamPlayer2")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"clips": [{
+"end_offset": 2.67,
+"start_offset": 0.0,
+"stream": ExtResource("3_r08fg")
+}],
+"times": PackedFloat32Array(3.5333333)
+}
+tracks/3/use_blend = true
+tracks/4/type = "audio"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("../../AudioStreamPlayer3")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"clips": [],
+"times": PackedFloat32Array()
+}
+tracks/4/use_blend = true
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("../../CaptionLayer/ThoughtLabel:text")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0.46, 2.1333334, 3.9333334, 5.133333),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": ["[keys jingling]", "", "[door creaks open]", "Finally "]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_6glkl"]
+_data = {
+&"RESET": SubResource("Animation_hf5xe"),
+&"enter_house": SubResource("Animation_r08fg")
+}
+
+[sub_resource type="LabelSettings" id="LabelSettings_3xxc8"]
+font = ExtResource("5_p2g6r")
+font_size = 20
+
+[node name="SecondSutScene" type="Node3D" unique_id=520832866]
+script = ExtResource("1_6glkl")
+
+[node name="LivingRoom" parent="." unique_id=1122799260 instance=ExtResource("1_76lhf")]
+
+[node name="Cube_006" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="24" unique_id=1023106496]
+transform = Transform3D(-0.068751566, 0.07708949, 6.7899173e-06, -1.1747379e-11, -0.0007402976, 0.019999966, -0.01316165, -0.40268683, -3.5468e-05, 0.6503997, 0.089484334, 5.89167)
+
+[node name="MeshInstance3D" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="57" unique_id=2107360425]
+transform = Transform3D(0.9999604, 0, -0.008904092, 0, 1, 0, 0.008904092, 0, 0.9999604, 0.65451825, 1.0578072, 7.342018)
+
+[node name="Sphere" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="83" unique_id=427329592]
+transform = Transform3D(0.053264134, 0, 0, 0, 0.06658098, 0, 0, 0, 0.06658066, 0.8644717, 1.0905313, 6.884468)
+
+[node name="Lightning" parent="LivingRoom" index="3" unique_id=1120734641]
+visible = false
+
+[node name="Camera3D" parent="LivingRoom" index="5" unique_id=169604647]
+visible = false
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=235558460]
+transform = Transform3D(-0.034881987, 0, -0.99939144, 0, 1, 0, 0.99939144, 0, -0.034881987, 0.58892834, 1.0388799, 52.351814)
+near = 0.005
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1935558563]
+
+[node name="ColorRect" type="ColorRect" parent="CanvasLayer" unique_id=605048953]
+modulate = Color(0, 0, 0, 1)
+offset_right = 1174.0
+offset_bottom = 671.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1555727159]
+root_node = NodePath("../CanvasLayer/ColorRect")
+libraries/ = SubResource("AnimationLibrary_6glkl")
+autoplay = &"enter_house"
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1552743119]
+autoplay = true
+
+[node name="AudioStreamPlayer2" type="AudioStreamPlayer" parent="." unique_id=355019245]
+
+[node name="AudioStreamPlayer3" type="AudioStreamPlayer" parent="." unique_id=831817762]
+
+[node name="CaptionLayer" type="CanvasLayer" parent="." unique_id=491590611]
+
+[node name="ThoughtLabel" type="Label" parent="CaptionLayer" unique_id=154864433]
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -55.0
+offset_top = 553.0
+offset_right = 46.0
+offset_bottom = 553.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 4
+size_flags_vertical = 1
+text = "[keys jingling]"
+label_settings = SubResource("LabelSettings_3xxc8")
+
+[editable path="LivingRoom"]
+[editable path="LivingRoom/living_room"]
+[editable path="LivingRoom/exterior"]
+[editable path="LivingRoom/exterior2"]

@@ -103,58 +103,58 @@ shadow_mesh = SubResource("ArrayMesh_a0fbc")
 [node name="Walls" parent="." unique_id=269901041 instance=ExtResource("1_40mrt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
-[node name="Cornice_002" parent="Walls" index="0" unique_id=1630920861]
+[node name="Cornice_002" parent="Walls" index="0" unique_id=1236939700]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2433405, 2.3453138, 4.9850574)
 visible = false
 
-[node name="Door" parent="Walls" index="1" unique_id=757284333]
+[node name="Door" parent="Walls" index="1" unique_id=1829511543]
 visible = false
 
-[node name="DoorFrame" parent="Walls" index="2" unique_id=1175036398]
+[node name="DoorFrame" parent="Walls" index="2" unique_id=475549916]
 transform = Transform3D(0.018499997, 0, 0, 0, 0.025, 0, 0, 0, 0.56, -7.5664434, 2.0964358, 6.8278923)
 visible = false
 
-[node name="PlainWall" parent="Walls" index="3" unique_id=1243485085]
+[node name="PlainWall" parent="Walls" index="3" unique_id=474186674]
 transform = Transform3D(0.1, 0, 0, 0, 1.2, 0, 0, 0, 1.5, -0.89056623, 0.20606756, -8.978543)
 visible = false
 
-[node name="PlainWall_001" parent="Walls" index="4" unique_id=315956223]
+[node name="PlainWall_001" parent="Walls" index="4" unique_id=714559009]
 visible = false
 
-[node name="PlainWall_002" parent="Walls" index="5" unique_id=312275598]
+[node name="PlainWall_002" parent="Walls" index="5" unique_id=1277974610]
 visible = false
 
-[node name="Player" parent="Walls" index="6" unique_id=236428812]
+[node name="Player" parent="Walls" index="6" unique_id=877680932]
 visible = false
 
-[node name="QuarterRound" parent="Walls" index="7" unique_id=37351297]
+[node name="QuarterRound" parent="Walls" index="7" unique_id=1082266332]
 transform = Transform3D(0.025, 0, 0, 0, 0.08999999, 0, 0, 0, 1.5, -6.7461047, -0.004760042, 5.1128016)
 visible = false
 
-[node name="Stairs" parent="Walls" index="8" unique_id=1147377210]
+[node name="Stairs" parent="Walls" index="8" unique_id=29449670]
 visible = false
 
-[node name="Stairs2_001" parent="Walls" index="9" unique_id=1583968554]
+[node name="Stairs2_001" parent="Walls" index="9" unique_id=1038435747]
 visible = false
 
-[node name="Wall" parent="Walls" index="10" unique_id=1577981999]
+[node name="Wall" parent="Walls" index="10" unique_id=1551007159]
 transform = Transform3D(0.1, 0, 0, 0, 1.2, 0, 0, 0, 1.5, -8.33174, 0.19531345, -6.46569)
 visible = false
 
-[node name="Wall2" parent="Walls" index="11" unique_id=1478639569]
+[node name="Wall2" parent="Walls" index="11" unique_id=1954052022]
 transform = Transform3D(0.1, 0, 0, 0, 1.2, 0, 0, 0, 1.5, -9.435369, -1, 1.0781281)
 visible = false
 
-[node name="Wall_001" parent="Walls" index="12" unique_id=778177240]
+[node name="Wall_001" parent="Walls" index="12" unique_id=1398531962]
 visible = false
 
-[node name="Wall_002" parent="Walls" index="13" unique_id=883898101]
+[node name="Wall_002" parent="Walls" index="13" unique_id=1850116724]
 visible = false
 
-[node name="Wall_003" parent="Walls" index="14" unique_id=1651087666]
+[node name="Wall_003" parent="Walls" index="14" unique_id=1366516899]
 visible = false
 
-[node name="Window_001" parent="Walls" index="15" unique_id=133392231]
+[node name="Window_001" parent="Walls" index="15" unique_id=254038209]
 visible = false
 
 [node name="LivingRoom" type="Node3D" parent="." unique_id=1719492258]
