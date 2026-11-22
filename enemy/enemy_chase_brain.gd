@@ -36,7 +36,7 @@ enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 @export var debug_chase_prediction: bool = false
 @export_group("Flashlight Counterplay")
 @export_range(0.1, 1.5, 0.05) var flashlight_stagger_duration: float = 0.45
-@export_range(0.5, 5.0, 0.1) var flashlight_stagger_cooldown: float = 1.5
+@export_range(0.5, 5.0, 0.1) var flashlight_stagger_cooldown: float = 3.0
 @export_range(0.5, 5.0, 0.1) var flashlight_retreat_duration: float = 2.4
 @export_range(4.0, 30.0, 0.5) var flashlight_retreat_cooldown: float = 12.0
 @export_range(2.0, 10.0, 0.5) var flashlight_retreat_distance: float = 4.5
@@ -341,9 +341,9 @@ func _physics_process(delta: float) -> void:
 		_flashlight_retreat_remaining = maxf(0.0, _flashlight_retreat_remaining - delta)
 		if _flashlight_retreat_route_is_complete():
 			if bool(_enemy.call(&"has_reached_destination")):
-				print("[AI] RETREAT: Destination reached")
+				print("[AI] FLASHLIGHT: Retreat destination reached")
 			else:
-				print("[AI] RETREAT: Destination failed")
+				print("[AI] FLASHLIGHT: Retreat destination failed")
 			_finish_flashlight_reaction()
 		elif _flashlight_retreat_remaining > 0.0:
 			return
@@ -416,7 +416,7 @@ func get_state_name() -> String:
 
 
 func begin_flashlight_stagger() -> void:
-	if _enemy == null or _is_flashlight_retreat_in_progress():
+	if _enemy == null or _flashlight_reaction_active or _is_flashlight_retreat_in_progress():
 		return
 	if _flashlight_stagger_cooldown_remaining > 0.0:
 		return
@@ -427,29 +427,33 @@ func begin_flashlight_stagger() -> void:
 	_flashlight_stagger_remaining = flashlight_stagger_duration
 	_flashlight_stagger_cooldown_remaining = flashlight_stagger_cooldown
 	_enemy.call(&"stop_moving")
-	_play_flashlight_feedback_cue()
-	_log("The flashlight catches the enemy — it staggers!")
+	print("[AI] FLASHLIGHT: Brief hesitation started")
+	_log("The flashlight catches the enemy — it recoils!")
 
 
 func begin_flashlight_retreat(source_position: Vector3) -> bool:
-	if _enemy == null or _flashlight_retreat_cooldown_remaining > 0.0:
-		print("[AI] RETREAT: Request rejected (cooldown or enemy unavailable)")
+	if _enemy == null:
+		print("[AI] FLASHLIGHT: Retreat rejected - enemy unavailable")
+		return false
+	if _is_flashlight_retreat_in_progress():
+		print("[AI] FLASHLIGHT: Retreat rejected - retreat already active")
+		return false
+	if _flashlight_retreat_cooldown_remaining > 0.0:
+		print("[AI] FLASHLIGHT: Retreat rejected - cooldown active")
 		return false
 	var destination_result: Dictionary = _get_flashlight_retreat_destination(source_position)
 	if destination_result.is_empty():
-		print("[AI] RETREAT: No valid retreat route found")
-		print("[AI] RETREAT: Request rejected")
+		print("[AI] FLASHLIGHT: Retreat rejected - no valid navigation route")
 		return false
 	var destination: Vector3 = destination_result["position"]
 	if destination.distance_to(_enemy.global_position) < 1.5:
-		print("[AI] RETREAT: No valid retreat route found")
-		print("[AI] RETREAT: Request rejected")
+		print("[AI] FLASHLIGHT: Retreat rejected - destination too close")
 		return false
 
 	if _stalk_mode == StalkMode.WATCHING:
-		print("[AI] RETREAT: Watching interrupted - flashlight")
+		print("[AI] FLASHLIGHT: Watching interrupted by accepted retreat")
 	elif _is_phase6b_stalk_mode():
-		print("[AI] PHASE 6B: Operation interrupted - accepted flashlight retreat")
+		print("[AI] FLASHLIGHT: Phase 6 reposition interrupted by accepted retreat")
 	_cancel_stalking()
 	_stalk_cooldown_remaining = maxf(_stalk_cooldown_remaining, stalking_cooldown)
 	_flashlight_reaction_active = true
@@ -463,8 +467,9 @@ func begin_flashlight_retreat(source_position: Vector3) -> bool:
 	_remember_retreat_destination(destination)
 	_remember_stalk_destination(destination)
 	_enemy.call(&"move_to", _flashlight_retreat_destination, "FLASHLIGHT:retreat")
-	print("[AI] RETREAT: Request accepted")
-	print("[AI] RETREAT: Moving to safe destination %s" % destination)
+	print("[AI] FLASHLIGHT: Retreat accepted")
+	print("[AI] FLASHLIGHT: Moving toward cover at %s" % destination)
+	print("[AI] FLASHLIGHT: Recovery started")
 	_play_flashlight_feedback_cue()
 	_log("The enemy recoils from the sustained flashlight beam!")
 	return true
@@ -559,7 +564,7 @@ func _finish_flashlight_reaction() -> void:
 	_flashlight_reaction_active = false
 	_flashlight_retreat_remaining = 0.0
 	if was_retreat:
-		print("[AI] RETREAT: Resuming %s behavior" % get_state_name())
+		print("[AI] FLASHLIGHT: Recovery complete - resuming %s behavior" % get_state_name())
 	match _state:
 		BehaviorState.PATROL:
 			_cancel_stalking()
