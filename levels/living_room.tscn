@@ -114,6 +114,9 @@ data = PackedVector3Array(0, -0.2619, -0.225, 0.2193, 0.023599999, -0.17279999, 
 [sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_k0nn3"]
 data = PackedVector3Array(-1, 1, 1, -1, -1, 1, -1, 1, -1, -1, 1, -1, -1, -1, 1, -1, -1, -1, -1, 1, -1, -1, -1, -1, 1, 1, -1, 1, 1, -1, -1, -1, -1, 1, -1, -1, 1, 1, -1, 1, -1, -1, 1, 1, 1, 1, 1, 1, 1, -1, -1, 1, -1, 1, 1, 1, 1, 1, -1, 1, -1, 1, 1, -1, 1, 1, 1, -1, 1, -1, -1, 1, 1, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1, 1, -1, -1, -1, -1, -1, 1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1, 1)
 
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_11d07"]
+data = PackedVector3Array(-1.2113, -1.8226, 0.296, -1.2113, 1.8226, -0.296, -1.2113, 1.8226, 0.296, -1.2113, -1.8226, 0.296, -1.2113, -1.8226, -0.296, -1.2113, 1.8226, -0.296, 1.2113, -1.8226, -0.296, 1.2113, 1.8226, 0.296, 1.2113, 1.8226, -0.296, 1.2113, -1.8226, -0.296, 1.2113, -1.8226, 0.296, 1.2113, 1.8226, 0.296, 1.2113, -1.8226, 0.296, -1.2113, 1.8226, 0.296, 1.2113, 1.8226, 0.296, 1.2113, -1.8226, 0.296, -1.2113, -1.8226, 0.296, -1.2113, 1.8226, 0.296, -1.2113, -1.8226, -0.296, 1.2113, -1.8226, 0.296, 1.2113, -1.8226, -0.296, -1.2113, -1.8226, -0.296, -1.2113, -1.8226, 0.296, 1.2113, -1.8226, 0.296, 1.2113, 1.8226, -0.296, -1.2113, 1.8226, 0.296, -1.2113, 1.8226, -0.296, 1.2113, 1.8226, -0.296, 1.2113, 1.8226, 0.296, -1.2113, 1.8226, 0.296, -1.2113, -1.8226, -0.296, 1.2113, 1.8226, -0.296, -1.2113, 1.8226, -0.296, -1.2113, -1.8226, -0.296, 1.2113, -1.8226, -0.296, 1.2113, 1.8226, -0.296)
+
 [sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_ahyp2"]
 data = PackedVector3Array(-1.1209999, 1.7321999, -0.296, -1.2113, -1.8226, -0.296, -1.1209999, -1.7321999, -0.296, 1.2113, -1.8226, -0.296, -1.1209999, -1.7321999, -0.296, -1.2113, -1.8226, -0.296, -1.1209999, 1.7321999, -0.296, -1.2113, 1.8226, -0.296, -1.2113, -1.8226, -0.296, 1.2113, -1.8226, -0.296, 1.1208999, -1.7321999, -0.296, -1.1209999, -1.7321999, -0.296, -1.2113, 1.8226, -0.296, -1.1209999, 1.7321999, -0.296, 1.1208999, 1.7321999, -0.296, 1.2113, 1.8226, -0.296, 1.1208999, -1.7321999, -0.296, 1.2113, -1.8226, -0.296, -1.2113, 1.8226, -0.296, 1.1208999, 1.7321999, -0.296, 1.2113, 1.8226, -0.296, 1.2113, 1.8226, -0.296, 1.1208999, 1.7321999, -0.296, 1.1208999, -1.7321999, -0.296, -1.2113, -1.8226, -0.296, -1.2113, 1.8226, 0.296, -1.2113, -1.8226, 0.296, -1.2113, -1.8226, -0.296, -1.2113, 1.8226, -0.296, -1.2113, 1.8226, 0.296, -1.1209999, -1.7321999, -0.296, -1.1209999, 1.7321999, 0.2056, -1.1209999, 1.7321999, -0.296, -1.1209999, -1.7321999, -0.296, -1.1209999, -1.7321999, 0.2056, -1.1209999, 1.7321999, 0.2056, 1.2113, -1.8226, 0.296, 1.2113, 1.8226, -0.296, 1.2113, -1.8226, -0.296, 1.2113, -1.8226, 0.296, 1.2113, 1.8226, 0.296, 1.2113, 1.8226, -0.296, 1.1208999, -1.7321999, 0.2056, 1.1208999, 1.7321999, -0.296, 1.1208999, 1.7321999, 0.2056, 1.1208999, -1.7321999, 0.2056, 1.1208999, -1.7321999, -0.296, 1.1208999, 1.7321999, -0.296, -1.2113, -1.8226, 0.296, 1.2113, 1.8226, 0.296, 1.2113, -1.8226, 0.296, -1.2113, -1.8226, 0.296, -1.2113, 1.8226, 0.296, 1.2113, 1.8226, 0.296, -1.1209999, -1.7321999, 0.2056, 1.1208999, 1.7321999, 0.2056, -1.1209999, 1.7321999, 0.2056, -1.1209999, -1.7321999, 0.2056, 1.1208999, -1.7321999, 0.2056, 1.1208999, 1.7321999, 0.2056, -1.2113, -1.8226, 0.296, 1.2113, -1.8226, -0.296, -1.2113, -1.8226, -0.296, -1.2113, -1.8226, 0.296, 1.2113, -1.8226, 0.296, 1.2113, -1.8226, -0.296, -1.1209999, -1.7321999, 0.2056, 1.1208999, -1.7321999, -0.296, 1.1208999, -1.7321999, 0.2056, -1.1209999, -1.7321999, 0.2056, -1.1209999, -1.7321999, -0.296, 1.1208999, -1.7321999, -0.296, 1.2113, 1.8226, 0.296, -1.2113, 1.8226, -0.296, 1.2113, 1.8226, -0.296, 1.2113, 1.8226, 0.296, -1.2113, 1.8226, 0.296, -1.2113, 1.8226, -0.296, 1.1208999, 1.7321999, 0.2056, -1.1209999, 1.7321999, -0.296, -1.1209999, 1.7321999, 0.2056, 1.1208999, 1.7321999, 0.2056, 1.1208999, 1.7321999, -0.296, -1.1209999, 1.7321999, -0.296, -1.1236, -1.0296999, 0.2056, 1.1184, -1.0296999, -0.27989998, 1.1184, -1.0296999, 0.2056, -1.1236, -1.0296999, 0.2056, -1.1236, -1.0296999, -0.27989998, 1.1184, -1.0296999, -0.27989998, -1.1236, -1.089, 0.2056, 1.1184, -1.089, -0.27989998, -1.1236, -1.089, -0.27989998, -1.1236, -1.089, 0.2056, 1.1184, -1.089, 0.2056, 1.1184, -1.089, -0.27989998, 1.1184, -1.0296999, -0.27989998, -1.1236, -1.089, -0.27989998, 1.1184, -1.089, -0.27989998, 1.1184, -1.0296999, -0.27989998, -1.1236, -1.0296999, -0.27989998, -1.1236, -1.089, -0.27989998, -1.1236, -0.2943, 0.2056, 1.1184, -0.2943, -0.27989998, 1.1184, -0.2943, 0.2056, -1.1236, -0.2943, 0.2056, -1.1236, -0.2943, -0.27989998, 1.1184, -0.2943, -0.27989998, -1.1236, -0.3536, 0.2056, 1.1184, -0.3536, -0.27989998, -1.1236, -0.3536, -0.27989998, -1.1236, -0.3536, 0.2056, 1.1184, -0.3536, 0.2056, 1.1184, -0.3536, -0.27989998, 1.1184, -0.2943, -0.27989998, -1.1236, -0.3536, -0.27989998, 1.1184, -0.3536, -0.27989998, 1.1184, -0.2943, -0.27989998, -1.1236, -0.2943, -0.27989998, -1.1236, -0.3536, -0.27989998, -1.1236, 0.4412, 0.2056, 1.1184, 0.4412, -0.27989998, 1.1184, 0.4412, 0.2056, -1.1236, 0.4412, 0.2056, -1.1236, 0.4412, -0.27989998, 1.1184, 0.4412, -0.27989998, -1.1236, 0.38189998, 0.2056, 1.1184, 0.38189998, -0.27989998, -1.1236, 0.38189998, -0.27989998, -1.1236, 0.38189998, 0.2056, 1.1184, 0.38189998, 0.2056, 1.1184, 0.38189998, -0.27989998, 1.1184, 0.4412, -0.27989998, -1.1236, 0.38189998, -0.27989998, 1.1184, 0.38189998, -0.27989998, 1.1184, 0.4412, -0.27989998, -1.1236, 0.4412, -0.27989998, -1.1236, 0.38189998, -0.27989998, -1.1236, 1.1766, 0.2056, 1.1184, 1.1766, -0.27989998, 1.1184, 1.1766, 0.2056, -1.1236, 1.1766, 0.2056, -1.1236, 1.1766, -0.27989998, 1.1184, 1.1766, -0.27989998, -1.1236, 1.1172999, 0.2056, 1.1184, 1.1172999, -0.27989998, -1.1236, 1.1172999, -0.27989998, -1.1236, 1.1172999, 0.2056, 1.1184, 1.1172999, 0.2056, 1.1184, 1.1172999, -0.27989998, 1.1184, 1.1766, -0.27989998, -1.1236, 1.1172999, -0.27989998, 1.1184, 1.1172999, -0.27989998, 1.1184, 1.1766, -0.27989998, -1.1236, 1.1766, -0.27989998, -1.1236, 1.1172999, -0.27989998)
 
@@ -1105,6 +1108,9 @@ transform = Transform3D(2.493213, 0, 0, 0, 2.1776636, 0, 0, 0, 0.12970583, 5.006
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_005/StaticBody3D" unique_id=643411398]
 shape = SubResource("ConcavePolygonShape3D_vtup2")
 
+[node name="Cube_006" parent="living_room" index="24" unique_id=1023106496]
+transform = Transform3D(-0.07000005, 0, 0, 0, -0.00074029755, 0.019999968, 0, -0.40999937, -3.6112073e-05, 0.7649889, 0.1184206, 7.3087234)
+
 [node name="Cube_007" parent="living_room" index="25" unique_id=911518443]
 transform = Transform3D(3.0487685, 0, 0, 0, 0.07877481, 0, 0, 0, 1.240817, 5.0051045, 0.009399742, -0.24143893)
 
@@ -1222,6 +1228,11 @@ shape = SubResource("ConcavePolygonShape3D_2ei1t")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Floor2/StaticBody3D" unique_id=741857817]
 shape = SubResource("ConcavePolygonShape3D_k0nn3")
 
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Librero" parent_id_path=PackedInt32Array(246972804, 1695644083) index="0" unique_id=2025320789]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Librero/StaticBody3D" unique_id=168028574]
+shape = SubResource("ConcavePolygonShape3D_11d07")
+
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Librero_005" parent_id_path=PackedInt32Array(246972804, 1449853191) index="0" unique_id=1531669690]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Librero_005/StaticBody3D" unique_id=745186688]
@@ -1232,7 +1243,10 @@ shape = SubResource("ConcavePolygonShape3D_ahyp2")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Mesa_008/StaticBody3D" unique_id=1775881449]
 shape = SubResource("ConcavePolygonShape3D_0ovvi")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/MeshInstance3D" parent_id_path=PackedInt32Array(246972804, 2107360425) index="0" unique_id=165068555]
+[node name="MeshInstance3D" parent="living_room" index="57" unique_id=2107360425]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75168926, 1.0578072, 7.2972107)
+
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/MeshInstance3D" index="0" unique_id=165068555]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/MeshInstance3D/StaticBody3D" unique_id=796071970]
 shape = SubResource("ConcavePolygonShape3D_2opoa")
@@ -1314,6 +1328,9 @@ shape = SubResource("ConcavePolygonShape3D_5nvtg")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall_005/StaticBody3D" unique_id=1725377417]
 shape = SubResource("ConcavePolygonShape3D_alyfl")
+
+[node name="Sphere" parent="living_room" index="83" unique_id=427329592]
+transform = Transform3D(0.053264134, 0, 0, 0, 0.06658098, 0, 0, 0, 0.06658066, 0.8644717, 1.0905313, 6.957752)
 
 [node name="Sphere_001" parent="living_room" index="84" unique_id=912531239]
 transform = Transform3D(0.053264134, 0, 0, 0, 0.06658098, 0, 0, 0, 0.06658066, 9.113824, 1.0905313, 2.2500095)
@@ -1598,17 +1615,11 @@ shadow_bias = 0.0
 shadow_blur = 0.0
 omni_range = 4.0458846
 
-[node name="ceilingLight5" parent="living_room" unique_id=323142743 instance=ExtResource("3_w7idj")]
-transform = Transform3D(0.41763547, 0, 0, 0, 1.17766, 0, 0, 0, 0.4070849, 1.4182807, 2.4516296, 4.6842327)
-
 [node name="OmniLight3D12" type="OmniLight3D" parent="living_room" unique_id=296794081]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3855982, 2.3361142, 4.6735325)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3855982, 2.3361142, 4.6735306)
 light_energy = 0.333
 shadow_bias = 0.0
 shadow_blur = 0.0
-
-[node name="ceilingLight9" parent="living_room" unique_id=1851562428 instance=ExtResource("3_w7idj")]
-transform = Transform3D(0.41763547, 0, 0, 0, 1.17766, 0, 0, 0, 0.4070849, 3.3744607, 2.4516296, 4.6842327)
 
 [node name="OmniLight3D13" type="OmniLight3D" parent="living_room" unique_id=90856227]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3855982, 2.3361142, 0.18966675)
@@ -1617,15 +1628,34 @@ shadow_bias = 0.0
 shadow_blur = 0.0
 omni_range = 4.0458846
 
-[node name="ceilingLight10" parent="living_room" unique_id=183325696 instance=ExtResource("3_w7idj")]
-transform = Transform3D(0.41763547, 0, 0, 0, 1.17766, 0, 0, 0, 0.4070849, 3.3744607, 2.4516296, 0.20036697)
-
 [node name="OmniLight3D14" type="OmniLight3D" parent="living_room" unique_id=890862971]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3474755, 2.3361142, 0.18966675)
 light_energy = 0.333
 shadow_bias = 0.0
 shadow_blur = 0.0
 omni_range = 4.0458846
+
+[node name="OmniLight3D11" type="OmniLight3D" parent="living_room" unique_id=196965966]
+transform = Transform3D(0.999192, 0.040192183, 0, -0.040192183, 0.999192, 0, 0, 0, 1, 5.167404, 2.3138938, 4.704193)
+light_energy = 0.333
+shadow_bias = 0.0
+shadow_blur = 0.0
+
+[node name="OmniLight3D10" type="OmniLight3D" parent="living_room" unique_id=1532398693]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.275146, 1.7149189, 2.317459)
+shadow_bias = 0.0
+shadow_blur = 0.0
+omni_range = 4.1920533
+omni_attenuation = 0.462
+
+[node name="ceilingLight5" parent="living_room" unique_id=323142743 instance=ExtResource("3_w7idj")]
+transform = Transform3D(0.41763547, 0, 0, 0, 1.17766, 0, 0, 0, 0.4070849, 1.4182807, 2.4516296, 4.6842327)
+
+[node name="ceilingLight9" parent="living_room" unique_id=1851562428 instance=ExtResource("3_w7idj")]
+transform = Transform3D(0.41763547, 0, 0, 0, 1.17766, 0, 0, 0, 0.4070849, 3.3744607, 2.4516296, 4.6842327)
+
+[node name="ceilingLight10" parent="living_room" unique_id=183325696 instance=ExtResource("3_w7idj")]
+transform = Transform3D(0.41763547, 0, 0, 0, 1.17766, 0, 0, 0, 0.4070849, 3.3744607, 2.4516296, 0.20036697)
 
 [node name="ceilingLight11" parent="living_room" unique_id=2059350841 instance=ExtResource("3_w7idj")]
 transform = Transform3D(0.41763547, 0, 0, 0, 1.17766, 0, 0, 0, 0.4070849, 6.336338, 2.4516296, 0.20036697)
@@ -1642,24 +1672,11 @@ transform = Transform3D(0.41763547, 0, 0, 0, 1.17766, 0, 0, 0, 0.4070849, 8.6661
 [node name="ceilingLight7" parent="living_room" unique_id=1698382519 instance=ExtResource("3_w7idj")]
 transform = Transform3D(0.41763547, 0, 0, 0, 1.17766, 0, 0, 0, 0.4070849, 5.1573987, 2.4516296, 4.7007523)
 
-[node name="OmniLight3D11" type="OmniLight3D" parent="living_room" unique_id=196965966]
-transform = Transform3D(0.999192, 0.040192183, 0, -0.040192183, 0.999192, 0, 0, 0, 1, 5.167404, 2.3138938, 4.704193)
-light_energy = 0.333
-shadow_bias = 0.0
-shadow_blur = 0.0
-
 [node name="lamp2" parent="living_room" unique_id=446408053 instance=ExtResource("4_n6uym")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6931257, 0, 10.396742)
 
 [node name="ceilingLight6" parent="living_room" unique_id=1502851002 instance=ExtResource("3_w7idj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8335712, 2.4583323, 7.9414616)
-
-[node name="OmniLight3D10" type="OmniLight3D" parent="living_room" unique_id=1532398693]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.275146, 1.7149189, 2.317461)
-shadow_bias = 0.0
-shadow_blur = 0.0
-omni_range = 4.1920533
-omni_attenuation = 0.462
 
 [node name="doormat2" parent="living_room" unique_id=103873841 instance=ExtResource("7_dy12g")]
 physics_interpolation_mode = 1
@@ -1863,6 +1880,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2496872, -0.0941664, -5.39
 [node name="Arbol13" parent="exterior" index="41" unique_id=709961659]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.359366, -0.061727524, -0.41493416)
 
+[node name="Arbol13_001" parent="exterior" index="42" unique_id=195499609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.649848, -0.4471983, -8.948754)
+
 [node name="Ceiling8_001" parent="exterior" index="43" unique_id=2129415773]
 visible = false
 
@@ -2012,6 +2032,9 @@ volume_db = -11.415
 
 [node name="Door" parent="." unique_id=1621795232 instance=ExtResource("22_0em5k")]
 transform = Transform3D(0.013358987, 0, -2.2104104, 0, 2.4067361, 0, 2.179275, 0, 0.013549845, 7.8697906, 0.9888774, 30.117651)
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=169604647]
+transform = Transform3D(0.025108159, 0, -0.99968475, 0, 1, 0, 0.99968475, 0, 0.025108159, 0.642109, 0.87798625, 31.18043)
 
 [editable path="living_room"]
 [editable path="exterior"]
