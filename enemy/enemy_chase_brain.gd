@@ -685,6 +685,13 @@ func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 				_log("Searching the area for the player...")
 	_state = next_state
 	_enemy.call(&"set_chase_mode", next_state == BehaviorState.CHASE)
+	if previous_state != BehaviorState.CHASE and next_state == BehaviorState.CHASE:
+		if (
+			is_instance_valid(_current_target)
+			and _current_target.is_in_group(&"player")
+			and _current_target.has_method(&"on_enemy_active_chase_started")
+		):
+			_current_target.call_deferred(&"on_enemy_active_chase_started")
 	if next_state != BehaviorState.INVESTIGATE:
 		if next_state != BehaviorState.SEARCH:
 			_active_investigation_tier = SoundTier.NONE

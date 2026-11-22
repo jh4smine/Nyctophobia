@@ -2,6 +2,7 @@
 extends CharacterBody3D
 
 var speed: float = 0.0
+@onready var _first_chase_sprint_tutorial: Node = $FirstChaseSprintTutorial
 
 const WALK_SPEED: float = 2.6
 const SLOW_WALK_SPEED: float = 1.8
@@ -127,6 +128,7 @@ var _walking_footstep_volume_db: float = 0.0
 var _walking_footstep_max_db: float = 3.0
 var _first_enemy_encounter_sound_played: bool = false
 var _first_enemy_sight_check_timer: float = 0.0
+var _first_chase_sprint_tutorial_started: bool = false
 var _normal_camera_fov: float = 0.0
 var _sprint_fov_active: bool = false
 var _sprint_fov_tween: Tween
@@ -214,6 +216,14 @@ var _flashlight_light_source_failure_reported: bool = false
 @onready var flashlight_body_mesh: MeshInstance3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Body
 
 var camera_effect_start_position: Vector3
+
+
+func on_enemy_active_chase_started() -> void:
+	if _first_chase_sprint_tutorial_started:
+		return
+	_first_chase_sprint_tutorial_started = true
+	if is_instance_valid(_first_chase_sprint_tutorial):
+		_first_chase_sprint_tutorial.call(&"activate")
 
 
 func _ready() -> void:
