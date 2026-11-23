@@ -15,38 +15,44 @@
 [ext_resource type="Script" path="res://player/first_chase_sprint_tutorial.gd" id="11_first_chase_tutorial"]
 [ext_resource type="Shader" path="res://player/first_chase_sprint_tutorial.gdshader" id="12_first_chase_shader"]
 [ext_resource type="AudioStream" path="res://sounds/bass_drop.mp3" id="13_bass_drop"]
+[ext_resource type="Script" path="res://player/tutorial_presentation.gd" id="14_tutorial_presentation"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_FirstChaseEffects"]
 resource_local_to_scene = true
 shader = ExtResource("12_first_chase_shader")
 shader_parameter/darkness_opacity = 0.0
 shader_parameter/vignette_intensity = 0.0
-shader_parameter/vignette_radius = 0.58
-shader_parameter/vignette_feather = 0.42
+shader_parameter/vignette_radius = 0.6
+shader_parameter/vignette_feather = 0.4
 shader_parameter/radial_blur_strength = 0.0
-shader_parameter/center_sharpness = 0.22
-shader_parameter/peripheral_blur_falloff = 1.25
+shader_parameter/radial_blur_samples = 10
+shader_parameter/center_sharpness = 0.2
+shader_parameter/peripheral_blur_falloff = 1.15
 shader_parameter/blur_fade_intensity = 0.0
 shader_parameter/focal_point = Vector2(0.5, 0.5)
+shader_parameter/desaturation = 0.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_SprintKeycap"]
-bg_color = Color(0.055, 0.055, 0.055, 0.82)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_TutorialKeycap"]
+bg_color = Color(0.125, 0.137, 0.149, 0.98)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.72, 0.69, 0.63, 0.62)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 9.0
-content_margin_top = 3.0
-content_margin_right = 9.0
-content_margin_bottom = 3.0
+border_color = Color(0.506, 0.455, 0.369, 0.88)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0.01, 0.01, 0.012, 0.75)
+shadow_size = 3
+shadow_offset = Vector2(0, 2)
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_TutorialCountdownBackground"]
-bg_color = Color(0.025, 0.025, 0.025, 0.68)
+bg_color = Color(0, 0, 0, 0)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -57,7 +63,7 @@ content_margin_right = 0.0
 content_margin_bottom = 0.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_TutorialCountdownFill"]
-bg_color = Color(0.78, 0.75, 0.68, 0.9)
+bg_color = Color(0.506, 0.455, 0.369, 0.9)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -138,6 +144,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+script = ExtResource("14_tutorial_presentation")
 
 [node name="Dimmer" type="ColorRect" parent="FirstChaseSprintTutorial/VisualRoot" unique_id=2011425797]
 material = SubResource("ShaderMaterial_FirstChaseEffects")
@@ -149,75 +156,79 @@ grow_vertical = 2
 color = Color(1, 1, 1, 1)
 mouse_filter = 2
 
-[node name="PromptRow" type="VBoxContainer" parent="FirstChaseSprintTutorial/VisualRoot" unique_id=2011425798]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.81
-anchor_right = 0.5
-anchor_bottom = 0.81
-offset_left = -230.0
-offset_top = -52.0
-offset_right = 230.0
-offset_bottom = 52.0
+[node name="TutorialLayout" type="MarginContainer" parent="FirstChaseSprintTutorial/VisualRoot" unique_id=2011425798]
+anchors_preset = 0
+anchor_left = 0.08
+anchor_top = 0.60
+anchor_right = 0.92
+anchor_bottom = 0.88
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
 grow_horizontal = 2
-theme_override_constants/separation = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+mouse_filter = 2
+
+[node name="TutorialStack" type="VBoxContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout"]
+layout_mode = 2
+theme_override_constants/separation = 12
 alignment = 1
 mouse_filter = 2
 
-[node name="ContextTitle" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow" unique_id=2011425804]
-custom_minimum_size = Vector2(0, 20)
+[node name="Narrative" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack" unique_id=2011425804]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.522, 0.553, 0.569, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.04, 0.6)
+theme_override_constants/outline_size = 1
 theme_override_font_sizes/font_size = 16
 text = "SOMEONE CAN HEAR YOU..."
 horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
-visible = false
 
-[node name="Description" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow"]
-custom_minimum_size = Vector2(0, 18)
+[node name="InstructionRow" type="HBoxContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
-theme_override_font_sizes/font_size = 16
-text = "WITHOUT EXPOSING YOUR WHOLE BODY"
-horizontal_alignment = 1
+theme_override_constants/separation = 12
+alignment = 1
+mouse_filter = 2
+
+[node name="Hold" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow" unique_id=2011425799]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
+theme_override_font_sizes/font_size = 17
+text = "HOLD"
 vertical_alignment = 1
 mouse_filter = 2
-visible = false
 
-[node name="InstructionRow" type="HBoxContainer" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow"]
+[node name="KeyGroup" type="HBoxContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow"]
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 mouse_filter = 2
 
-[node name="Press" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow" unique_id=2011425799]
+[node name="Keycap" type="PanelContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow/KeyGroup" unique_id=2011425800]
+custom_minimum_size = Vector2(60, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
-theme_override_font_sizes/font_size = 16
-text = "HOLD"
-vertical_alignment = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_TutorialKeycap")
 mouse_filter = 2
 
-[node name="ShiftKeycap" type="PanelContainer" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow" unique_id=2011425800]
-custom_minimum_size = Vector2(64, 0)
+[node name="Key" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow/KeyGroup/Keycap" unique_id=2011425801]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_SprintKeycap")
-mouse_filter = 2
-
-[node name="Shift" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow/ShiftKeycap" unique_id=2011425801]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.91, 0.84, 1)
+theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
 theme_override_font_sizes/font_size = 17
 text = "SHIFT"
 horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
 
-[node name="PeekSeparator" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow"]
+[node name="PeekSeparator" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow/KeyGroup"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
+theme_override_colors/font_color = Color(0.522, 0.553, 0.569, 1)
 theme_override_font_sizes/font_size = 16
 text = "/"
 horizontal_alignment = 1
@@ -225,44 +236,42 @@ vertical_alignment = 1
 mouse_filter = 2
 visible = false
 
-[node name="PeekRightKeycap" type="PanelContainer" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow"]
+[node name="PeekRightKeycap" type="PanelContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow/KeyGroup"]
 custom_minimum_size = Vector2(42, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_SprintKeycap")
+theme_override_styles/panel = SubResource("StyleBoxFlat_TutorialKeycap")
 mouse_filter = 2
 visible = false
 
-[node name="PeekRightKey" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow/PeekRightKeycap"]
+[node name="PeekRightKey" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow/KeyGroup/PeekRightKeycap"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.91, 0.84, 1)
+theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
 theme_override_font_sizes/font_size = 17
 text = "E"
 horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
 
-[node name="PeekAction" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow"]
+[node name="Action" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow" unique_id=2011425802]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
-theme_override_font_sizes/font_size = 16
-text = "— PEEK"
-vertical_alignment = 1
-mouse_filter = 2
-visible = false
-
-[node name="ToRun" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow" unique_id=2011425802]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
-theme_override_font_sizes/font_size = 16
-text = "SPRINT"
-horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
+theme_override_font_sizes/font_size = 17
+text = "TO WALK QUIETLY"
 vertical_alignment = 1
 mouse_filter = 2
 
-[node name="Countdown" type="ProgressBar" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow"]
-custom_minimum_size = Vector2(150, 3)
+[node name="CountdownSpacing" type="MarginContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack"]
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_constants/margin_top = 4
+mouse_filter = 2
+
+[node name="CountdownCenter" type="CenterContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/CountdownSpacing"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Countdown" type="ProgressBar" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/CountdownSpacing/CountdownCenter"]
+custom_minimum_size = Vector2(260, 2)
+layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_TutorialCountdownBackground")
 theme_override_styles/fill = SubResource("StyleBoxFlat_TutorialCountdownFill")
 min_value = 0.0
@@ -279,6 +288,12 @@ pitch_scale = 1.0
 autoplay = false
 
 [node name="Door3PeekBassDropSound" type="AudioStreamPlayer" parent="FirstChaseSprintTutorial"]
+stream = ExtResource("13_bass_drop")
+volume_db = -12.0
+pitch_scale = 1.0
+autoplay = false
+
+[node name="SlowWalkBassDropSound" type="AudioStreamPlayer" parent="FirstChaseSprintTutorial"]
 stream = ExtResource("13_bass_drop")
 volume_db = -12.0
 pitch_scale = 1.0

@@ -22,10 +22,7 @@ enum TutorialState {
 	CANCELLED,
 }
 
-const PROMPT_DELAY: float = 0.12
-const PROMPT_FADE_DURATION: float = 0.38
-const PROMPT_SLIDE_DISTANCE: float = 9.0
-const BLUR_ATTACK_DURATION: float = 0.20
+const BLUR_ATTACK_DURATION: float = 0.24
 
 @export_group("Sequence Timing")
 @export_range(0.1, 1.0, 0.01) var cinematic_time_scale: float = 0.30
@@ -38,48 +35,58 @@ const BLUR_ATTACK_DURATION: float = 0.20
 
 @export_group("Shared Cinematic Effects")
 @export_range(0.0, 0.75, 0.01) var maximum_darkness_opacity: float = 0.50
-@export_range(0.0, 0.7, 0.01) var sprint_vignette_intensity: float = 0.25
-@export_range(0.0, 0.7, 0.01) var look_back_vignette_intensity: float = 0.30
-@export_range(0.3, 1.0, 0.01) var vignette_radius: float = 0.58
-@export_range(0.1, 0.8, 0.01) var vignette_feather: float = 0.42
-@export_range(0.0, 0.5, 0.01) var blur_center_sharpness: float = 0.22
-@export_range(0.5, 2.5, 0.05) var peripheral_blur_falloff: float = 1.25
+@export_range(0.0, 0.7, 0.01) var sprint_vignette_intensity: float = 0.28
+@export_range(0.0, 0.7, 0.01) var look_back_vignette_intensity: float = 0.32
+@export_range(0.0, 0.7, 0.01) var slow_walk_vignette_intensity: float = 0.18
+@export_range(0.0, 0.7, 0.01) var peek_vignette_intensity: float = 0.34
+@export_range(0.3, 1.0, 0.01) var vignette_radius: float = 0.60
+@export_range(0.1, 0.8, 0.01) var vignette_feather: float = 0.40
+@export_range(0.0, 0.5, 0.01) var blur_center_sharpness: float = 0.20
+@export_range(0.5, 2.5, 0.05) var peripheral_blur_falloff: float = 1.15
+@export_range(4, 16, 1) var radial_blur_sample_count: int = 10
+@export_range(0.0, 0.35, 0.01) var sprint_desaturation: float = 0.16
+@export_range(0.0, 0.35, 0.01) var look_back_desaturation: float = 0.13
+@export_range(0.0, 0.35, 0.01) var slow_walk_desaturation: float = 0.06
+@export_range(0.0, 0.35, 0.01) var peek_desaturation: float = 0.12
 @export var blur_focal_point: Vector2 = Vector2(0.5, 0.5)
 
 @export_group("Sprint Cinematic Blur")
-@export_range(0.0, 0.4, 0.005) var sprint_peak_blur_strength: float = 0.28
-@export_range(0.0, 0.4, 0.005) var sprint_prompt_blur_strength: float = 0.18
-@export_range(0.0, 1.0, 0.01) var sprint_peak_blur_mix: float = 0.98
-@export_range(0.0, 1.0, 0.01) var sprint_prompt_blur_mix: float = 0.88
+@export_range(0.0, 0.65, 0.005) var sprint_peak_blur_strength: float = 0.48
+@export_range(0.0, 0.65, 0.005) var sprint_prompt_blur_strength: float = 0.24
+@export_range(0.0, 1.0, 0.01) var sprint_peak_blur_mix: float = 0.97
+@export_range(0.0, 1.0, 0.01) var sprint_prompt_blur_mix: float = 0.85
 
 @export_group("Look-Back Cinematic Blur")
-@export_range(0.0, 0.4, 0.005) var look_back_peak_blur_strength: float = 0.31
-@export_range(0.0, 0.4, 0.005) var look_back_prompt_blur_strength: float = 0.21
-@export_range(0.0, 1.0, 0.01) var look_back_peak_blur_mix: float = 0.99
-@export_range(0.0, 1.0, 0.01) var look_back_prompt_blur_mix: float = 0.91
+@export_range(0.0, 0.65, 0.005) var look_back_peak_blur_strength: float = 0.42
+@export_range(0.0, 0.65, 0.005) var look_back_prompt_blur_strength: float = 0.23
+@export_range(0.0, 1.0, 0.01) var look_back_peak_blur_mix: float = 0.96
+@export_range(0.0, 1.0, 0.01) var look_back_prompt_blur_mix: float = 0.84
+
+@export_group("Slow-Walk Cinematic Blur")
+@export_range(0.0, 0.65, 0.005) var slow_walk_peak_blur_strength: float = 0.19
+@export_range(0.0, 0.65, 0.005) var slow_walk_prompt_blur_strength: float = 0.09
+@export_range(0.0, 1.0, 0.01) var slow_walk_peak_blur_mix: float = 0.78
+@export_range(0.0, 1.0, 0.01) var slow_walk_prompt_blur_mix: float = 0.58
+
+@export_group("Peek Cinematic Blur")
+@export_range(0.0, 0.65, 0.005) var peek_peak_blur_strength: float = 0.44
+@export_range(0.0, 0.65, 0.005) var peek_prompt_blur_strength: float = 0.23
+@export_range(0.0, 1.0, 0.01) var peek_peak_blur_mix: float = 0.97
+@export_range(0.0, 1.0, 0.01) var peek_prompt_blur_mix: float = 0.86
 
 @export_group("Tutorial Audio")
 @export_range(-30.0, 0.0, 0.5) var bass_drop_volume_db: float = -10.0
 @export_range(-30.0, 0.0, 0.5) var door3_peek_bass_drop_volume_db: float = -12.0
+@export_range(-30.0, 0.0, 0.5) var slow_walk_bass_drop_volume_db: float = -12.0
 
 @onready var _player: Node = get_parent()
 @onready var _visual_root: Control = $VisualRoot
 @onready var _dimmer: ColorRect = $VisualRoot/Dimmer
-@onready var _prompt_row: VBoxContainer = $VisualRoot/PromptRow
-@onready var _context_label: Label = $VisualRoot/PromptRow/ContextTitle
-@onready var _description_label: Label = $VisualRoot/PromptRow/Description
-@onready var _instruction_label: Label = $VisualRoot/PromptRow/InstructionRow/Press
-@onready var _keycap: PanelContainer = $VisualRoot/PromptRow/InstructionRow/ShiftKeycap
-@onready var _key_label: Label = $VisualRoot/PromptRow/InstructionRow/ShiftKeycap/Shift
-@onready var _peek_separator: Label = $VisualRoot/PromptRow/InstructionRow/PeekSeparator
-@onready var _peek_right_keycap: PanelContainer = $VisualRoot/PromptRow/InstructionRow/PeekRightKeycap
-@onready var _peek_right_key_label: Label = $VisualRoot/PromptRow/InstructionRow/PeekRightKeycap/PeekRightKey
-@onready var _peek_action_label: Label = $VisualRoot/PromptRow/InstructionRow/PeekAction
-@onready var _action_label: Label = $VisualRoot/PromptRow/ToRun
-@onready var _countdown_bar: ProgressBar = $VisualRoot/PromptRow/Countdown
+@onready var _presentation: Control = $VisualRoot
 @onready var _dimmer_material: ShaderMaterial = _dimmer.material as ShaderMaterial
 @onready var _bass_drop_player: AudioStreamPlayer = $BassDropSound
 @onready var _door3_peek_bass_drop_player: AudioStreamPlayer = $Door3PeekBassDropSound
+@onready var _slow_walk_bass_drop_player: AudioStreamPlayer = $SlowWalkBassDropSound
 
 var _state: TutorialState = TutorialState.IDLE
 var _has_activated: bool = false
@@ -96,8 +103,6 @@ var _cleanup_next_state: TutorialState = TutorialState.IDLE
 var _slow_walk_return_state: TutorialState = TutorialState.IDLE
 var _door3_peek_return_state: TutorialState = TutorialState.IDLE
 var _transition_serial: int = 0
-var _prompt_top_offset: float = 0.0
-var _prompt_bottom_offset: float = 0.0
 
 var _sprint_response_timer: Timer
 var _sprint_watchdog_timer: Timer
@@ -111,29 +116,20 @@ var _sprint_interval_timer: Timer
 
 var _cinematic_tween: Tween
 var _blur_tween: Tween
-var _prompt_delay_tween: Tween
-var _prompt_tween: Tween
 var _cleanup_tween: Tween
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_prompt_top_offset = _prompt_row.offset_top
-	_prompt_bottom_offset = _prompt_row.offset_bottom
+	_presentation.connect(&"prompt_revealed", _on_prompt_fully_visible)
 	_create_timers()
 	_set_shader_defaults()
-	_countdown_bar.visible = false
-	_countdown_bar.value = 1.0
 	_bass_drop_player.volume_db = bass_drop_volume_db
 	_door3_peek_bass_drop_player.volume_db = door3_peek_bass_drop_volume_db
+	_slow_walk_bass_drop_player.volume_db = slow_walk_bass_drop_volume_db
 
 	if _player.has_signal(&"sprint_state_changed"):
 		_player.connect(&"sprint_state_changed", _on_sprint_state_changed)
-	_context_label.visible = false
-	_description_label.visible = false
-	_peek_separator.visible = false
-	_peek_right_keycap.visible = false
-	_peek_action_label.visible = false
 
 
 func activate() -> void:
@@ -228,8 +224,6 @@ func _begin_cinematic(
 	_stop_all_timers()
 	_kill_tween(_cinematic_tween)
 	_kill_tween(_blur_tween)
-	_kill_tween(_prompt_delay_tween)
-	_kill_tween(_prompt_tween)
 	_kill_tween(_cleanup_tween)
 
 	_transition_serial += 1
@@ -246,27 +240,46 @@ func _begin_cinematic(
 		_state = TutorialState.LOOK_BACK_CINEMATIC
 	else:
 		_state = TutorialState.SPRINT_CINEMATIC
+	if is_slow_walk:
+		_slow_walk_bass_drop_player.play()
 	_visual_root.visible = true
-	_countdown_bar.visible = false
-	_countdown_bar.value = 1.0
-	_prompt_row.modulate.a = 0.0
-	_prompt_row.offset_top = _prompt_top_offset + PROMPT_SLIDE_DISTANCE
-	_prompt_row.offset_bottom = _prompt_bottom_offset + PROMPT_SLIDE_DISTANCE
-	_set_prompt_content(is_look_back, is_slow_walk, is_door3_peek)
 	_set_shader_defaults()
+	var presentation_id: StringName = &"sprint"
+	if is_door3_peek:
+		presentation_id = &"peek"
+	elif is_slow_walk:
+		presentation_id = &"slow_walk"
+	elif is_look_back:
+		presentation_id = &"look_back"
+	_presentation.call(&"present", presentation_id, transition_token)
 
-	var use_look_back_effects: bool = is_look_back or is_door3_peek
-	var vignette_target: float = (
-		look_back_vignette_intensity if use_look_back_effects else sprint_vignette_intensity
-	)
-	var peak_blur: float = (
-		look_back_peak_blur_strength if use_look_back_effects else sprint_peak_blur_strength
-	)
-	var held_blur: float = (
-		look_back_prompt_blur_strength if use_look_back_effects else sprint_prompt_blur_strength
-	)
-	var peak_mix: float = look_back_peak_blur_mix if use_look_back_effects else sprint_peak_blur_mix
-	var held_mix: float = look_back_prompt_blur_mix if use_look_back_effects else sprint_prompt_blur_mix
+	var vignette_target: float = sprint_vignette_intensity
+	var peak_blur: float = sprint_peak_blur_strength
+	var held_blur: float = sprint_prompt_blur_strength
+	var peak_mix: float = sprint_peak_blur_mix
+	var held_mix: float = sprint_prompt_blur_mix
+	var desaturation_target: float = sprint_desaturation
+	if is_slow_walk:
+		vignette_target = slow_walk_vignette_intensity
+		peak_blur = slow_walk_peak_blur_strength
+		held_blur = slow_walk_prompt_blur_strength
+		peak_mix = slow_walk_peak_blur_mix
+		held_mix = slow_walk_prompt_blur_mix
+		desaturation_target = slow_walk_desaturation
+	elif is_door3_peek:
+		vignette_target = peek_vignette_intensity
+		peak_blur = peek_peak_blur_strength
+		held_blur = peek_prompt_blur_strength
+		peak_mix = peek_peak_blur_mix
+		held_mix = peek_prompt_blur_mix
+		desaturation_target = peek_desaturation
+	elif is_look_back:
+		vignette_target = look_back_vignette_intensity
+		peak_blur = look_back_peak_blur_strength
+		held_blur = look_back_prompt_blur_strength
+		peak_mix = look_back_peak_blur_mix
+		held_mix = look_back_prompt_blur_mix
+		desaturation_target = look_back_desaturation
 
 	_sprint_watchdog_timer.stop()
 	_look_back_watchdog_timer.stop()
@@ -305,6 +318,12 @@ func _begin_cinematic(
 		vignette_target,
 		cinematic_transition_duration
 	)
+	_cinematic_tween.tween_property(
+		_dimmer_material,
+		"shader_parameter/desaturation",
+		desaturation_target,
+		cinematic_transition_duration
+	)
 
 	_blur_tween = create_tween()
 	_blur_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -324,111 +343,25 @@ func _begin_cinematic(
 		maxf(cinematic_transition_duration - BLUR_ATTACK_DURATION, 0.05)
 	)
 
-	_prompt_delay_tween = create_tween()
-	_prompt_delay_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_prompt_delay_tween.set_ignore_time_scale(true)
-	_prompt_delay_tween.tween_interval(PROMPT_DELAY)
-	_prompt_delay_tween.tween_callback(
-		Callable(self, "_show_prompt").bind(transition_token)
-	)
-
-
-func _set_prompt_content(
-	is_look_back: bool,
-	is_slow_walk: bool = false,
-	is_door3_peek: bool = false
-) -> void:
-	_context_label.visible = is_slow_walk or is_door3_peek
-	if is_door3_peek:
-		_context_label.text = "TAKE A PEEK"
-	elif is_slow_walk:
-		_context_label.text = "SOMEONE CAN HEAR YOU..."
-	else:
-		_context_label.text = ""
-	_description_label.visible = is_door3_peek
-	_description_label.text = "WITHOUT EXPOSING YOUR WHOLE BODY" if is_door3_peek else ""
-	_instruction_label.visible = true
-	_peek_separator.visible = is_door3_peek
-	_peek_right_keycap.visible = is_door3_peek
-	_peek_action_label.visible = is_door3_peek
-	_action_label.visible = not is_door3_peek
-	_instruction_label.text = "HOLD"
-	if is_door3_peek:
-		_key_label.text = "Q"
-		_peek_separator.text = "/"
-		_peek_right_key_label.text = "E"
-		_peek_action_label.text = "— PEEK"
-		_keycap.custom_minimum_size.x = 42.0
-		_peek_right_keycap.custom_minimum_size.x = 42.0
-	elif is_slow_walk:
-		_key_label.text = "CTRL"
-		_action_label.text = "TO WALK SILENTLY"
-		_keycap.custom_minimum_size.x = 64.0
-	else:
-		_key_label.text = "ALT" if is_look_back else "SHIFT"
-		_action_label.text = "TO LOOK BACK" if is_look_back else "SPRINT"
-		_keycap.custom_minimum_size.x = 64.0 if not is_look_back else 52.0
-
-
-func _show_prompt(transition_token: int) -> void:
-	if transition_token != _transition_serial:
-		return
-	if _state not in [
-		TutorialState.SPRINT_CINEMATIC,
-		TutorialState.LOOK_BACK_CINEMATIC,
-		TutorialState.SLOW_WALK_CINEMATIC,
-		TutorialState.DOOR3_PEEK_CINEMATIC,
-	]:
-		return
-
-	_prompt_tween = create_tween()
-	_prompt_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_prompt_tween.set_ignore_time_scale(true)
-	_prompt_tween.set_trans(Tween.TRANS_SINE)
-	_prompt_tween.set_ease(Tween.EASE_OUT)
-	_prompt_tween.set_parallel(true)
-	_prompt_tween.tween_property(_prompt_row, "modulate:a", 1.0, PROMPT_FADE_DURATION)
-	_prompt_tween.tween_property(
-		_prompt_row,
-		"offset_top",
-		_prompt_top_offset,
-		PROMPT_FADE_DURATION
-	)
-	_prompt_tween.tween_property(
-		_prompt_row,
-		"offset_bottom",
-		_prompt_bottom_offset,
-		PROMPT_FADE_DURATION
-	)
-	_prompt_tween.set_parallel(false)
-	_prompt_tween.tween_callback(
-		Callable(self, "_on_prompt_fully_visible").bind(transition_token)
-	)
-
-
 func _on_prompt_fully_visible(transition_token: int) -> void:
 	if transition_token != _transition_serial:
 		return
 
 	if _state == TutorialState.SPRINT_CINEMATIC:
 		_state = TutorialState.SPRINT_WAITING
-		_countdown_bar.value = 1.0
-		_countdown_bar.visible = true
+		_presentation.call(&"show_countdown")
 		_sprint_response_timer.start(input_response_window_seconds)
 	elif _state == TutorialState.LOOK_BACK_CINEMATIC:
 		_state = TutorialState.LOOK_BACK_WAITING
-		_countdown_bar.value = 1.0
-		_countdown_bar.visible = true
+		_presentation.call(&"show_countdown")
 		_look_back_response_timer.start(input_response_window_seconds)
 	elif _state == TutorialState.SLOW_WALK_CINEMATIC:
 		_state = TutorialState.SLOW_WALK_WAITING
-		_countdown_bar.value = 1.0
-		_countdown_bar.visible = true
+		_presentation.call(&"show_countdown")
 		_slow_walk_response_timer.start(input_response_window_seconds)
 	elif _state == TutorialState.DOOR3_PEEK_CINEMATIC:
 		_state = TutorialState.DOOR3_PEEK_WAITING
-		_countdown_bar.value = 1.0
-		_countdown_bar.visible = true
+		_presentation.call(&"show_countdown")
 		_door3_peek_response_timer.start(input_response_window_seconds)
 
 
@@ -477,7 +410,6 @@ func _on_sprint_confirmed() -> void:
 	_sprint_confirmed = true
 	_sprint_response_timer.stop()
 	_sprint_watchdog_timer.stop()
-	_countdown_bar.visible = false
 
 	if _state == TutorialState.SPRINT_MONITORING:
 		if _is_tween_running(_cleanup_tween):
@@ -514,7 +446,6 @@ func _on_look_back_confirmed() -> void:
 	_state = TutorialState.LOOK_BACK_CONFIRMED
 	_look_back_response_timer.stop()
 	_look_back_watchdog_timer.stop()
-	_countdown_bar.visible = false
 	_begin_cleanup(TutorialState.COMPLETED)
 
 
@@ -532,7 +463,6 @@ func _on_slow_walk_confirmed() -> void:
 		return
 	_slow_walk_response_timer.stop()
 	_slow_walk_watchdog_timer.stop()
-	_countdown_bar.visible = false
 	_begin_cleanup(TutorialState.SLOW_WALK_CONFIRMED)
 
 
@@ -549,7 +479,6 @@ func _on_door3_peek_confirmed() -> void:
 		return
 	_door3_peek_response_timer.stop()
 	_door3_peek_watchdog_timer.stop()
-	_countdown_bar.visible = false
 	_begin_cleanup(TutorialState.DOOR3_PEEK_CONFIRMED)
 
 
@@ -586,11 +515,11 @@ func _update_countdown() -> void:
 		active_timer = _door3_peek_response_timer
 
 	if active_timer != null and not active_timer.is_stopped():
-		_countdown_bar.value = clampf(
+		_presentation.call(&"set_countdown_fraction", clampf(
 			active_timer.time_left / input_response_window_seconds,
 			0.0,
 			1.0
-		)
+		))
 
 
 func _on_sprint_response_timeout() -> void:
@@ -721,10 +650,8 @@ func _begin_cleanup(next_state: TutorialState) -> void:
 	_stop_all_timers()
 	_kill_tween(_cinematic_tween)
 	_kill_tween(_blur_tween)
-	_kill_tween(_prompt_delay_tween)
-	_kill_tween(_prompt_tween)
 	_kill_tween(_cleanup_tween)
-	_countdown_bar.visible = false
+	_presentation.call(&"animate_out", effect_fade_out_duration)
 	_cleanup_next_state = next_state
 
 	if next_state == TutorialState.SPRINT_TRANSITION:
@@ -768,6 +695,12 @@ func _begin_cleanup(next_state: TutorialState) -> void:
 		0.0,
 		effect_fade_out_duration
 	)
+	_cleanup_tween.tween_property(
+		_dimmer_material,
+		"shader_parameter/desaturation",
+		0.0,
+		effect_fade_out_duration
+	)
 	_cleanup_tween.tween_method(
 		_set_blur_envelope,
 		Vector2(
@@ -777,7 +710,6 @@ func _begin_cleanup(next_state: TutorialState) -> void:
 		Vector2.ZERO,
 		effect_fade_out_duration
 	)
-	_cleanup_tween.tween_property(_prompt_row, "modulate:a", 0.0, effect_fade_out_duration)
 	_cleanup_tween.set_parallel(false)
 	_cleanup_tween.tween_callback(
 		Callable(self, "_finish_cleanup").bind(cleanup_token)
@@ -790,7 +722,7 @@ func _finish_cleanup(cleanup_token: int) -> void:
 
 	_owns_time_scale = false
 	_set_shader_defaults()
-	_countdown_bar.visible = false
+	_presentation.call(&"reset")
 	_visual_root.visible = false
 
 	match _cleanup_next_state:
@@ -833,9 +765,11 @@ func _set_shader_defaults() -> void:
 	_dimmer_material.set_shader_parameter("vignette_radius", vignette_radius)
 	_dimmer_material.set_shader_parameter("vignette_feather", vignette_feather)
 	_dimmer_material.set_shader_parameter("radial_blur_strength", 0.0)
+	_dimmer_material.set_shader_parameter("radial_blur_samples", radial_blur_sample_count)
 	_dimmer_material.set_shader_parameter("center_sharpness", blur_center_sharpness)
 	_dimmer_material.set_shader_parameter("peripheral_blur_falloff", peripheral_blur_falloff)
 	_dimmer_material.set_shader_parameter("blur_fade_intensity", 0.0)
+	_dimmer_material.set_shader_parameter("desaturation", 0.0)
 	_dimmer_material.set_shader_parameter(
 		"focal_point",
 		Vector2(clampf(blur_focal_point.x, 0.0, 1.0), clampf(blur_focal_point.y, 0.0, 1.0))
@@ -878,8 +812,6 @@ func _cancel_sequence() -> void:
 	_stop_all_timers()
 	_kill_tween(_cinematic_tween)
 	_kill_tween(_blur_tween)
-	_kill_tween(_prompt_delay_tween)
-	_kill_tween(_prompt_tween)
 	_kill_tween(_cleanup_tween)
 	_first_chase_tutorial_pending = false
 	_slow_walk_tutorial_pending = false
@@ -889,8 +821,9 @@ func _cancel_sequence() -> void:
 		_owns_time_scale = false
 	_bass_drop_player.stop()
 	_door3_peek_bass_drop_player.stop()
+	_slow_walk_bass_drop_player.stop()
 	_set_shader_defaults()
-	_countdown_bar.visible = false
+	_presentation.call(&"reset")
 	_visual_root.visible = false
 	_state = TutorialState.CANCELLED
 
@@ -900,8 +833,6 @@ func _exit_tree() -> void:
 	_stop_all_timers()
 	_kill_tween(_cinematic_tween)
 	_kill_tween(_blur_tween)
-	_kill_tween(_prompt_delay_tween)
-	_kill_tween(_prompt_tween)
 	_kill_tween(_cleanup_tween)
 	if _owns_time_scale:
 		Engine.time_scale = _time_scale_before_cinematic
@@ -910,5 +841,9 @@ func _exit_tree() -> void:
 		_bass_drop_player.stop()
 	if is_instance_valid(_door3_peek_bass_drop_player):
 		_door3_peek_bass_drop_player.stop()
+	if is_instance_valid(_slow_walk_bass_drop_player):
+		_slow_walk_bass_drop_player.stop()
 	if is_instance_valid(_dimmer_material):
 		_set_shader_defaults()
+	if is_instance_valid(_presentation):
+		_presentation.call(&"reset")

@@ -13,7 +13,6 @@
 [ext_resource type="Texture2D" uid="uid://mjyd0xi7wc0v" path="res://blender/room2_shell_Horror_Stain_10-512x512.png" id="8_y8xiq"]
 [ext_resource type="Texture2D" uid="uid://cwg82bv4g5q3v" path="res://materials/props/props1_Armchair_05.png" id="12_y8xiq"]
 [ext_resource type="Script" uid="uid://om6qlojv4f4y" path="res://levels/room2_slow_walk_trigger.gd" id="13_slow_walk_trigger"]
-[ext_resource type="AudioStream" uid="uid://dtc2vcnt05pof" path="res://sounds/door_knocking.mp3" id="14_room2_response"]
 [ext_resource type="Script" path="res://levels/room2_door3_approach_cue.gd" id="15_door3_approach_cue"]
 [ext_resource type="Script" path="res://levels/room2_door3_peek_trigger.gd" id="16_door3_peek_trigger"]
 
@@ -1179,13 +1178,6 @@ script = ExtResource("13_slow_walk_trigger")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Room2SlowWalkTutorialTrigger"]
 shape = SubResource("BoxShape3D_Room2SlowWalkTrigger")
-
-[node name="DistantResponse" type="AudioStreamPlayer3D" parent="Room2SlowWalkTutorialTrigger"]
-position = Vector3(-3.1, -0.3, 3.8)
-stream = ExtResource("14_room2_response")
-volume_db = -16.0
-unit_size = 3.0
-max_distance = 28.0
 
 [node name="ResponseDelay" type="Timer" parent="Room2SlowWalkTutorialTrigger"]
 process_mode = 3
