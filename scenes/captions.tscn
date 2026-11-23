@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://bv70x6f4bjkwg"]
+
+[ext_resource type="Script" uid="uid://cdwl1e6xnthbg" path="res://scenes/captions.gd" id="1_8e4do"]
+[ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://materials/fonts/bulletinV1.ttf" id="1_tao7l"]
+[ext_resource type="AudioStream" uid="uid://cy8w13nebpudx" path="res://sounds/captions.mp3" id="3_71oao"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_u0ya7"]
+font = ExtResource("1_tao7l")
+font_size = 20
+
+[node name="Captions" type="CanvasLayer" unique_id=1188184802]
+layer = 20
+script = ExtResource("1_8e4do")
+
+[node name="Label" type="Label" parent="." unique_id=1069137145]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 185.0
+offset_top = -112.0
+offset_right = 185.0
+offset_bottom = -84.0
+grow_horizontal = 2
+grow_vertical = 0
+size_flags_horizontal = 4
+label_settings = SubResource("LabelSettings_u0ya7")
+
+[node name="TypeSound" type="AudioStreamPlayer" parent="." unique_id=1699971504]
+stream = ExtResource("3_71oao")

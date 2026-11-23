@@ -1,0 +1,105 @@
+extends Node
+
+@onready var radio_sfx: AudioStreamPlayer = $"../Radio/RadioStatic"
+@onready var living_room: Node = $"../NavigationRegion3D/LivingRoom"
+@onready var radio_cam: Camera3D = get_tree().current_scene.find_child("RadioCam", true, false)
+@onready var switch_sfx: AudioStreamPlayer = get_node_or_null("../LightSwitch/SwitchClick")
+
+var _lights: Array = []
+var _light_base := {}
+var _emissive: Array = []
+var _player: Node
+var _prev_cam: Camera3D
+var _started := false
+
+func _ready() -> void:
+	_prepare_lights()
+	_set_power(0.0)
+	await get_tree().create_timer(1.5).timeout
+	if not _started:
+		await Captions.show_caption("Now..where's the light switch...", 2.0)
+
+func turn_on_lights() -> void:
+	if _started:
+		return
+	_started = true
+	if switch_sfx:
+		switch_sfx.play()
+	_set_power(1.0)
+	await get_tree().create_timer(1.5).timeout
+	await _run_intro()
+
+func _run_intro() -> void:
+	await Captions.show_caption("Long day.", 1.2)
+	await Captions.show_caption("I should eat something before going to bed.", 1.5)
+	await get_tree().create_timer(1.0).timeout
+
+	_focus_radio()
+	radio_sfx.play()
+	await Captions.show_caption("[Radio] Severe storm warning for the area.", 1.8, 0.03)
+	await Captions.show_caption("[Radio] Heavy rain and thunderstorms expected through the night.", 1.6, 0.03)
+	await Captions.show_caption("[Radio] Stay indoors... and keep your flashlights ready.", 2.4, 0.03)
+	await Captions.show_caption("[Radio] ...stay inside.", 1.8, 0.06)
+	if radio_sfx.playing:
+		await radio_sfx.finished
+	_release_focus()
+	await Captions.show_caption("Great. Just what I needed.", 1.2)
+
+	await flicker_lights()
+	await Captions.show_caption("...Of course.", 1.2)
+	await Captions.show_caption("Where did I put that flashlight?", 2.0)
+
+func _focus_radio() -> void:
+	_player = get_tree().get_first_node_in_group("player")
+	_prev_cam = get_viewport().get_camera_3d()
+	if radio_cam == null:
+		push_warning("RadioCam not found")
+		return
+	if _player:
+		_player.set_physics_process(false)
+		_player.set_process_unhandled_input(false)
+	radio_cam.make_current()
+	var forward := -radio_cam.global_transform.basis.z
+	var tw := create_tween()
+	tw.tween_property(radio_cam, "global_position", radio_cam.global_position + forward * 0.4, 12.0)
+
+func _release_focus() -> void:
+	if _prev_cam:
+		_prev_cam.make_current()
+	if _player:
+		_player.set_physics_process(true)
+		_player.set_process_unhandled_input(true)
+
+func _prepare_lights() -> void:
+	if living_room == null:
+		push_warning("LivingRoom not found")
+		return
+	for n in living_room.find_children("*", "Light3D", true, false):
+		if n.name != "Lightning":
+			_lights.append(n)
+			_light_base[n] = n.light_energy
+	for m in living_room.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(i) as StandardMaterial3D
+			if mat and mat.emission_enabled:
+				var copy := mat.duplicate() as StandardMaterial3D
+				mi.set_surface_override_material(i, copy)
+				_emissive.append({"mat": copy, "base": copy.emission_energy_multiplier})
+	print("lights found: ", _lights.size(), " | emissive found: ", _emissive.size())
+
+func _set_power(level: float) -> void:
+	for l in _lights:
+		l.light_energy = _light_base[l] * level
+	for e in _emissive:
+		e["mat"].emission_energy_multiplier = e["base"] * level
+
+func flicker_lights() -> void:
+	for i in 6:
+		_set_power(0.0)
+		await get_tree().create_timer(randf_range(0.05, 0.2)).timeout
+		_set_power(1.0)
+		await get_tree().create_timer(randf_range(0.05, 0.3)).timeout
+	_set_power(0.3)
