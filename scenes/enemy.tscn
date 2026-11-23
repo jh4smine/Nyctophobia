@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://1bdxf11icut8" path="res://enemy/enemy_perception.gd" id="2_perception"]
 [ext_resource type="Script" uid="uid://chr8h8kwn4vio" path="res://enemy/enemy_chase_brain.gd" id="3_chase"]
 [ext_resource type="Script" uid="uid://dlo18r3ue2us7" path="res://enemy/enemy_flashlight_vulnerability.gd" id="4_flashlight"]
-[ext_resource type="AudioStream" uid="uid://wyo3ygdjost8" path="res://sounds/walk.mp3" id="5_phase6b_clue"]
+[ext_resource type="AudioStream" uid="uid://wyo3ygdjost8" path="res://assets/sounds/walk.mp3" id="5_phase6b_clue"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_enemy"]
 radius = 0.28

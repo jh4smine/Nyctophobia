@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://6en26yew5ym4"]
 
-[ext_resource type="Script" path="res://script/setting.gd" id="1_7k1fe"]
-[ext_resource type="FontFile" path="res://assets/Inter-Variable.ttf" id="2_7k1fe"]
-[ext_resource type="Texture2D" path="res://assets/Gemini_Generated_Image (1).jpeg" id="2_scrng"]
-[ext_resource type="FontVariation" path="res://assets/CormorantGaramond-Light.tres" id="brand_font"]
+[ext_resource type="Script" path="res://assets/UI/script/setting.gd" id="1_7k1fe"]
+[ext_resource type="FontFile" path="res://assets/UI/font/Inter-Variable.ttf" id="2_7k1fe"]
+[ext_resource type="Texture2D" path="res://assets/UI/background/Gemini_Generated_Image (1).jpeg" id="2_scrng"]
+[ext_resource type="FontVariation" path="res://assets/UI/font/CormorantGaramond-Light.tres" id="brand_font"]
 
 [node name="ControlSetting" type="Control" unique_id=2056783263]
 layout_mode = 3

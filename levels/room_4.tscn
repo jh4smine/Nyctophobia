@@ -6,9 +6,9 @@
 [ext_resource type="Texture2D" uid="uid://drww2uc36jqe7" path="res://assets/SBS - Base Materials Pack 512x512/Base Materials 512x512/Concrete/Mat_Concrete_Gray_04-512x512.png" id="4_h2eug"]
 [ext_resource type="Texture2D" uid="uid://mjyd0xi7wc0v" path="res://blender/room2_shell_Horror_Stain_10-512x512.png" id="5_eo5r8"]
 [ext_resource type="Texture2D" uid="uid://ci1hgpbddtk30" path="res://blender/room2_shell_Mat_Concrete_Gray_05-512x512.png" id="5_h2eug"]
-[ext_resource type="Texture2D" uid="uid://dji0jp41e7kdg" path="res://materials/props/lights_albedo_2.png" id="8_5d7sd"]
-[ext_resource type="PackedScene" uid="uid://cdqau30jsqg4o" path="res://materials/props/room4_props.blend" id="8_s8576"]
-[ext_resource type="Texture2D" uid="uid://3syeeu4y62e4" path="res://materials/props/lights_roughness_3.png" id="9_16bkj"]
+[ext_resource type="Texture2D" uid="uid://dji0jp41e7kdg" path="res://assets/props/lights_albedo_2.png" id="8_5d7sd"]
+[ext_resource type="PackedScene" uid="uid://cdqau30jsqg4o" path="res://assets/props/room4_props.blend" id="8_s8576"]
+[ext_resource type="Texture2D" uid="uid://3syeeu4y62e4" path="res://assets/props/lights_roughness_3.png" id="9_16bkj"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_toyot"]
 albedo_texture = ExtResource("4_h2eug")

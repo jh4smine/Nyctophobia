@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dx70orfwdnas2"
+path="res://.godot/imported/switch .mp3-44759541c7c36f3ac05e4e5937ac4b42.mp3str"
+
+[deps]
+
+source_file="res://assets/sounds/switch .mp3"
+dest_files=["res://.godot/imported/switch .mp3-44759541c7c36f3ac05e4e5937ac4b42.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cpgcdav2xnbuw"
+path="res://.godot/imported/bsmnt ambiance.mp3-4ead4a3ad6c77f6862d59570b7914f5e.mp3str"
+
+[deps]
+
+source_file="res://assets/sounds/bsmnt ambiance.mp3"
+dest_files=["res://.godot/imported/bsmnt ambiance.mp3-4ead4a3ad6c77f6862d59570b7914f5e.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0.0
+bpm=0.0
+beat_count=0
+bar_beats=4

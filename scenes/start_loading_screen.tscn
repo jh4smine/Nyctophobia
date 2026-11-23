@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://xhgtyd86t40s"]
 
-[ext_resource type="Texture2D" path="res://assets/Gemini_Generated_Image_jqo1o9jqo1o9jqo1.jpg" id="1_yr426"]
+[ext_resource type="Texture2D" path="res://assets/UI/background/Gemini_Generated_Image_jqo1o9jqo1o9jqo1.jpg" id="1_yr426"]
 
 [node name="StartLoadingScreen" type="Node2D" unique_id=1533175532]
 

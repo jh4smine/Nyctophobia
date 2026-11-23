@@ -1,9 +1,0 @@
-[gd_resource type="FontVariation" load_steps=2 format=3]
-
-[ext_resource type="FontFile" uid="uid://v0jas2ay26qx" path="res://assets/CormorantGaramond-Variable.ttf" id="1_cormorant"]
-
-[resource]
-base_font = ExtResource("1_cormorant")
-variation_opentype = {
-"wght": 300.0
-}

@@ -5,16 +5,16 @@
 [ext_resource type="Texture2D" uid="uid://d4n4bxctm524o" path="res://blender/hallway_shell_Horror_Floor_09-512x512.png" id="3_boad6"]
 [ext_resource type="Script" uid="uid://cy5tlgwlxu7oh" path="res://player/stair_ray.gd" id="3_g1dw6"]
 [ext_resource type="Texture2D" uid="uid://cfoashocpj3c0" path="res://blender/room2_shell_Horror_Metal_02-512x512.png" id="4_boad6"]
-[ext_resource type="AudioStream" uid="uid://bl7fxvmrlrx7y" path="res://sounds/Panting.mp3" id="4_yw30f"]
-[ext_resource type="AudioStream" uid="uid://wyo3ygdjost8" path="res://sounds/walk.mp3" id="5_walk"]
-[ext_resource type="AudioStream" path="res://sounds/flashlight_on.wav" id="6_flashlight_toggle"]
-[ext_resource type="AudioStream" path="res://sounds/flashlight_off.mp3" id="7_flashlight_off"]
-[ext_resource type="AudioStream" path="res://sounds/first_encounter_with_enemy.mp3" id="8_first_encounter"]
-[ext_resource type="AudioStream" uid="uid://c72y822nf2rtx" path="res://sounds/intense_heartbeat.mp3" id="9_heartbeat"]
+[ext_resource type="AudioStream" uid="uid://bl7fxvmrlrx7y" path="res://assets/sounds/Panting.mp3" id="4_yw30f"]
+[ext_resource type="AudioStream" uid="uid://wyo3ygdjost8" path="res://assets/sounds/walk.mp3" id="5_walk"]
+[ext_resource type="AudioStream" path="res://assets/sounds/flashlight_on.wav" id="6_flashlight_toggle"]
+[ext_resource type="AudioStream" path="res://assets/sounds/flashlight_off.mp3" id="7_flashlight_off"]
+[ext_resource type="AudioStream" path="res://assets/sounds/first_encounter_with_enemy.mp3" id="8_first_encounter"]
+[ext_resource type="AudioStream" uid="uid://c72y822nf2rtx" path="res://assets/sounds/intense_heartbeat.mp3" id="9_heartbeat"]
 [ext_resource type="Script" path="res://scenes/interaction_mouse_icon.gd" id="10_mouse_icon"]
 [ext_resource type="Script" path="res://player/first_chase_sprint_tutorial.gd" id="11_first_chase_tutorial"]
 [ext_resource type="Shader" path="res://player/first_chase_sprint_tutorial.gdshader" id="12_first_chase_shader"]
-[ext_resource type="AudioStream" path="res://sounds/bass_drop.mp3" id="13_bass_drop"]
+[ext_resource type="AudioStream" path="res://assets/sounds/bass_drop.mp3" id="13_bass_drop"]
 [ext_resource type="Script" path="res://player/tutorial_presentation.gd" id="14_tutorial_presentation"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_FirstChaseEffects"]
@@ -182,9 +182,9 @@ mouse_filter = 2
 [node name="Narrative" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack" unique_id=2011425804]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.522, 0.553, 0.569, 1)
-theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.04, 0.6)
-theme_override_constants/outline_size = 1
+theme_override_colors/font_color = Color(0.831, 0.761, 0.604, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.035, 0.04, 1)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 16
 text = "SOMEONE CAN HEAR YOU..."
 horizontal_alignment = 1
