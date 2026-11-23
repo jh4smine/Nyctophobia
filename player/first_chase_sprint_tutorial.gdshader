@@ -5,7 +5,7 @@ uniform float darkness_opacity : hint_range(0.0, 0.75) = 0.0;
 uniform float vignette_intensity : hint_range(0.0, 0.7) = 0.0;
 uniform float vignette_radius : hint_range(0.3, 1.0) = 0.58;
 uniform float vignette_feather : hint_range(0.1, 0.8) = 0.42;
-uniform float radial_blur_strength : hint_range(0.0, 0.25) = 0.0;
+uniform float radial_blur_strength : hint_range(0.0, 0.4) = 0.0;
 uniform float center_sharpness : hint_range(0.0, 0.5) = 0.18;
 uniform float peripheral_blur_falloff : hint_range(0.5, 2.5) = 1.35;
 uniform float blur_fade_intensity : hint_range(0.0, 1.0) = 0.0;
@@ -44,7 +44,9 @@ void fragment() {
 			vec2 sample_aspect_uv = pixel_aspect_uv + toward_focal_point * sample_span * fraction;
 			vec2 sample_uv = vec2(sample_aspect_uv.x / aspect_ratio, sample_aspect_uv.y);
 			sample_uv = clamp(sample_uv, vec2(0.0), vec2(1.0));
-			float sample_weight = 1.0 - fraction * 0.2;
+			// Slightly favor samples farther toward the focal point to lengthen
+			// the peripheral streaks while retaining the current pixel center.
+			float sample_weight = mix(0.9, 1.15, fraction);
 			radial_blur += textureLod(screen_texture, sample_uv, 0.0).rgb * sample_weight;
 			accumulated_weight += sample_weight;
 		}

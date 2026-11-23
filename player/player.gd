@@ -1,6 +1,8 @@
 
 extends CharacterBody3D
 
+signal sprint_state_changed(is_active: bool)
+
 var speed: float = 0.0
 @onready var _first_chase_sprint_tutorial: Node = $FirstChaseSprintTutorial
 
@@ -224,6 +226,17 @@ func on_enemy_active_chase_started() -> void:
 	_first_chase_sprint_tutorial_started = true
 	if is_instance_valid(_first_chase_sprint_tutorial):
 		_first_chase_sprint_tutorial.call(&"activate")
+
+
+func is_sprinting_active() -> bool:
+	return _was_sprinting
+
+
+func is_looking_behind_active(minimum_angle_degrees: float = 145.0) -> bool:
+	return (
+		is_looking_behind
+		and absf(current_look_angle) >= deg_to_rad(clampf(minimum_angle_degrees, 0.0, 180.0))
+	)
 
 
 func _ready() -> void:
@@ -581,7 +594,10 @@ func _physics_process(delta: float) -> void:
 	horizontal_velocity = forward_axis * forward_velocity + lateral_axis * lateral_velocity
 	velocity.x = horizontal_velocity.x
 	velocity.z = horizontal_velocity.z
+	var sprint_state_did_change: bool = _was_sprinting != is_sprinting
 	_was_sprinting = is_sprinting
+	if sprint_state_did_change:
+		sprint_state_changed.emit(is_sprinting)
 
 	var look_x: float = Input.get_axis("look_left", "look_right")
 	var look_y: float = Input.get_axis("look_up", "look_down")
