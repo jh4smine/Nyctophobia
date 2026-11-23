@@ -39,7 +39,9 @@ enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 @export_range(0.5, 5.0, 0.1) var flashlight_stagger_cooldown: float = 3.0
 @export_range(0.5, 5.0, 0.1) var flashlight_retreat_duration: float = 2.4
 @export_range(4.0, 30.0, 0.5) var flashlight_retreat_cooldown: float = 12.0
-@export_range(2.0, 10.0, 0.5) var flashlight_retreat_distance: float = 4.5
+@export_range(1.0, 6.0, 0.5) var flashlight_retreat_distance: float = 3.0
+@export_range(2.0, 12.0, 0.5) var flashlight_retreat_max_player_distance: float = 7.0
+@export_range(2.0, 6.0, 0.25) var flashlight_retreat_close_pressure_distance: float = 3.5
 @export_group("Stalking")
 @export_range(0.0, 1.0, 0.05) var stalking_glimpse_probability: float = 0.50
 @export_range(0.0, 1.0, 0.05) var stalking_trail_follow_probability: float = 0.35
@@ -354,6 +356,8 @@ func _physics_process(delta: float) -> void:
 	elif _flashlight_retreat_route_pending:
 		if _flashlight_retreat_route_is_complete():
 			_flashlight_retreat_route_pending = false
+			print("[AI] FLASHLIGHT: Recovery completed")
+			print("[AI] FLASHLIGHT: Resuming %s behavior" % get_state_name())
 		else:
 			_flashlight_retreat_route_remaining = maxf(
 				0.0,
@@ -363,6 +367,8 @@ func _physics_process(delta: float) -> void:
 				return
 			_enemy.call(&"stop_moving")
 			_flashlight_retreat_route_pending = false
+			print("[AI] FLASHLIGHT: Recovery completed - retreat route timed out")
+			print("[AI] FLASHLIGHT: Resuming %s behavior" % get_state_name())
 	if _flashlight_retreat_route_pending:
 		return
 	if _flashlight_stagger_remaining > 0.0:
@@ -415,13 +421,30 @@ func get_state_name() -> String:
 	return BehaviorState.keys()[_state]
 
 
+func is_flashlight_exposure_available() -> bool:
+	return (
+		_enemy != null
+		and is_instance_valid(_enemy)
+		and _enemy.is_visible_in_tree()
+		and not _is_phase6b_stalk_mode()
+	)
+
+
 func begin_flashlight_stagger() -> void:
-	if _enemy == null or _flashlight_reaction_active or _is_flashlight_retreat_in_progress():
+	if _enemy == null or not is_instance_valid(_enemy):
+		print("[AI] FLASHLIGHT: Strong reaction suppressed - enemy unavailable")
 		return
-	if _flashlight_stagger_cooldown_remaining > 0.0:
+	if _flashlight_reaction_active or _is_flashlight_retreat_in_progress():
+		print("[AI] FLASHLIGHT: Strong reaction suppressed - another reaction is active")
 		return
 	if _is_phase6b_stalk_mode():
-		print("[AI] PHASE 6B: Operation interrupted - flashlight exposure")
+		print("[AI] FLASHLIGHT: Strong reaction suppressed - Phase 6 reposition is resolving")
+		return
+	if _flashlight_stagger_cooldown_remaining > 0.0:
+		print("[AI] FLASHLIGHT: Strong reaction resisted - stagger cooldown active")
+		return
+	if _stalk_mode != StalkMode.NONE:
+		print("[AI] PHASE 6: Stalking interrupted by strong flashlight exposure")
 		_cancel_stalking()
 	_flashlight_reaction_active = true
 	_flashlight_stagger_remaining = flashlight_stagger_duration
@@ -432,7 +455,7 @@ func begin_flashlight_stagger() -> void:
 
 
 func begin_flashlight_retreat(source_position: Vector3) -> bool:
-	if _enemy == null:
+	if _enemy == null or not is_instance_valid(_enemy):
 		print("[AI] FLASHLIGHT: Retreat rejected - enemy unavailable")
 		return false
 	if _is_flashlight_retreat_in_progress():
@@ -441,19 +464,35 @@ func begin_flashlight_retreat(source_position: Vector3) -> bool:
 	if _flashlight_retreat_cooldown_remaining > 0.0:
 		print("[AI] FLASHLIGHT: Retreat rejected - cooldown active")
 		return false
+	if _is_phase6b_stalk_mode():
+		print("[AI] FLASHLIGHT: Retreat rejected - Phase 6 reposition is resolving")
+		return false
+	var player_distance: float = _horizontal_distance(_enemy.global_position, source_position)
+	if player_distance > flashlight_retreat_max_player_distance:
+		print("[AI] FLASHLIGHT: Retreat rejected - player is outside pressure distance")
+		return false
+	var is_under_pressure: bool = (
+		_state in [BehaviorState.CHASE, BehaviorState.INVESTIGATE, BehaviorState.SEARCH]
+		or _stalk_mode in [StalkMode.OBSERVE, StalkMode.TRAVEL, StalkMode.WATCHING]
+	)
+	if not is_under_pressure and player_distance > flashlight_retreat_close_pressure_distance:
+		print("[AI] FLASHLIGHT: Retreat rejected - enemy is not under active pressure")
+		return false
 	var destination_result: Dictionary = _get_flashlight_retreat_destination(source_position)
 	if destination_result.is_empty():
 		print("[AI] FLASHLIGHT: Retreat rejected - no valid navigation route")
 		return false
 	var destination: Vector3 = destination_result["position"]
+	var has_nearby_cover: bool = bool(destination_result.get("covered", false))
+	if not has_nearby_cover and player_distance > flashlight_retreat_close_pressure_distance:
+		print("[AI] FLASHLIGHT: Retreat rejected - no nearby cover")
+		return false
 	if destination.distance_to(_enemy.global_position) < 1.5:
 		print("[AI] FLASHLIGHT: Retreat rejected - destination too close")
 		return false
 
 	if _stalk_mode == StalkMode.WATCHING:
 		print("[AI] FLASHLIGHT: Watching interrupted by accepted retreat")
-	elif _is_phase6b_stalk_mode():
-		print("[AI] FLASHLIGHT: Phase 6 reposition interrupted by accepted retreat")
 	_cancel_stalking()
 	_stalk_cooldown_remaining = maxf(_stalk_cooldown_remaining, stalking_cooldown)
 	_flashlight_reaction_active = true
@@ -468,8 +507,8 @@ func begin_flashlight_retreat(source_position: Vector3) -> bool:
 	_remember_stalk_destination(destination)
 	_enemy.call(&"move_to", _flashlight_retreat_destination, "FLASHLIGHT:retreat")
 	print("[AI] FLASHLIGHT: Retreat accepted")
-	print("[AI] FLASHLIGHT: Moving toward cover at %s" % destination)
-	print("[AI] FLASHLIGHT: Recovery started")
+	print("[AI] FLASHLIGHT: Recovering from exposure")
+	print("[AI] FLASHLIGHT: Moving to validated retreat destination at %s" % destination)
 	_play_flashlight_feedback_cue()
 	_log("The enemy recoils from the sustained flashlight beam!")
 	return true
@@ -563,8 +602,13 @@ func _finish_flashlight_reaction() -> void:
 	var was_retreat: bool = _flashlight_retreat_remaining > 0.0 or _flashlight_retreat_route_pending
 	_flashlight_reaction_active = false
 	_flashlight_retreat_remaining = 0.0
-	if was_retreat:
-		print("[AI] FLASHLIGHT: Recovery complete - resuming %s behavior" % get_state_name())
+	if was_retreat and not _flashlight_retreat_route_pending:
+		print("[AI] FLASHLIGHT: Recovery completed")
+		print("[AI] FLASHLIGHT: Resuming %s behavior" % get_state_name())
+	elif was_retreat:
+		print("[AI] FLASHLIGHT: Retreat window ended - waiting for route resolution")
+	else:
+		print("[AI] FLASHLIGHT: Strong reaction ended")
 	match _state:
 		BehaviorState.PATROL:
 			_cancel_stalking()
@@ -685,6 +729,13 @@ func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 				_log("Searching the area for the player...")
 	_state = next_state
 	_enemy.call(&"set_chase_mode", next_state == BehaviorState.CHASE)
+	if previous_state != BehaviorState.CHASE and next_state == BehaviorState.CHASE:
+		if (
+			is_instance_valid(_current_target)
+			and _current_target.is_in_group(&"player")
+			and _current_target.has_method(&"on_enemy_active_chase_started")
+		):
+			_current_target.call_deferred(&"on_enemy_active_chase_started")
 	if next_state != BehaviorState.INVESTIGATE:
 		if next_state != BehaviorState.SEARCH:
 			_active_investigation_tier = SoundTier.NONE

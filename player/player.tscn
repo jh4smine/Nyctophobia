@@ -12,6 +12,66 @@
 [ext_resource type="AudioStream" path="res://sounds/first_encounter_with_enemy.mp3" id="8_first_encounter"]
 [ext_resource type="AudioStream" uid="uid://c72y822nf2rtx" path="res://sounds/intense_heartbeat.mp3" id="9_heartbeat"]
 [ext_resource type="Script" path="res://scenes/interaction_mouse_icon.gd" id="10_mouse_icon"]
+[ext_resource type="Script" path="res://player/first_chase_sprint_tutorial.gd" id="11_first_chase_tutorial"]
+[ext_resource type="Shader" path="res://player/first_chase_sprint_tutorial.gdshader" id="12_first_chase_shader"]
+[ext_resource type="AudioStream" path="res://sounds/bass_drop.mp3" id="13_bass_drop"]
+[ext_resource type="Script" path="res://player/tutorial_presentation.gd" id="14_tutorial_presentation"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_FirstChaseEffects"]
+resource_local_to_scene = true
+shader = ExtResource("12_first_chase_shader")
+shader_parameter/darkness_opacity = 0.0
+shader_parameter/vignette_intensity = 0.0
+shader_parameter/vignette_radius = 0.6
+shader_parameter/vignette_feather = 0.4
+shader_parameter/radial_blur_strength = 0.0
+shader_parameter/radial_blur_samples = 10
+shader_parameter/center_sharpness = 0.2
+shader_parameter/peripheral_blur_falloff = 1.15
+shader_parameter/blur_fade_intensity = 0.0
+shader_parameter/focal_point = Vector2(0.5, 0.5)
+shader_parameter/desaturation = 0.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_TutorialKeycap"]
+bg_color = Color(0.125, 0.137, 0.149, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.506, 0.455, 0.369, 0.88)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0.01, 0.01, 0.012, 0.75)
+shadow_size = 3
+shadow_offset = Vector2(0, 2)
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_TutorialCountdownBackground"]
+bg_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_TutorialCountdownFill"]
+bg_color = Color(0.506, 0.455, 0.369, 0.9)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_toyot"]
 
@@ -71,6 +131,173 @@ theme_override_font_sizes/font_size = 16
 vertical_alignment = 1
 text = "LEFT CLICK TO INTERACT"
 mouse_filter = 2
+
+[node name="FirstChaseSprintTutorial" type="CanvasLayer" parent="." unique_id=2011425795]
+layer = 5
+script = ExtResource("11_first_chase_tutorial")
+
+[node name="VisualRoot" type="Control" parent="FirstChaseSprintTutorial" unique_id=2011425796]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("14_tutorial_presentation")
+
+[node name="Dimmer" type="ColorRect" parent="FirstChaseSprintTutorial/VisualRoot" unique_id=2011425797]
+material = SubResource("ShaderMaterial_FirstChaseEffects")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="TutorialLayout" type="MarginContainer" parent="FirstChaseSprintTutorial/VisualRoot" unique_id=2011425798]
+anchors_preset = 0
+anchor_left = 0.08
+anchor_top = 0.60
+anchor_right = 0.92
+anchor_bottom = 0.88
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+mouse_filter = 2
+
+[node name="TutorialStack" type="VBoxContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+mouse_filter = 2
+
+[node name="Narrative" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack" unique_id=2011425804]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.522, 0.553, 0.569, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.04, 0.6)
+theme_override_constants/outline_size = 1
+theme_override_font_sizes/font_size = 16
+text = "SOMEONE CAN HEAR YOU..."
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="InstructionRow" type="HBoxContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+mouse_filter = 2
+
+[node name="Hold" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow" unique_id=2011425799]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
+theme_override_font_sizes/font_size = 17
+text = "HOLD"
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="KeyGroup" type="HBoxContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+mouse_filter = 2
+
+[node name="Keycap" type="PanelContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow/KeyGroup" unique_id=2011425800]
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_TutorialKeycap")
+mouse_filter = 2
+
+[node name="Key" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow/KeyGroup/Keycap" unique_id=2011425801]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
+theme_override_font_sizes/font_size = 17
+text = "SHIFT"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="PeekSeparator" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow/KeyGroup"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.522, 0.553, 0.569, 1)
+theme_override_font_sizes/font_size = 16
+text = "/"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+visible = false
+
+[node name="PeekRightKeycap" type="PanelContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow/KeyGroup"]
+custom_minimum_size = Vector2(42, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_TutorialKeycap")
+mouse_filter = 2
+visible = false
+
+[node name="PeekRightKey" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow/KeyGroup/PeekRightKeycap"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
+theme_override_font_sizes/font_size = 17
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Action" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow" unique_id=2011425802]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
+theme_override_font_sizes/font_size = 17
+text = "TO WALK QUIETLY"
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="CountdownSpacing" type="MarginContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack"]
+layout_mode = 2
+theme_override_constants/margin_top = 4
+mouse_filter = 2
+
+[node name="CountdownCenter" type="CenterContainer" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/CountdownSpacing"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Countdown" type="ProgressBar" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/CountdownSpacing/CountdownCenter"]
+custom_minimum_size = Vector2(260, 2)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_TutorialCountdownBackground")
+theme_override_styles/fill = SubResource("StyleBoxFlat_TutorialCountdownFill")
+min_value = 0.0
+max_value = 1.0
+value = 1.0
+show_percentage = false
+mouse_filter = 2
+visible = false
+
+[node name="BassDropSound" type="AudioStreamPlayer" parent="FirstChaseSprintTutorial" unique_id=2011425803]
+stream = ExtResource("13_bass_drop")
+volume_db = -10.0
+pitch_scale = 1.0
+autoplay = false
+
+[node name="Door3PeekBassDropSound" type="AudioStreamPlayer" parent="FirstChaseSprintTutorial"]
+stream = ExtResource("13_bass_drop")
+volume_db = -12.0
+pitch_scale = 1.0
+autoplay = false
+
+[node name="SlowWalkBassDropSound" type="AudioStreamPlayer" parent="FirstChaseSprintTutorial"]
+stream = ExtResource("13_bass_drop")
+volume_db = -12.0
+pitch_scale = 1.0
+autoplay = false
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1602730135]
 transform = Transform3D(0.8, -1.4585661e-12, 4.930381e-32, 1.4585661e-12, 0.8, 0, -4.930381e-32, 9e-44, 0.8, -0.04837531, -0.81449395, -0.04937458)

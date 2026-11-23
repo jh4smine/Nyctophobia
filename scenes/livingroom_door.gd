@@ -274,6 +274,12 @@ func request_enemy_passage(enemy_body: CharacterBody3D, enemy_radius: float = 0.
 	return false
 
 
+## Removes a queued request when the enemy abandons its current route.
+func cancel_enemy_passage(enemy_body: CharacterBody3D) -> void:
+	if is_instance_valid(enemy_body):
+		_enemy_passage_waiters.erase(enemy_body)
+
+
 ## The movement controller calls this after the enemy has cleared the doorway.
 func release_enemy_passage(enemy_body: CharacterBody3D) -> void:
 	if not is_instance_valid(enemy_body):

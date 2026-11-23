@@ -15,6 +15,29 @@
 [ext_resource type="Texture2D" uid="uid://mjyd0xi7wc0v" path="res://blender/room2_shell_Horror_Stain_10-512x512.png" id="8_y8xiq"]
 [ext_resource type="Script" uid="uid://bx1yvwk7uronv" path="res://scripts/props/rocking_chair.gd" id="12_q1wk2"]
 [ext_resource type="Texture2D" uid="uid://cwg82bv4g5q3v" path="res://materials/props/props1_Armchair_05.png" id="12_y8xiq"]
+[ext_resource type="Script" uid="uid://om6qlojv4f4y" path="res://levels/room2_slow_walk_trigger.gd" id="13_slow_walk_trigger"]
+[ext_resource type="AudioStream" uid="uid://dtc2vcnt05pof" path="res://sounds/door_knocking.mp3" id="14_room2_response"]
+[ext_resource type="Script" path="res://levels/room2_door3_approach_cue.gd" id="15_door3_approach_cue"]
+[ext_resource type="Script" path="res://levels/room2_door3_peek_trigger.gd" id="16_door3_peek_trigger"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_Room2SlowWalkTrigger"]
+size = Vector3(7.8, 2.1, 9.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_Door3ApproachCue"]
+size = Vector3(2.2, 2.1, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_Door3PeekTrigger"]
+size = Vector3(1.4, 2.1, 0.4)
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_q1wk2"]
+load_path = "res://.godot/imported/props1_Armchair.png-dbf6e4d5facfb3a5423aca5015ee6fe6.s3tc.ctex"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_jeksu"]
+load_path = "res://.godot/imported/props1_emission.png-bf320596f692e32919e474a05799421f.s3tc.ctex"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_reu2n"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qfq4s"]
 [ext_resource type="AudioStream" uid="uid://bnwjmv32vam6w" path="res://sounds/rocking chair.mp3" id="13_jeksu"]
 [ext_resource type="Texture2D" uid="uid://pmvu16men1bu" path="res://materials/props/props1_albedo.png" id="17_yylag"]
 [ext_resource type="Texture2D" uid="uid://cyh2d54th1fj4" path="res://materials/props/props1_roughness.png" id="18_8va7u"]
@@ -1655,6 +1678,49 @@ skeleton = NodePath("")
 
 [node name="Door3" parent="." unique_id=603949697 instance=ExtResource("3_uev6a")]
 transform = Transform3D(2.167686, 0, 0.03858297, 0, 2.2437248, 0, -0.054204606, 0, 1.8727422, -9.438961, 2.351933, -5.6999907)
+
+[node name="Door3ApproachCue" type="Area3D" parent="."]
+position = Vector3(-9.44, 2.45, -2.7)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("15_door3_approach_cue")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Door3ApproachCue"]
+shape = SubResource("BoxShape3D_Door3ApproachCue")
+
+[node name="BeyondDoorSound" type="AudioStreamPlayer3D" parent="Door3ApproachCue"]
+position = Vector3(0, -0.3, -3.5)
+stream = ExtResource("14_room2_response")
+volume_db = -20.0
+pitch_scale = 1.0
+unit_size = 3.0
+max_distance = 18.0
+
+[node name="Door3PeekTutorialTrigger" type="Area3D" parent="."]
+position = Vector3(-9.44, 2.45, -6.4)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("16_door3_peek_trigger")
+door_frame_path = NodePath("../Door3")
+door_state_path = NodePath("../Door3/Hinge/StaticBody3D")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Door3PeekTutorialTrigger"]
+shape = SubResource("BoxShape3D_Door3PeekTrigger")
+
+[node name="Room2SlowWalkTutorialTrigger" type="Area3D" parent="."]
+position = Vector3(-12.4, 2.45, 0.0)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("13_slow_walk_trigger")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Room2SlowWalkTutorialTrigger"]
+shape = SubResource("BoxShape3D_Room2SlowWalkTrigger")
+
+[node name="ResponseDelay" type="Timer" parent="Room2SlowWalkTutorialTrigger"]
+process_mode = 3
+wait_time = 0.55
+one_shot = true
+ignore_time_scale = true
 
 [node name="broom2" type="MeshInstance3D" parent="." unique_id=1585441798]
 transform = Transform3D(0.8495155, -0.19939382, 0.011039142, 0.27645385, 0.61289674, 2.3283064e-10, -0.014525348, 0.003409314, 0.64562446, -15.532757, 1.3419306, -3.167982)

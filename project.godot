@@ -25,6 +25,7 @@ Captions="*uid://bv70x6f4bjkwg"
 
 [display]
 
+window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

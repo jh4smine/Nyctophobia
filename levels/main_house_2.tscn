@@ -110,7 +110,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9391241, -5.120779, -15.059
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6082096, -11.821594, -22.54163)
 
 [node name="Room5" parent="NavigationRegion3D" unique_id=1343918982 instance=ExtResource("7_b5rfl")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9391241, -5.120779, -15.059895)
+transform = Transform3D(1, -5.684342e-14, 0, -4.5474735e-13, 1, 0, 0, 0, 1.0000001, 0.93912417, -5.1207786, -15.0598955)
 
 [node name="Hallway2" parent="NavigationRegion3D" unique_id=200518874 instance=ExtResource("8_j8x23")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6082096, -11.821594, -22.54163)
