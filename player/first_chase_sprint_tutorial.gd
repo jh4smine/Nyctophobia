@@ -10,6 +10,14 @@ enum TutorialState {
 	LOOK_BACK_CINEMATIC,
 	LOOK_BACK_WAITING,
 	LOOK_BACK_CONFIRMED,
+	SLOW_WALK_CINEMATIC,
+	SLOW_WALK_WAITING,
+	SLOW_WALK_CONFIRMED,
+	SLOW_WALK_TIMED_OUT,
+	DOOR3_PEEK_CINEMATIC,
+	DOOR3_PEEK_WAITING,
+	DOOR3_PEEK_CONFIRMED,
+	DOOR3_PEEK_TIMED_OUT,
 	COMPLETED,
 	CANCELLED,
 }
@@ -52,26 +60,41 @@ const BLUR_ATTACK_DURATION: float = 0.20
 
 @export_group("Tutorial Audio")
 @export_range(-30.0, 0.0, 0.5) var bass_drop_volume_db: float = -10.0
+@export_range(-30.0, 0.0, 0.5) var door3_peek_bass_drop_volume_db: float = -12.0
 
 @onready var _player: Node = get_parent()
 @onready var _visual_root: Control = $VisualRoot
 @onready var _dimmer: ColorRect = $VisualRoot/Dimmer
 @onready var _prompt_row: VBoxContainer = $VisualRoot/PromptRow
+@onready var _context_label: Label = $VisualRoot/PromptRow/ContextTitle
+@onready var _description_label: Label = $VisualRoot/PromptRow/Description
 @onready var _instruction_label: Label = $VisualRoot/PromptRow/InstructionRow/Press
 @onready var _keycap: PanelContainer = $VisualRoot/PromptRow/InstructionRow/ShiftKeycap
 @onready var _key_label: Label = $VisualRoot/PromptRow/InstructionRow/ShiftKeycap/Shift
+@onready var _peek_separator: Label = $VisualRoot/PromptRow/InstructionRow/PeekSeparator
+@onready var _peek_right_keycap: PanelContainer = $VisualRoot/PromptRow/InstructionRow/PeekRightKeycap
+@onready var _peek_right_key_label: Label = $VisualRoot/PromptRow/InstructionRow/PeekRightKeycap/PeekRightKey
+@onready var _peek_action_label: Label = $VisualRoot/PromptRow/InstructionRow/PeekAction
 @onready var _action_label: Label = $VisualRoot/PromptRow/ToRun
 @onready var _countdown_bar: ProgressBar = $VisualRoot/PromptRow/Countdown
 @onready var _dimmer_material: ShaderMaterial = _dimmer.material as ShaderMaterial
 @onready var _bass_drop_player: AudioStreamPlayer = $BassDropSound
+@onready var _door3_peek_bass_drop_player: AudioStreamPlayer = $Door3PeekBassDropSound
 
 var _state: TutorialState = TutorialState.IDLE
 var _has_activated: bool = false
+var _first_chase_tutorial_pending: bool = false
+var _slow_walk_tutorial_latched: bool = false
+var _slow_walk_tutorial_pending: bool = false
+var _door3_peek_tutorial_latched: bool = false
+var _door3_peek_tutorial_pending: bool = false
 var _bass_drop_played: bool = false
 var _sprint_confirmed: bool = false
 var _owns_time_scale: bool = false
 var _time_scale_before_cinematic: float = 1.0
 var _cleanup_next_state: TutorialState = TutorialState.IDLE
+var _slow_walk_return_state: TutorialState = TutorialState.IDLE
+var _door3_peek_return_state: TutorialState = TutorialState.IDLE
 var _transition_serial: int = 0
 var _prompt_top_offset: float = 0.0
 var _prompt_bottom_offset: float = 0.0
@@ -80,6 +103,10 @@ var _sprint_response_timer: Timer
 var _sprint_watchdog_timer: Timer
 var _look_back_response_timer: Timer
 var _look_back_watchdog_timer: Timer
+var _slow_walk_response_timer: Timer
+var _slow_walk_watchdog_timer: Timer
+var _door3_peek_response_timer: Timer
+var _door3_peek_watchdog_timer: Timer
 var _sprint_interval_timer: Timer
 
 var _cinematic_tween: Tween
@@ -98,16 +125,32 @@ func _ready() -> void:
 	_countdown_bar.visible = false
 	_countdown_bar.value = 1.0
 	_bass_drop_player.volume_db = bass_drop_volume_db
+	_door3_peek_bass_drop_player.volume_db = door3_peek_bass_drop_volume_db
 
 	if _player.has_signal(&"sprint_state_changed"):
 		_player.connect(&"sprint_state_changed", _on_sprint_state_changed)
+	_context_label.visible = false
+	_description_label.visible = false
+	_peek_separator.visible = false
+	_peek_right_keycap.visible = false
+	_peek_action_label.visible = false
 
 
 func activate() -> void:
-	if _has_activated or _state != TutorialState.IDLE:
+	if _has_activated:
+		return
+	if _is_slow_walk_tutorial_active() or _is_door3_peek_tutorial_active():
+		_has_activated = true
+		_first_chase_tutorial_pending = true
+		return
+	if _state != TutorialState.IDLE:
 		return
 
 	_has_activated = true
+	_begin_first_chase_tutorial()
+
+
+func _begin_first_chase_tutorial() -> void:
 	_sprint_confirmed = false
 	if not _bass_drop_played:
 		_bass_drop_played = true
@@ -115,11 +158,43 @@ func activate() -> void:
 	_begin_cinematic(false)
 
 
+func activate_slow_walk_tutorial() -> void:
+	if _slow_walk_tutorial_latched:
+		return
+	_slow_walk_tutorial_latched = true
+	if _can_start_slow_walk_tutorial():
+		_begin_cinematic(false, true)
+	else:
+		_slow_walk_tutorial_pending = true
+
+
+func request_door3_peek_tutorial() -> void:
+	if _door3_peek_tutorial_latched:
+		return
+	_door3_peek_tutorial_latched = true
+	if _can_start_door3_peek_tutorial():
+		_begin_door3_peek_tutorial()
+	else:
+		_door3_peek_tutorial_pending = true
+
+
+func _begin_door3_peek_tutorial() -> void:
+	if not _can_start_door3_peek_tutorial():
+		return
+	_begin_cinematic(false, false, true)
+	if _state == TutorialState.DOOR3_PEEK_CINEMATIC:
+		_door3_peek_bass_drop_player.play()
+
+
 func _create_timers() -> void:
 	_sprint_response_timer = _make_real_time_timer(_on_sprint_response_timeout)
 	_sprint_watchdog_timer = _make_real_time_timer(_on_sprint_watchdog_timeout)
 	_look_back_response_timer = _make_real_time_timer(_on_look_back_response_timeout)
 	_look_back_watchdog_timer = _make_real_time_timer(_on_look_back_watchdog_timeout)
+	_slow_walk_response_timer = _make_real_time_timer(_on_slow_walk_response_timeout)
+	_slow_walk_watchdog_timer = _make_real_time_timer(_on_slow_walk_watchdog_timeout)
+	_door3_peek_response_timer = _make_real_time_timer(_on_door3_peek_response_timeout)
+	_door3_peek_watchdog_timer = _make_real_time_timer(_on_door3_peek_watchdog_timeout)
 	_sprint_interval_timer = _make_real_time_timer(_on_sprint_interval_timeout)
 
 
@@ -133,8 +208,18 @@ func _make_real_time_timer(timeout_callback: Callable) -> Timer:
 	return timer
 
 
-func _begin_cinematic(is_look_back: bool) -> void:
-	if is_look_back:
+func _begin_cinematic(
+	is_look_back: bool,
+	is_slow_walk: bool = false,
+	is_door3_peek: bool = false
+) -> void:
+	if is_door3_peek:
+		if not _can_start_door3_peek_tutorial():
+			return
+	elif is_slow_walk:
+		if not _can_start_slow_walk_tutorial():
+			return
+	elif is_look_back:
 		if _state != TutorialState.SPRINT_TRANSITION or not _is_player_sprinting():
 			return
 	elif _state != TutorialState.IDLE:
@@ -151,32 +236,48 @@ func _begin_cinematic(is_look_back: bool) -> void:
 	var transition_token: int = _transition_serial
 	_time_scale_before_cinematic = Engine.time_scale
 	_owns_time_scale = true
-	_state = TutorialState.LOOK_BACK_CINEMATIC if is_look_back else TutorialState.SPRINT_CINEMATIC
+	_slow_walk_return_state = _state
+	_door3_peek_return_state = _state
+	if is_door3_peek:
+		_state = TutorialState.DOOR3_PEEK_CINEMATIC
+	elif is_slow_walk:
+		_state = TutorialState.SLOW_WALK_CINEMATIC
+	elif is_look_back:
+		_state = TutorialState.LOOK_BACK_CINEMATIC
+	else:
+		_state = TutorialState.SPRINT_CINEMATIC
 	_visual_root.visible = true
 	_countdown_bar.visible = false
 	_countdown_bar.value = 1.0
 	_prompt_row.modulate.a = 0.0
 	_prompt_row.offset_top = _prompt_top_offset + PROMPT_SLIDE_DISTANCE
 	_prompt_row.offset_bottom = _prompt_bottom_offset + PROMPT_SLIDE_DISTANCE
-	_set_prompt_content(is_look_back)
+	_set_prompt_content(is_look_back, is_slow_walk, is_door3_peek)
 	_set_shader_defaults()
 
+	var use_look_back_effects: bool = is_look_back or is_door3_peek
 	var vignette_target: float = (
-		look_back_vignette_intensity if is_look_back else sprint_vignette_intensity
+		look_back_vignette_intensity if use_look_back_effects else sprint_vignette_intensity
 	)
 	var peak_blur: float = (
-		look_back_peak_blur_strength if is_look_back else sprint_peak_blur_strength
+		look_back_peak_blur_strength if use_look_back_effects else sprint_peak_blur_strength
 	)
 	var held_blur: float = (
-		look_back_prompt_blur_strength if is_look_back else sprint_prompt_blur_strength
+		look_back_prompt_blur_strength if use_look_back_effects else sprint_prompt_blur_strength
 	)
-	var peak_mix: float = look_back_peak_blur_mix if is_look_back else sprint_peak_blur_mix
-	var held_mix: float = look_back_prompt_blur_mix if is_look_back else sprint_prompt_blur_mix
+	var peak_mix: float = look_back_peak_blur_mix if use_look_back_effects else sprint_peak_blur_mix
+	var held_mix: float = look_back_prompt_blur_mix if use_look_back_effects else sprint_prompt_blur_mix
 
 	_sprint_watchdog_timer.stop()
 	_look_back_watchdog_timer.stop()
+	_slow_walk_watchdog_timer.stop()
+	_door3_peek_watchdog_timer.stop()
 	if is_look_back:
 		_look_back_watchdog_timer.start(cinematic_watchdog_seconds)
+	elif is_door3_peek:
+		_door3_peek_watchdog_timer.start(cinematic_watchdog_seconds)
+	elif is_slow_walk:
+		_slow_walk_watchdog_timer.start(cinematic_watchdog_seconds)
 	else:
 		_sprint_watchdog_timer.start(cinematic_watchdog_seconds)
 
@@ -232,11 +333,41 @@ func _begin_cinematic(is_look_back: bool) -> void:
 	)
 
 
-func _set_prompt_content(is_look_back: bool) -> void:
+func _set_prompt_content(
+	is_look_back: bool,
+	is_slow_walk: bool = false,
+	is_door3_peek: bool = false
+) -> void:
+	_context_label.visible = is_slow_walk or is_door3_peek
+	if is_door3_peek:
+		_context_label.text = "TAKE A PEEK"
+	elif is_slow_walk:
+		_context_label.text = "SOMEONE CAN HEAR YOU..."
+	else:
+		_context_label.text = ""
+	_description_label.visible = is_door3_peek
+	_description_label.text = "WITHOUT EXPOSING YOUR WHOLE BODY" if is_door3_peek else ""
+	_instruction_label.visible = true
+	_peek_separator.visible = is_door3_peek
+	_peek_right_keycap.visible = is_door3_peek
+	_peek_action_label.visible = is_door3_peek
+	_action_label.visible = not is_door3_peek
 	_instruction_label.text = "HOLD"
-	_key_label.text = "ALT" if is_look_back else "SHIFT"
-	_action_label.text = "TO LOOK BACK" if is_look_back else "SPRINT"
-	_keycap.custom_minimum_size.x = 64.0 if not is_look_back else 52.0
+	if is_door3_peek:
+		_key_label.text = "Q"
+		_peek_separator.text = "/"
+		_peek_right_key_label.text = "E"
+		_peek_action_label.text = "— PEEK"
+		_keycap.custom_minimum_size.x = 42.0
+		_peek_right_keycap.custom_minimum_size.x = 42.0
+	elif is_slow_walk:
+		_key_label.text = "CTRL"
+		_action_label.text = "TO WALK SILENTLY"
+		_keycap.custom_minimum_size.x = 64.0
+	else:
+		_key_label.text = "ALT" if is_look_back else "SHIFT"
+		_action_label.text = "TO LOOK BACK" if is_look_back else "SPRINT"
+		_keycap.custom_minimum_size.x = 64.0 if not is_look_back else 52.0
 
 
 func _show_prompt(transition_token: int) -> void:
@@ -245,6 +376,8 @@ func _show_prompt(transition_token: int) -> void:
 	if _state not in [
 		TutorialState.SPRINT_CINEMATIC,
 		TutorialState.LOOK_BACK_CINEMATIC,
+		TutorialState.SLOW_WALK_CINEMATIC,
+		TutorialState.DOOR3_PEEK_CINEMATIC,
 	]:
 		return
 
@@ -287,6 +420,16 @@ func _on_prompt_fully_visible(transition_token: int) -> void:
 		_countdown_bar.value = 1.0
 		_countdown_bar.visible = true
 		_look_back_response_timer.start(input_response_window_seconds)
+	elif _state == TutorialState.SLOW_WALK_CINEMATIC:
+		_state = TutorialState.SLOW_WALK_WAITING
+		_countdown_bar.value = 1.0
+		_countdown_bar.visible = true
+		_slow_walk_response_timer.start(input_response_window_seconds)
+	elif _state == TutorialState.DOOR3_PEEK_CINEMATIC:
+		_state = TutorialState.DOOR3_PEEK_WAITING
+		_countdown_bar.value = 1.0
+		_countdown_bar.visible = true
+		_door3_peek_response_timer.start(input_response_window_seconds)
 
 
 func _process(_delta: float) -> void:
@@ -299,6 +442,12 @@ func _process(_delta: float) -> void:
 		TutorialState.LOOK_BACK_CINEMATIC, TutorialState.LOOK_BACK_WAITING:
 			if _is_player_looking_back():
 				_on_look_back_confirmed()
+		TutorialState.SLOW_WALK_CINEMATIC, TutorialState.SLOW_WALK_WAITING:
+			if _is_player_slow_walking():
+				_on_slow_walk_confirmed()
+		TutorialState.DOOR3_PEEK_CINEMATIC, TutorialState.DOOR3_PEEK_WAITING:
+			if _is_player_peeking():
+				_on_door3_peek_confirmed()
 
 	_update_countdown()
 
@@ -369,6 +518,41 @@ func _on_look_back_confirmed() -> void:
 	_begin_cleanup(TutorialState.COMPLETED)
 
 
+func _is_player_slow_walking() -> bool:
+	return (
+		is_instance_valid(_player)
+		and Input.is_action_pressed(&"slow_movement")
+		and _player.has_method(&"is_slow_walking_active")
+		and bool(_player.call(&"is_slow_walking_active"))
+	)
+
+
+func _on_slow_walk_confirmed() -> void:
+	if _state not in [TutorialState.SLOW_WALK_CINEMATIC, TutorialState.SLOW_WALK_WAITING]:
+		return
+	_slow_walk_response_timer.stop()
+	_slow_walk_watchdog_timer.stop()
+	_countdown_bar.visible = false
+	_begin_cleanup(TutorialState.SLOW_WALK_CONFIRMED)
+
+
+func _is_player_peeking() -> bool:
+	return (
+		is_instance_valid(_player)
+		and _player.has_method(&"is_peeking_active")
+		and bool(_player.call(&"is_peeking_active"))
+	)
+
+
+func _on_door3_peek_confirmed() -> void:
+	if _state not in [TutorialState.DOOR3_PEEK_CINEMATIC, TutorialState.DOOR3_PEEK_WAITING]:
+		return
+	_door3_peek_response_timer.stop()
+	_door3_peek_watchdog_timer.stop()
+	_countdown_bar.visible = false
+	_begin_cleanup(TutorialState.DOOR3_PEEK_CONFIRMED)
+
+
 func _is_player_sprinting() -> bool:
 	return (
 		is_instance_valid(_player)
@@ -396,6 +580,10 @@ func _update_countdown() -> void:
 		active_timer = _sprint_response_timer
 	elif _state == TutorialState.LOOK_BACK_WAITING:
 		active_timer = _look_back_response_timer
+	elif _state == TutorialState.SLOW_WALK_WAITING:
+		active_timer = _slow_walk_response_timer
+	elif _state == TutorialState.DOOR3_PEEK_WAITING:
+		active_timer = _door3_peek_response_timer
 
 	if active_timer != null and not active_timer.is_stopped():
 		_countdown_bar.value = clampf(
@@ -427,6 +615,108 @@ func _on_look_back_watchdog_timeout() -> void:
 		_begin_cleanup(TutorialState.COMPLETED)
 
 
+func _on_slow_walk_response_timeout() -> void:
+	if _state == TutorialState.SLOW_WALK_WAITING:
+		_state = TutorialState.SLOW_WALK_TIMED_OUT
+		_begin_cleanup(TutorialState.SLOW_WALK_TIMED_OUT)
+
+
+func _on_slow_walk_watchdog_timeout() -> void:
+	if _state in [TutorialState.SLOW_WALK_CINEMATIC, TutorialState.SLOW_WALK_WAITING]:
+		_state = TutorialState.SLOW_WALK_TIMED_OUT
+		_begin_cleanup(TutorialState.SLOW_WALK_TIMED_OUT)
+
+
+func _on_door3_peek_response_timeout() -> void:
+	if _state == TutorialState.DOOR3_PEEK_WAITING:
+		_state = TutorialState.DOOR3_PEEK_TIMED_OUT
+		_begin_cleanup(TutorialState.DOOR3_PEEK_TIMED_OUT)
+
+
+func _on_door3_peek_watchdog_timeout() -> void:
+	if _state in [TutorialState.DOOR3_PEEK_CINEMATIC, TutorialState.DOOR3_PEEK_WAITING]:
+		_state = TutorialState.DOOR3_PEEK_TIMED_OUT
+		_begin_cleanup(TutorialState.DOOR3_PEEK_TIMED_OUT)
+
+
+func _can_start_slow_walk_tutorial() -> bool:
+	return (
+		_state in [
+			TutorialState.IDLE,
+			TutorialState.SPRINT_TRANSITION,
+			TutorialState.SPRINT_MONITORING,
+			TutorialState.COMPLETED,
+			TutorialState.CANCELLED,
+		]
+		and not _is_tween_running(_cleanup_tween)
+	)
+
+
+func _can_start_door3_peek_tutorial() -> bool:
+	return (
+		_state in [
+			TutorialState.IDLE,
+			TutorialState.SPRINT_TRANSITION,
+			TutorialState.SPRINT_MONITORING,
+			TutorialState.COMPLETED,
+			TutorialState.CANCELLED,
+		]
+		and not _slow_walk_tutorial_pending
+		and not _is_tween_running(_cleanup_tween)
+	)
+
+
+func _is_slow_walk_tutorial_active() -> bool:
+	return (
+		_state in [
+			TutorialState.SLOW_WALK_CINEMATIC,
+			TutorialState.SLOW_WALK_WAITING,
+			TutorialState.SLOW_WALK_CONFIRMED,
+			TutorialState.SLOW_WALK_TIMED_OUT,
+		]
+		or (
+			_is_tween_running(_cleanup_tween)
+			and _cleanup_next_state in [
+				TutorialState.SLOW_WALK_CONFIRMED,
+				TutorialState.SLOW_WALK_TIMED_OUT,
+			]
+		)
+	)
+
+
+func _is_door3_peek_tutorial_active() -> bool:
+	return (
+		_door3_peek_tutorial_pending
+		or _state in [
+			TutorialState.DOOR3_PEEK_CINEMATIC,
+			TutorialState.DOOR3_PEEK_WAITING,
+			TutorialState.DOOR3_PEEK_CONFIRMED,
+			TutorialState.DOOR3_PEEK_TIMED_OUT,
+		]
+		or (
+			_is_tween_running(_cleanup_tween)
+			and _cleanup_next_state in [
+				TutorialState.DOOR3_PEEK_CONFIRMED,
+				TutorialState.DOOR3_PEEK_TIMED_OUT,
+			]
+		)
+	)
+
+
+func _try_start_pending_tutorials() -> void:
+	if _first_chase_tutorial_pending:
+		_first_chase_tutorial_pending = false
+		_begin_first_chase_tutorial()
+		return
+	if _slow_walk_tutorial_pending and _can_start_slow_walk_tutorial():
+		_slow_walk_tutorial_pending = false
+		_begin_cinematic(false, true)
+		return
+	if _door3_peek_tutorial_pending and _can_start_door3_peek_tutorial():
+		_door3_peek_tutorial_pending = false
+		_begin_door3_peek_tutorial()
+
+
 func _begin_cleanup(next_state: TutorialState) -> void:
 	_stop_all_timers()
 	_kill_tween(_cinematic_tween)
@@ -441,6 +731,13 @@ func _begin_cleanup(next_state: TutorialState) -> void:
 		_state = TutorialState.SPRINT_CONFIRMED
 	elif next_state == TutorialState.SPRINT_MONITORING:
 		_state = TutorialState.SPRINT_MONITORING
+	elif next_state in [
+		TutorialState.SLOW_WALK_CONFIRMED,
+		TutorialState.SLOW_WALK_TIMED_OUT,
+		TutorialState.DOOR3_PEEK_CONFIRMED,
+		TutorialState.DOOR3_PEEK_TIMED_OUT,
+	]:
+		_state = next_state
 	else:
 		_state = TutorialState.LOOK_BACK_CONFIRMED
 
@@ -508,8 +805,17 @@ func _finish_cleanup(cleanup_token: int) -> void:
 				_update_sprint_interval()
 		TutorialState.COMPLETED:
 			_state = TutorialState.COMPLETED
+		TutorialState.SLOW_WALK_CONFIRMED, TutorialState.SLOW_WALK_TIMED_OUT:
+			_state = _slow_walk_return_state
+			if _state == TutorialState.SPRINT_TRANSITION:
+				_update_sprint_interval()
+		TutorialState.DOOR3_PEEK_CONFIRMED, TutorialState.DOOR3_PEEK_TIMED_OUT:
+			_state = _door3_peek_return_state
+			if _state == TutorialState.SPRINT_TRANSITION:
+				_update_sprint_interval()
 		_:
 			_state = _cleanup_next_state
+	_try_start_pending_tutorials()
 
 
 func _set_gameplay_time_scale(value: float) -> void:
@@ -542,6 +848,10 @@ func _stop_all_timers() -> void:
 		_sprint_watchdog_timer,
 		_look_back_response_timer,
 		_look_back_watchdog_timer,
+		_slow_walk_response_timer,
+		_slow_walk_watchdog_timer,
+		_door3_peek_response_timer,
+		_door3_peek_watchdog_timer,
 		_sprint_interval_timer,
 	]:
 		if timer != null:
@@ -571,10 +881,14 @@ func _cancel_sequence() -> void:
 	_kill_tween(_prompt_delay_tween)
 	_kill_tween(_prompt_tween)
 	_kill_tween(_cleanup_tween)
+	_first_chase_tutorial_pending = false
+	_slow_walk_tutorial_pending = false
+	_door3_peek_tutorial_pending = false
 	if _owns_time_scale:
 		Engine.time_scale = _time_scale_before_cinematic
 		_owns_time_scale = false
 	_bass_drop_player.stop()
+	_door3_peek_bass_drop_player.stop()
 	_set_shader_defaults()
 	_countdown_bar.visible = false
 	_visual_root.visible = false
@@ -594,5 +908,7 @@ func _exit_tree() -> void:
 		_owns_time_scale = false
 	if is_instance_valid(_bass_drop_player):
 		_bass_drop_player.stop()
+	if is_instance_valid(_door3_peek_bass_drop_player):
+		_door3_peek_bass_drop_player.stop()
 	if is_instance_valid(_dimmer_material):
 		_set_shader_defaults()

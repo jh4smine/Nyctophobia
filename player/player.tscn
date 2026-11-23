@@ -155,14 +155,36 @@ anchor_left = 0.5
 anchor_top = 0.81
 anchor_right = 0.5
 anchor_bottom = 0.81
-offset_left = -170.0
-offset_top = -38.0
-offset_right = 170.0
-offset_bottom = 38.0
+offset_left = -230.0
+offset_top = -52.0
+offset_right = 230.0
+offset_bottom = 52.0
 grow_horizontal = 2
 theme_override_constants/separation = 3
 alignment = 1
 mouse_filter = 2
+
+[node name="ContextTitle" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow" unique_id=2011425804]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = "SOMEONE CAN HEAR YOU..."
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+visible = false
+
+[node name="Description" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = "WITHOUT EXPOSING YOUR WHOLE BODY"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+visible = false
 
 [node name="InstructionRow" type="HBoxContainer" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow"]
 layout_mode = 2
@@ -193,6 +215,41 @@ horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
 
+[node name="PeekSeparator" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = "/"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+visible = false
+
+[node name="PeekRightKeycap" type="PanelContainer" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow"]
+custom_minimum_size = Vector2(42, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_SprintKeycap")
+mouse_filter = 2
+visible = false
+
+[node name="PeekRightKey" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow/PeekRightKeycap"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.91, 0.84, 1)
+theme_override_font_sizes/font_size = 17
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="PeekAction" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow/InstructionRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = "— PEEK"
+vertical_alignment = 1
+mouse_filter = 2
+visible = false
+
 [node name="ToRun" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/PromptRow" unique_id=2011425802]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
@@ -218,6 +275,12 @@ visible = false
 [node name="BassDropSound" type="AudioStreamPlayer" parent="FirstChaseSprintTutorial" unique_id=2011425803]
 stream = ExtResource("13_bass_drop")
 volume_db = -10.0
+pitch_scale = 1.0
+autoplay = false
+
+[node name="Door3PeekBassDropSound" type="AudioStreamPlayer" parent="FirstChaseSprintTutorial"]
+stream = ExtResource("13_bass_drop")
+volume_db = -12.0
 pitch_scale = 1.0
 autoplay = false
 

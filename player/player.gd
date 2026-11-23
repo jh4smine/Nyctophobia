@@ -2,9 +2,10 @@
 extends CharacterBody3D
 
 signal sprint_state_changed(is_active: bool)
+signal audible_footstep
 
 var speed: float = 0.0
-@onready var _first_chase_sprint_tutorial: Node = $FirstChaseSprintTutorial
+@onready var _cinematic_tutorial_controller: Node = $FirstChaseSprintTutorial
 
 const WALK_SPEED: float = 2.6
 const SLOW_WALK_SPEED: float = 1.8
@@ -131,6 +132,7 @@ var _walking_footstep_max_db: float = 3.0
 var _first_enemy_encounter_sound_played: bool = false
 var _first_enemy_sight_check_timer: float = 0.0
 var _first_chase_sprint_tutorial_started: bool = false
+var _slow_walk_state_active: bool = false
 var _normal_camera_fov: float = 0.0
 var _sprint_fov_active: bool = false
 var _sprint_fov_tween: Tween
@@ -224,12 +226,32 @@ func on_enemy_active_chase_started() -> void:
 	if _first_chase_sprint_tutorial_started:
 		return
 	_first_chase_sprint_tutorial_started = true
-	if is_instance_valid(_first_chase_sprint_tutorial):
-		_first_chase_sprint_tutorial.call(&"activate")
+	if is_instance_valid(_cinematic_tutorial_controller):
+		_cinematic_tutorial_controller.call(&"activate")
+
+
+func request_door3_peek_tutorial() -> void:
+	if is_instance_valid(_cinematic_tutorial_controller):
+		_cinematic_tutorial_controller.call(&"request_door3_peek_tutorial")
 
 
 func is_sprinting_active() -> bool:
 	return _was_sprinting
+
+
+func is_slow_walking_active() -> bool:
+	return _slow_walk_state_active
+
+
+func is_peeking_active() -> bool:
+	# Confirm the camera has visibly leaned, rather than completing on Q/E input alone.
+	var peek_input: float = Input.get_axis("peek_left", "peek_right")
+	return (
+		not is_zero_approx(peek_input)
+		and not is_looking_behind
+		and absf(current_peek_angle) >= deg_to_rad(PEEK_ANGLE * 0.5)
+		and current_peek_angle * peek_input > 0.0
+	)
 
 
 func is_looking_behind_active(minimum_angle_degrees: float = 145.0) -> bool:
@@ -699,6 +721,7 @@ func _physics_process(delta: float) -> void:
 	var was_on_floor_before_slide: bool = is_on_floor()
 	var downward_velocity_before_slide: float = velocity.y
 	move_and_slide()
+	_update_slow_walk_state(is_moving, is_slow_moving, is_sprinting)
 	if not was_on_floor_before_slide and is_on_floor() and downward_velocity_before_slide < 0.0:
 		_trigger_landing_camera_impact(-downward_velocity_before_slide, is_sprinting)
 
@@ -1481,6 +1504,21 @@ func _play_footstep_sound(is_sprinting: bool) -> void:
 		)
 
 		footstep_sound.play()
+		audible_footstep.emit()
+
+
+func _update_slow_walk_state(is_moving: bool, is_slow_moving: bool, is_sprinting: bool) -> void:
+	var is_active: bool = (
+		is_moving
+		and is_slow_moving
+		and not is_sprinting
+		and is_on_floor()
+		and is_equal_approx(speed, SLOW_WALK_SPEED)
+		and Vector2(velocity.x, velocity.z).length() > 0.1
+	)
+	if _slow_walk_state_active == is_active:
+		return
+	_slow_walk_state_active = is_active
 
 
 func _update_footstep_noise(delta: float, is_sprinting: bool, is_slow_moving: bool = false) -> void:
