@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" uid="uid://mjyd0xi7wc0v" path="res://blender/room2_shell_Horror_Stain_10-512x512.png" id="8_y8xiq"]
 [ext_resource type="Texture2D" uid="uid://cwg82bv4g5q3v" path="res://materials/props/props1_Armchair_05.png" id="12_y8xiq"]
 [ext_resource type="Script" uid="uid://om6qlojv4f4y" path="res://levels/room2_slow_walk_trigger.gd" id="13_slow_walk_trigger"]
+[ext_resource type="AudioStream" uid="uid://dtc2vcnt05pof" path="res://sounds/door_knocking.mp3" id="14_room2_response"]
 [ext_resource type="Script" path="res://levels/room2_door3_approach_cue.gd" id="15_door3_approach_cue"]
 [ext_resource type="Script" path="res://levels/room2_door3_peek_trigger.gd" id="16_door3_peek_trigger"]
 

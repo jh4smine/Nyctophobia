@@ -18,7 +18,7 @@
 [ext_resource type="Texture2D" uid="uid://waejgrnqp6je" path="res://materials/props/textures/albedo.046.png" id="18_b7rwi"]
 [ext_resource type="Texture2D" uid="uid://dgvkqvy16ide4" path="res://materials/props/textures/roughness.047.png" id="19_38v8a"]
 [ext_resource type="Texture2D" uid="uid://egcyj76hgile" path="res://materials/props/textures/albedo.056.png" id="20_0em5k"]
-[ext_resource type="Script" uid="uid://b4icoqwvs7p0h" path="res://scripts/lightning.gd" id="21_0em5k"]
+[ext_resource type="Script" uid="uid://b4icoqwvs7p0h" path="res://levels/lightning.gd" id="21_0em5k"]
 [ext_resource type="Texture2D" uid="uid://dyv57jgo8s02j" path="res://materials/props/textures/roughness.057.png" id="21_4jr8h"]
 [ext_resource type="PackedScene" uid="uid://wn86fies84qt" path="res://materials/props/exterior.glb" id="21_cuwug"]
 [ext_resource type="PackedScene" uid="uid://d35ba0l8kjxse" path="res://scenes/livingroom_door.tscn" id="22_0em5k"]
