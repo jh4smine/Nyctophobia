@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://svtngx8cbfjy" path="res://cutscenes/cutscenesript/first_cut_scene.gd" id="1_5xnud"]
 [ext_resource type="PackedScene" uid="uid://bdowh348vmgwf" path="res://materials/props/exterior2.glb" id="1_12bap"]
-[ext_resource type="Script" uid="uid://b4icoqwvs7p0h" path="res://scripts/lightning.gd" id="2_oaeot"]
+[ext_resource type="Script" uid="uid://b4icoqwvs7p0h" path="res://scripts/props/lightning.gd" id="2_oaeot"]
 [ext_resource type="Texture2D" uid="uid://05fqnqs3ywrs" path="res://materials/props/exterior2_Branch_01.png" id="2_we6ac"]
 [ext_resource type="AudioStream" uid="uid://cnsol34q0s01q" path="res://sounds/thunder.mp3" id="3_blrpp"]
 [ext_resource type="Texture2D" uid="uid://dr1umb3kv4y5d" path="res://materials/props/exterior2_Mat_Stone_Black_01-512x512.png" id="3_bn2jt"]
@@ -35,6 +35,70 @@ volumetric_fog_albedo = Color(3.9128798e-05, 0.009879661, 0.11523766, 1)
 volumetric_fog_emission = Color(0.24477652, 0.24477634, 0.24477643, 1)
 adjustment_enabled = true
 adjustment_brightness = 0.56
+
+[sub_resource type="Animation" id="Animation_12bap"]
+length = 7.0
+loop_mode = 2
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 7),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(12.703521, 1.0498108, 3.659312), Vector3(12.703521, 1.0498108, 3.659312)]
+}
+
+[sub_resource type="Animation" id="Animation_4ax01"]
+resource_name = "car"
+length = 17.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 17),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(12.703521, 1.0498108, 3.659312), Vector3(-38.07354, 1.0498108, 3.659312)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_oaeot"]
+_data = {
+&"RESET": SubResource("Animation_12bap"),
+&"car": SubResource("Animation_4ax01")
+}
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_blrpp"]
+albedo_color = Color(0.06131369, 0.018812096, 0.005523357, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m4dp6"]
+resource_name = "Material"
+cull_mode = 2
+albedo_color = Color(0.06924773, 0.06924773, 0.06924773, 1)
+metallic = 0.054545455
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_12bap"]
+resource_name = "exterior2_Cube"
+_surfaces = [{
+"aabb": AABB(-1, -1, -1, 2, 2, 2),
+"attribute_data": PackedByteArray("/1////+f/7//n////1//v/9f/7//n/9//5//v/9f/3//X/9//5//P/+f/3//X/8//1//P/+fAAD/n/8//18AAP8f/3//X/8//1//f/8f/z//n/9//9//P//f/3//n/8/"),
+"format": 34896613399,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAAADAAEABAAFAAYABAAHAAUACAAJAAoACAALAAkADAANAA4ADAAPAA0AEAARABIAEAATABEAFAAVABYAFAAXABUA"),
+"material": SubResource("StandardMaterial3D_m4dp6"),
+"name": "Material",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAAAAP//VNUAAP//AABU1QAA/////1TVAAAAAAAAVNUAAAAAAAD///////8AAP//AAD//wAA/////wAAAAD/////AAAAAFTV////////VNX/////AABU1f//AAD//1TV//8AAP///78AAP//////v/////////+/AAAAAP///78AAAAAAAD/v///AAD///+///8AAAAA/78AAAAA////v/////8AAP//AAD///////8AAP//AAD/////////////VNVU1VTVVNVU1VTVVNVU1f+//7//v/+//7//v/+//7+qKqoqqiqqKqoqqiqqKqoq/////////////////////wAA/38AAP9/AAD/fwAA/3//f/+//3//v/9//7//f/+/")
+}]
+blend_shape_mode = 0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f7s3r"]
 resource_name = "Branch_01.001"
@@ -114,70 +178,6 @@ _surfaces = [{
 }]
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_0iv8q")
-
-[sub_resource type="Animation" id="Animation_12bap"]
-length = 7.0
-loop_mode = 2
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 7),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(12.703521, 1.0498108, 3.659312), Vector3(12.703521, 1.0498108, 3.659312)]
-}
-
-[sub_resource type="Animation" id="Animation_4ax01"]
-resource_name = "car"
-length = 17.0
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 17),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(12.703521, 1.0498108, 3.659312), Vector3(-38.07354, 1.0498108, 3.659312)]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_oaeot"]
-_data = {
-&"RESET": SubResource("Animation_12bap"),
-&"car": SubResource("Animation_4ax01")
-}
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_blrpp"]
-albedo_color = Color(0.06131369, 0.018812096, 0.005523357, 1)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m4dp6"]
-resource_name = "Material"
-cull_mode = 2
-albedo_color = Color(0.06924773, 0.06924773, 0.06924773, 1)
-metallic = 0.054545455
-
-[sub_resource type="ArrayMesh" id="ArrayMesh_12bap"]
-resource_name = "exterior2_Cube"
-_surfaces = [{
-"aabb": AABB(-1, -1, -1, 2, 2, 2),
-"attribute_data": PackedByteArray("/1////+f/7//n////1//v/9f/7//n/9//5//v/9f/3//X/9//5//P/+f/3//X/8//1//P/+fAAD/n/8//18AAP8f/3//X/8//1//f/8f/z//n/9//9//P//f/3//n/8/"),
-"format": 34896613399,
-"index_count": 36,
-"index_data": PackedByteArray("AAABAAIAAAADAAEABAAFAAYABAAHAAUACAAJAAoACAALAAkADAANAA4ADAAPAA0AEAARABIAEAATABEAFAAVABYAFAAXABUA"),
-"material": SubResource("StandardMaterial3D_m4dp6"),
-"name": "Material",
-"primitive": 3,
-"uv_scale": Vector4(0, 0, 0, 0),
-"vertex_count": 24,
-"vertex_data": PackedByteArray("AAAAAP//VNUAAP//AABU1QAA/////1TVAAAAAAAAVNUAAAAAAAD///////8AAP//AAD//wAA/////wAAAAD/////AAAAAFTV////////VNX/////AABU1f//AAD//1TV//8AAP///78AAP//////v/////////+/AAAAAP///78AAAAAAAD/v///AAD///+///8AAAAA/78AAAAA////v/////8AAP//AAD///////8AAP//AAD/////////////VNVU1VTVVNVU1VTVVNVU1f+//7//v/+//7//v/+//7+qKqoqqiqqKqoqqiqqKqoq/////////////////////wAA/38AAP9/AAD/fwAA/3//f/+//3//v/9//7//f/+/")
-}]
-blend_shape_mode = 0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cbw26"]
 resource_name = "Plants_04"
@@ -2354,6 +2354,119 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3007178, -0.6727407, -4.814
 [node name="Ar6_012" parent="WorldEnvironment/exterior2" index="12" unique_id=984192407]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.241804, -0.6727407, 12.954089)
 
+[node name="Ar21" parent="WorldEnvironment/exterior2" index="149" unique_id=2057207285]
+transform = Transform3D(4.836317, 0, 0, 0, -0.044605173, -0.11051456, 0, 3.0318377, -0.0016259186, -38.134438, -0.8389293, -5.333308)
+
+[node name="Ar21_001" parent="WorldEnvironment/exterior2" index="150" unique_id=2025967100]
+transform = Transform3D(3.1794186, 0.00023000374, 0.0008694777, 0.016763253, -0.043623872, -0.1649103, 0, 2.9651797, -0.0024262364, -9.047166, -0.88514197, -5.0046706)
+
+[node name="Ar21_002" parent="WorldEnvironment/exterior2" index="151" unique_id=1028731093]
+transform = Transform3D(-2.6155224, -0.054120913, 4.2154003e-05, -4.941243e-09, -0.06056893, -0.21795551, 0.034386426, -4.1165805, 0.0032063145, 9.877122, -1.0607058, -9.60111)
+
+[node name="Ar21_005" parent="WorldEnvironment/exterior2" index="154" unique_id=367263339]
+transform = Transform3D(3.909755, 0, 0, 0, -0.048221767, -0.16413814, 0, 3.2776594, -0.0024148426, -5.436762, -0.6181985, 15.920448)
+
+[node name="Ar21_006" parent="WorldEnvironment/exterior2" index="155" unique_id=202997642]
+transform = Transform3D(-2.6157026, -0.02440229, 1.9006868e-05, -5.235521e-09, -0.060568932, -0.21795554, 0.01550436, -4.116865, 0.0032065362, 9.424742, -0.69056094, 15.69229)
+
+[node name="Ar21_007" parent="WorldEnvironment/exterior2" index="156" unique_id=976741690]
+transform = Transform3D(4.836317, 0, 0, 0, -0.07466504, -0.11051456, 0, 5.075023, -0.0016259186, -38.134438, -0.5921861, 24.887623)
+
+[node name="Ar21_008" parent="WorldEnvironment/exterior2" index="157" unique_id=1698041625]
+transform = Transform3D(1.9715031, 0, 0, 0, -0.07641647, -0.16427422, 0, 5.1940684, -0.0024168445, -5.436762, -0.5921861, 25.133446)
+
+[node name="Ar21_009" parent="WorldEnvironment/exterior2" index="158" unique_id=1723867325]
+transform = Transform3D(-2.614698, -0.19528016, 9.086518e-05, -4.8722115e-09, -0.101386935, -0.21795551, 0.07412213, -6.888613, 0.0032053038, 9.877122, -0.5921861, 24.224781)
+
+[node name="Ar21_010" parent="WorldEnvironment/exterior2" index="159" unique_id=482030538]
+transform = Transform3D(4.836317, 0, 0, 0, -0.09017676, -0.10885341, 0, 6.1293635, -0.0016014792, -38.134438, -0.5921861, -21.112087)
+
+[node name="Ar21_011" parent="WorldEnvironment/exterior2" index="160" unique_id=290104701]
+transform = Transform3D(1.9715031, 0, 0, 0, -0.092292055, -0.161805, 0, 6.2731404, -0.0023805168, -5.436762, -0.5921861, -20.615086)
+
+[node name="Ar21_012" parent="WorldEnvironment/exterior2" index="161" unique_id=87882838]
+transform = Transform3D(-2.5389922, -0.23580188, 8.949995e-05, -4.7311417e-09, -0.12242529, -0.21468076, 0.071976, -8.318038, 0.0031571446, 9.877122, -0.5921861, -28.947247)
+
+[node name="Arbol2_004" parent="WorldEnvironment/exterior2" index="166" unique_id=256921794]
+transform = Transform3D(1, 0, 0, 0, 1.7019242, 0, 0, 0, 1, -38.003876, -0.33571434, -8.972072)
+
+[node name="Arbol2_007" parent="WorldEnvironment/exterior2" index="169" unique_id=1150126481]
+transform = Transform3D(-0.048094895, 0, 0.99754214, 0, 1.586932, 0, -0.99754214, 0, -0.048094895, -19.403305, -0.35094213, 12.741541)
+
+[node name="Arbol2_008" parent="WorldEnvironment/exterior2" index="170" unique_id=1115032036]
+transform = Transform3D(1, 0, 0, 0, 1.690313, 0, 0, 0, 1, -11.736305, -0.33571434, 13.781318)
+
+[node name="Arbol2_011" parent="WorldEnvironment/exterior2" index="173" unique_id=1904799405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.973404, -0.3565445, 13.709844)
+
+[node name="Arbol7_002" parent="WorldEnvironment/exterior2" index="187" unique_id=1994652133]
+transform = Transform3D(1, 0, 0, 0, 1.9119163, 0, 0, 0, 1, -28.449188, -0.41452503, -5.547781)
+
+[node name="Arbol7_004" parent="WorldEnvironment/exterior2" index="189" unique_id=1762840788]
+transform = Transform3D(-0.048157454, 0, 0.99883974, 0, 1.6069908, 0, -0.99883974, 0, -0.048157454, 4.167472, -0.41452503, 11.29052)
+
+[node name="Arbol13" parent="WorldEnvironment/exterior2" index="226" unique_id=143447019]
+transform = Transform3D(-0.048157454, 0, 0.99883974, 0, 1.8500853, 0, -0.99883974, 0, -0.048157454, 12.351911, -0.061727524, -8.041103)
+
+[node name="Arbol13_003" parent="WorldEnvironment/exterior2" index="229" unique_id=1527932282]
+transform = Transform3D(1, 0, 0, 0, 1.7128382, 0, 0, 0, 1, -1.649848, -0.061727524, 13.804635)
+
+[node name="Arbol13_004" parent="WorldEnvironment/exterior2" index="230" unique_id=1105513245]
+transform = Transform3D(-0.05065349, 0, 1.050613, 0, 2.121794, 0, -1.050613, 0, -0.05065349, -21.103481, -0.061727524, -8.041103)
+
+[node name="Auto_002" parent="WorldEnvironment/exterior2" index="240" unique_id=989914909]
+transform = Transform3D(-1, 5.3642214e-08, 5.3642214e-08, -5.3642214e-08, 0, -1, -5.3642214e-08, -1, 0, 12.703521, 1.0498108, 3.659312)
+
+[node name="Auto_003" parent="WorldEnvironment/exterior2/Auto_002" index="1" unique_id=30579082]
+transform = Transform3D(1, -1.4203828e-15, 0, 0, -3.5762787e-07, 0.99999994, -1.5435479e-22, -0.99999994, -3.5762787e-07, -0.15901947, -1.1890602, -0.41356373)
+
+[node name="Auto_004" parent="WorldEnvironment/exterior2/Auto_002" index="2" unique_id=1166705792]
+transform = Transform3D(1, -1.4203828e-15, 0, 0, -3.5762787e-07, 0.99999994, -1.5435479e-22, -0.99999994, -3.5762787e-07, 1.8168869, -1.2350497, -0.2662469)
+
+[node name="Auto_005" parent="WorldEnvironment/exterior2/Auto_002" index="3" unique_id=606192053]
+transform = Transform3D(-1, 1.19209226e-07, -1.1920919e-07, -1.1920923e-07, -3.5762787e-07, 0.99999994, 1.19209176e-07, 0.99999994, 3.5762787e-07, -0.15901947, 1.2131007, -0.4135636)
+
+[node name="Auto_006" parent="WorldEnvironment/exterior2/Auto_002" index="4" unique_id=667919481]
+transform = Transform3D(-1, 1.19209226e-07, -1.1920919e-07, -1.1920923e-07, -3.5762787e-07, 0.99999994, 1.19209176e-07, 0.99999994, 3.5762787e-07, 1.8168869, 1.3165805, -0.2662469)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="WorldEnvironment/exterior2/Auto_002" index="12" unique_id=2007532598]
+libraries/ = SubResource("AnimationLibrary_oaeot")
+autoplay = &"car"
+speed_scale = 1.587
+
+[node name="SpotLight3D" type="SpotLight3D" parent="WorldEnvironment/exterior2/Auto_002" index="13" unique_id=1671788267]
+transform = Transform3D(0.03589367, 5.1716793e-08, -0.9993556, 5.1716796e-08, 1, 5.360764e-08, 0.9993556, -5.3607646e-08, 0.03589367, 4.1315346, 0.74801064, 0.15409034)
+light_color = Color(1, 1, 0.5176471, 1)
+light_energy = 16.0
+light_indirect_energy = 1.538
+light_volumetric_fog_energy = 0.18
+shadow_enabled = true
+spot_range = 30.0
+spot_angle = 32.9
+
+[node name="SpotLight3D2" type="SpotLight3D" parent="WorldEnvironment/exterior2/Auto_002" index="14" unique_id=1535427474]
+transform = Transform3D(0.03589367, 5.1716793e-08, -0.9993556, 5.1716796e-08, 1, 5.360764e-08, 0.9993556, -5.3607646e-08, 0.03589367, 4.162281, -0.660645, 0.23058605)
+light_color = Color(1, 1, 0.5176471, 1)
+light_energy = 16.0
+light_indirect_energy = 1.538
+light_volumetric_fog_energy = 0.18
+shadow_enabled = true
+spot_range = 30.0
+spot_angle = 32.9
+
+[node name="Ceiling8_001" parent="WorldEnvironment/exterior2" index="241" unique_id=1337937446]
+transform = Transform3D(-4.481738e-05, -1.875806, -0.001853072, -0.052936487, 0.0015793018, 0.00077970186, 7.430036e-05, -0.006272143, 0.5543934, 0.83939075, -0.8115748, 0.55540556)
+visible = false
+
+[node name="Ceiling8_002" parent="WorldEnvironment/exterior2" index="242" unique_id=884429682]
+transform = Transform3D(-4.481738e-05, -1.875806, -0.001853072, -0.052936487, 0.0015793018, 0.00077970186, 7.430036e-05, -0.006272143, 0.5543934, 0.83939075, -0.8115748, -0.565424)
+visible = false
+
+[node name="Cube" parent="WorldEnvironment/exterior2" index="243" unique_id=283617251]
+transform = Transform3D(46.319996, 0, 0, 0, -0.39999998, 0, 0, 0, 6.807372, -22.872013, -1.2492003, 3.0281482)
+material_override = SubResource("StandardMaterial3D_blrpp")
+mesh = SubResource("ArrayMesh_12bap")
+
 [node name="Ar11_066" type="MeshInstance3D" parent="WorldEnvironment/exterior2" unique_id=443528949]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.990786, -0.5694516, 11.045789)
 mesh = SubResource("ArrayMesh_b0p0w")
@@ -2424,24 +2537,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19367123, -0.5694516, -3.7
 mesh = SubResource("ArrayMesh_b0p0w")
 skeleton = NodePath("")
 
-[node name="Ar21" parent="WorldEnvironment/exterior2" index="163" unique_id=2057207285]
-transform = Transform3D(4.836317, 0, 0, 0, -0.044605173, -0.11051456, 0, 3.0318377, -0.0016259186, -38.134438, -0.8389293, -5.333308)
-
-[node name="Ar21_001" parent="WorldEnvironment/exterior2" index="164" unique_id=2025967100]
-transform = Transform3D(3.1794186, 0.00023000374, 0.0008694777, 0.016763253, -0.043623872, -0.1649103, 0, 2.9651797, -0.0024262364, -9.047166, -0.88514197, -5.0046706)
-
-[node name="Ar21_002" parent="WorldEnvironment/exterior2" index="165" unique_id=1028731093]
-transform = Transform3D(-2.6155224, -0.054120913, 4.2154003e-05, -4.941243e-09, -0.06056893, -0.21795551, 0.034386426, -4.1165805, 0.0032063145, 9.877122, -1.0607058, -9.60111)
-
-[node name="Ar21_005" parent="WorldEnvironment/exterior2" index="168" unique_id=367263339]
-transform = Transform3D(3.909755, 0, 0, 0, -0.048221767, -0.16413814, 0, 3.2776594, -0.0024148426, -5.436762, -0.6181985, 15.920448)
-
-[node name="Ar21_006" parent="WorldEnvironment/exterior2" index="169" unique_id=202997642]
-transform = Transform3D(-2.6157026, -0.02440229, 1.9006868e-05, -5.235521e-09, -0.060568932, -0.21795554, 0.01550436, -4.116865, 0.0032065362, 9.424742, -0.69056094, 15.69229)
-
-[node name="Ar21_007" parent="WorldEnvironment/exterior2" index="170" unique_id=976741690]
-transform = Transform3D(4.836317, 0, 0, 0, -0.07466504, -0.11051456, 0, 5.075023, -0.0016259186, -38.134438, -0.5921861, 24.887623)
-
 [node name="Ar21_013" type="MeshInstance3D" parent="WorldEnvironment/exterior2" unique_id=230971619]
 transform = Transform3D(4.836317, 0, 0, 0, -0.07466504, -0.11051456, 0, 5.075023, -0.0016259186, -74.790665, -0.5921861, 20.137215)
 mesh = SubResource("ArrayMesh_y0dew")
@@ -2451,101 +2546,6 @@ skeleton = NodePath("")
 transform = Transform3D(4.836317, 0, 0, 0, -0.07466504, -0.11051456, 0, 5.075023, -0.0016259186, -74.790665, -0.5921861, -8.566292)
 mesh = SubResource("ArrayMesh_y0dew")
 skeleton = NodePath("")
-
-[node name="Ar21_008" parent="WorldEnvironment/exterior2" index="173" unique_id=1698041625]
-transform = Transform3D(1.9715031, 0, 0, 0, -0.07641647, -0.16427422, 0, 5.1940684, -0.0024168445, -5.436762, -0.5921861, 25.133446)
-
-[node name="Ar21_009" parent="WorldEnvironment/exterior2" index="174" unique_id=1723867325]
-transform = Transform3D(-2.614698, -0.19528016, 9.086518e-05, -4.8722115e-09, -0.101386935, -0.21795551, 0.07412213, -6.888613, 0.0032053038, 9.877122, -0.5921861, 24.224781)
-
-[node name="Ar21_010" parent="WorldEnvironment/exterior2" index="175" unique_id=482030538]
-transform = Transform3D(4.836317, 0, 0, 0, -0.09017676, -0.10885341, 0, 6.1293635, -0.0016014792, -38.134438, -0.5921861, -21.112087)
-
-[node name="Ar21_011" parent="WorldEnvironment/exterior2" index="176" unique_id=290104701]
-transform = Transform3D(1.9715031, 0, 0, 0, -0.092292055, -0.161805, 0, 6.2731404, -0.0023805168, -5.436762, -0.5921861, -20.615086)
-
-[node name="Ar21_012" parent="WorldEnvironment/exterior2" index="177" unique_id=87882838]
-transform = Transform3D(-2.5389922, -0.23580188, 8.949995e-05, -4.7311417e-09, -0.12242529, -0.21468076, 0.071976, -8.318038, 0.0031571446, 9.877122, -0.5921861, -28.947247)
-
-[node name="Arbol2_004" parent="WorldEnvironment/exterior2" index="182" unique_id=256921794]
-transform = Transform3D(1, 0, 0, 0, 1.7019242, 0, 0, 0, 1, -38.003876, -0.33571434, -8.972072)
-
-[node name="Arbol2_007" parent="WorldEnvironment/exterior2" index="185" unique_id=1150126481]
-transform = Transform3D(-0.048094895, 0, 0.99754214, 0, 1.586932, 0, -0.99754214, 0, -0.048094895, -19.403305, -0.35094213, 12.741541)
-
-[node name="Arbol2_008" parent="WorldEnvironment/exterior2" index="186" unique_id=1115032036]
-transform = Transform3D(1, 0, 0, 0, 1.690313, 0, 0, 0, 1, -11.736305, -0.33571434, 13.781318)
-
-[node name="Arbol2_011" parent="WorldEnvironment/exterior2" index="189" unique_id=1904799405]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.973404, -0.3565445, 13.709844)
-
-[node name="Arbol7_002" parent="WorldEnvironment/exterior2" index="203" unique_id=1994652133]
-transform = Transform3D(1, 0, 0, 0, 1.9119163, 0, 0, 0, 1, -28.449188, -0.41452503, -5.547781)
-
-[node name="Arbol7_004" parent="WorldEnvironment/exterior2" index="205" unique_id=1762840788]
-transform = Transform3D(-0.048157454, 0, 0.99883974, 0, 1.6069908, 0, -0.99883974, 0, -0.048157454, 4.167472, -0.41452503, 11.29052)
-
-[node name="Arbol13" parent="WorldEnvironment/exterior2" index="242" unique_id=143447019]
-transform = Transform3D(-0.048157454, 0, 0.99883974, 0, 1.8500853, 0, -0.99883974, 0, -0.048157454, 12.351911, -0.061727524, -8.041103)
-
-[node name="Arbol13_003" parent="WorldEnvironment/exterior2" index="245" unique_id=1527932282]
-transform = Transform3D(1, 0, 0, 0, 1.7128382, 0, 0, 0, 1, -1.649848, -0.061727524, 13.804635)
-
-[node name="Arbol13_004" parent="WorldEnvironment/exterior2" index="246" unique_id=1105513245]
-transform = Transform3D(-0.05065349, 0, 1.050613, 0, 2.121794, 0, -1.050613, 0, -0.05065349, -21.103481, -0.061727524, -8.041103)
-
-[node name="Auto_002" parent="WorldEnvironment/exterior2" index="256" unique_id=989914909]
-transform = Transform3D(-1, 5.3642214e-08, 5.3642214e-08, -5.3642214e-08, 0, -1, -5.3642214e-08, -1, 0, 12.703521, 1.0498108, 3.659312)
-
-[node name="Auto_003" parent="WorldEnvironment/exterior2/Auto_002" index="1" unique_id=30579082]
-transform = Transform3D(1, -1.4203828e-15, 0, 0, -3.5762787e-07, 0.99999994, -1.5435479e-22, -0.99999994, -3.5762787e-07, -0.15901947, -1.1858764, -0.41356373)
-
-[node name="Auto_004" parent="WorldEnvironment/exterior2/Auto_002" index="2" unique_id=1166705792]
-transform = Transform3D(1, -1.4203828e-15, 0, 0, -3.5762787e-07, 0.99999994, -1.5435479e-22, -0.99999994, -3.5762787e-07, 1.8168869, -1.2327409, -0.2662469)
-
-[node name="Auto_005" parent="WorldEnvironment/exterior2/Auto_002" index="3" unique_id=606192053]
-transform = Transform3D(-1, 1.19209226e-07, -1.1920919e-07, -1.1920923e-07, -3.5762787e-07, 0.99999994, 1.19209176e-07, 0.99999994, 3.5762787e-07, -0.15901947, 1.1765661, -0.4135636)
-
-[node name="Auto_006" parent="WorldEnvironment/exterior2/Auto_002" index="4" unique_id=667919481]
-transform = Transform3D(-1, 1.19209226e-07, -1.1920919e-07, -1.1920923e-07, -3.5762787e-07, 0.99999994, 1.19209176e-07, 0.99999994, 3.5762787e-07, 1.8168869, 1.2435684, -0.2662469)
-
-[node name="AnimationPlayer" type="AnimationPlayer" parent="WorldEnvironment/exterior2/Auto_002" index="12" unique_id=2007532598]
-libraries/ = SubResource("AnimationLibrary_oaeot")
-autoplay = &"car"
-speed_scale = 1.587
-
-[node name="SpotLight3D" type="SpotLight3D" parent="WorldEnvironment/exterior2/Auto_002" index="13" unique_id=1671788267]
-transform = Transform3D(0.03589367, 5.1716793e-08, -0.9993556, 5.1716796e-08, 1, 5.360764e-08, 0.9993556, -5.3607646e-08, 0.03589367, 4.1315346, 0.74801064, 0.15409034)
-light_color = Color(1, 1, 0.5176471, 1)
-light_energy = 16.0
-light_indirect_energy = 1.538
-light_volumetric_fog_energy = 0.18
-shadow_enabled = true
-spot_range = 30.0
-spot_angle = 32.9
-
-[node name="SpotLight3D2" type="SpotLight3D" parent="WorldEnvironment/exterior2/Auto_002" index="14" unique_id=1535427474]
-transform = Transform3D(0.03589367, 5.1716793e-08, -0.9993556, 5.1716796e-08, 1, 5.360764e-08, 0.9993556, -5.3607646e-08, 0.03589367, 4.162281, -0.660645, 0.23058605)
-light_color = Color(1, 1, 0.5176471, 1)
-light_energy = 16.0
-light_indirect_energy = 1.538
-light_volumetric_fog_energy = 0.18
-shadow_enabled = true
-spot_range = 30.0
-spot_angle = 32.9
-
-[node name="Ceiling8_001" parent="WorldEnvironment/exterior2" index="257" unique_id=1337937446]
-transform = Transform3D(-4.481738e-05, -1.875806, -0.001853072, -0.052936487, 0.0015793018, 0.00077970186, 7.430036e-05, -0.006272143, 0.5543934, 0.83939075, -0.8115748, 0.55540556)
-visible = false
-
-[node name="Ceiling8_002" parent="WorldEnvironment/exterior2" index="258" unique_id=884429682]
-transform = Transform3D(-4.481738e-05, -1.875806, -0.001853072, -0.052936487, 0.0015793018, 0.00077970186, 7.430036e-05, -0.006272143, 0.5543934, 0.83939075, -0.8115748, -0.565424)
-visible = false
-
-[node name="Cube" parent="WorldEnvironment/exterior2" index="259" unique_id=283617251]
-transform = Transform3D(46.319996, 0, 0, 0, -0.39999998, 0, 0, 0, 6.807372, -22.872013, -1.2492003, 3.0281482)
-material_override = SubResource("StandardMaterial3D_blrpp")
-mesh = SubResource("ArrayMesh_12bap")
 
 [node name="Ar7" type="MeshInstance3D" parent="WorldEnvironment/exterior2" unique_id=563994608]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.262632, -2.4391356, 35.587624)

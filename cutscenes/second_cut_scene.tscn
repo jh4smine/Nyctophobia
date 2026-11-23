@@ -136,25 +136,88 @@ _data = {
 font = ExtResource("5_p2g6r")
 font_size = 20
 
+[sub_resource type="Environment" id="Environment_p2g6r"]
+background_mode = 1
+ambient_light_color = Color(0.039215688, 0.05882353, 0.101960786, 1)
+tonemap_mode = 2
+ssao_enabled = true
+glow_enabled = true
+fog_enabled = true
+fog_light_color = Color(0.0057737017, 0.05404006, 0.09096255, 1)
+adjustment_enabled = true
+adjustment_contrast = 1.1
+adjustment_saturation = 0.8
+
 [node name="SecondSutScene" type="Node3D" unique_id=520832866]
 script = ExtResource("1_6glkl")
 
 [node name="LivingRoom" parent="." unique_id=1122799260 instance=ExtResource("1_76lhf")]
 
+[node name="OmniLight3D" parent="LivingRoom/living_room/Ceiling5" parent_id_path=PackedInt32Array(1122799260, 246972804, 1685530501) index="0" unique_id=1172943850]
+visible = false
+
 [node name="Cube_006" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="24" unique_id=1023106496]
 transform = Transform3D(-0.068751566, 0.07708949, 6.7899173e-06, -1.1747379e-11, -0.0007402976, 0.019999966, -0.01316165, -0.40268683, -3.5468e-05, 0.6503997, 0.089484334, 5.89167)
 
 [node name="MeshInstance3D" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="57" unique_id=2107360425]
-transform = Transform3D(0.9999604, 0, -0.008904092, 0, 1, 0, 0.008904092, 0, 0.9999604, 0.65451825, 1.0578072, 7.342018)
+transform = Transform3D(0.9999604, 0, -0.008904092, 0, 1, 0, 0.008904092, 0, 0.9999604, 0.65451825, 1.0578072, 7.2738914)
 
 [node name="Sphere" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="83" unique_id=427329592]
 transform = Transform3D(0.053264134, 0, 0, 0, 0.06658098, 0, 0, 0, 0.06658066, 0.8644717, 1.0905313, 6.884468)
+
+[node name="OmniLight3D" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="120" unique_id=903291435]
+visible = false
+
+[node name="OmniLight3D8" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="121" unique_id=424213928]
+visible = false
+
+[node name="OmniLight3D2" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="122" unique_id=834132639]
+visible = false
+
+[node name="OmniLight3D3" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="123" unique_id=84707997]
+visible = false
+
+[node name="OmniLight3D9" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="124" unique_id=1745605672]
+visible = false
+
+[node name="OmniLight3D4" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="125" unique_id=910067012]
+visible = false
+
+[node name="OmniLight3D5" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="126" unique_id=1644318233]
+visible = false
+
+[node name="OmniLight3D6" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="127" unique_id=71653251]
+visible = false
+
+[node name="OmniLight3D7" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="128" unique_id=1415819270]
+visible = false
+
+[node name="OmniLight3D12" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="129" unique_id=296794081]
+visible = false
+
+[node name="OmniLight3D13" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="130" unique_id=90856227]
+visible = false
+
+[node name="OmniLight3D14" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="131" unique_id=890862971]
+visible = false
+
+[node name="OmniLight3D11" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="132" unique_id=196965966]
+visible = false
+
+[node name="OmniLight3D10" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="133" unique_id=1532398693]
+visible = false
+
+[node name="TV_05" parent="LivingRoom/living_room" parent_id_path=PackedInt32Array(1122799260, 246972804) index="142" unique_id=207814948]
+visible = false
 
 [node name="Lightning" parent="LivingRoom" index="3" unique_id=1120734641]
 visible = false
 
 [node name="Camera3D" parent="LivingRoom" index="5" unique_id=169604647]
 visible = false
+
+[node name="lamp_001" parent="LivingRoom" index="16" unique_id=710541856]
+transform = Transform3D(0.025108159, 0, -0.99968475, 0, 1, 0, 0.99968475, 0, 0.025108159, 5.683758, 0.025581598, 34.14702)
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=235558460]
 transform = Transform3D(-0.034881987, 0, -0.99939144, 0, 1, 0, 0.99939144, 0, -0.034881987, 0.58892834, 1.0388799, 52.351814)
@@ -198,6 +261,9 @@ size_flags_horizontal = 4
 size_flags_vertical = 1
 text = "[keys jingling]"
 label_settings = SubResource("LabelSettings_3xxc8")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=638542510]
+environment = SubResource("Environment_p2g6r")
 
 [editable path="LivingRoom"]
 [editable path="LivingRoom/living_room"]
