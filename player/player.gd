@@ -100,6 +100,15 @@ const PEEK_OFFSET: float = 0.35
 const PEEK_SMOOTHING: float = 15.0
 const PEEK_COLLISION_RADIUS: float = 0.15
 
+# Flashlight battery settings
+@export_group("Flashlight Battery")
+@export_range(1.0, 100.0, 1.0) var max_battery: float = 100.0
+@export_range(0.1, 100.0, 0.1) var battery_drain_rate: float = 10.0 # 10 seconds from full to empty
+@export_range(0.5, 10.0, 0.1) var battery_pickup_range: float = 1.2
+var current_battery: float = 100.0
+@export_range(1, 20, 1) var max_spare_batteries: int = 6
+var spare_batteries: int = 0
+
 # Flashlight settings
 var flashlight_offset := Vector3(0.28, -0.22, -0.45)
 const FLASHLIGHT_COLLISION_PROXY_RADIUS: float = 0.11
@@ -406,8 +415,58 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not is_looking_behind:
 		_pending_mouse_motion += event.relative
 
+	# Left mouse button: collect the closest battery within reach.
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not event.is_echo():
+			pickup_battery()
+
+	# R key: consume one spare battery and refill the flashlight.
+	if event is InputEventKey:
+		if event.pressed and not event.is_echo() and event.keycode == KEY_R:
+			reload_flashlight()
+
 	if event.is_action_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func pickup_battery() -> void:
+	var closest_battery: Node3D = null
+	var closest_distance: float = battery_pickup_range
+
+	for item: Node in get_tree().get_nodes_in_group("battery_pickups"):
+		if not is_instance_valid(item) or not item is Node3D:
+			continue
+
+		var battery_node := item as Node3D
+		var distance: float = global_position.distance_to(battery_node.global_position)
+		if distance <= closest_distance:
+			closest_distance = distance
+			closest_battery = battery_node
+
+	if closest_battery == null:
+		return
+
+	if spare_batteries >= max_spare_batteries:
+		print("Battery inventory is full (", max_spare_batteries, ").")
+		return
+
+	spare_batteries += 1
+	closest_battery.queue_free()
+	print("Battery picked up. Spare batteries: ", spare_batteries, "/", max_spare_batteries)
+
+
+func reload_flashlight() -> void:
+	if current_battery >= max_battery:
+		print("Flashlight battery is already full.")
+		return
+
+	if spare_batteries <= 0:
+		print("No spare batteries.")
+		return
+
+	spare_batteries -= 1
+	current_battery = max_battery
+	print("Flashlight reloaded. Spare batteries: ", spare_batteries)
 
 
 func _apply_pending_mouse_look() -> void:
@@ -519,12 +578,25 @@ func _physics_process(delta: float) -> void:
 
 	# Flashlight toggle
 	if Input.is_action_just_pressed("Light"):
-		_flashlight_light_user_visible = not _flashlight_light_user_visible
-		flashlight.visible = _flashlight_light_user_visible
-		if _flashlight_light_user_visible and flashlight_toggle_sound != null:
-			flashlight_toggle_sound.play()
-		elif not _flashlight_light_user_visible and flashlight_off_sound != null:
-			flashlight_off_sound.play()
+		if not _flashlight_light_user_visible and current_battery <= 0.0:
+			print("Flashlight battery is empty. Press R after picking up a battery.")
+		else:
+			_flashlight_light_user_visible = not _flashlight_light_user_visible
+			flashlight.visible = _flashlight_light_user_visible
+			if _flashlight_light_user_visible and flashlight_toggle_sound != null:
+				flashlight_toggle_sound.play()
+			elif not _flashlight_light_user_visible and flashlight_off_sound != null:
+				flashlight_off_sound.play()
+
+	# Drain charge only while the flashlight is switched on.
+	if _flashlight_light_user_visible:
+		current_battery = maxf(current_battery - battery_drain_rate * delta, 0.0)
+		if current_battery <= 0.0:
+			_flashlight_light_user_visible = false
+			flashlight.visible = false
+			if flashlight_off_sound != null:
+				flashlight_off_sound.play()
+			print("Flashlight battery empty.")
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
