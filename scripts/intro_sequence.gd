@@ -11,6 +11,8 @@ var _emissive: Array = []
 var _player: Node
 var _prev_cam: Camera3D
 var _started := false
+var _intro_done := false
+var _flashlight_found := false
 
 func _ready() -> void:
 	_prepare_lights()
@@ -49,6 +51,18 @@ func _run_intro() -> void:
 	await Captions.show_caption("...Of course.", 1.2)
 	await Captions.show_caption("Where did I put that flashlight?", 2.0)
 	Captions.show_task("Task: Find Flashlight")
+	_intro_done = true
+
+# Call this from the flashlight pickup (see the note below)
+func on_flashlight_found() -> void:
+	if _flashlight_found:
+		return
+	_flashlight_found = true
+	while not _intro_done:
+		await get_tree().create_timer(0.2).timeout
+	await Captions.show_caption("Found it.", 1.5)
+	await Captions.show_caption("Might as well check the fuse box.", 2.0)
+	Captions.show_task("Task: Check the fuse box in basement.")
 
 func _focus_radio() -> void:
 	_player = get_tree().get_first_node_in_group("player")

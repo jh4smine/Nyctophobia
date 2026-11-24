@@ -2091,10 +2091,10 @@ skeleton = NodePath("")
 [node name="room3_props" parent="room3_shell" unique_id=1696110826 instance=ExtResource("10_cwb2o")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3988881, 0)
 
-[node name="Base_c_001" parent="room3_shell/room3_props" index="0" unique_id=1107898984]
+[node name="Base_c_001" parent="room3_shell/room3_props" index="0" unique_id=1053212619]
 transform = Transform3D(-1, 0, -3.8941437e-07, 0, 1, 0, 3.8941437e-07, 0, -1, -9.171964, 0.22775495, 5.5429373)
 
-[node name="C_016" parent="room3_shell/room3_props" index="1" unique_id=885936726]
+[node name="C_016" parent="room3_shell/room3_props" index="1" unique_id=776960098]
 transform = Transform3D(1.7881393e-07, 0, 0.99999994, 0, 1, 0, -0.99999994, 0, 1.7881393e-07, -9.147091, 0.7830366, 10.240163)
 visible = false
 
@@ -2103,13 +2103,13 @@ visible = false
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/C_016/StaticBody3D" unique_id=1405378243]
 shape = SubResource("ConcavePolygonShape3D_jko4t")
 
-[node name="Cube_039" parent="room3_shell/room3_props" index="2" unique_id=75844931]
+[node name="Cube_039" parent="room3_shell/room3_props" index="2" unique_id=578601921]
 transform = Transform3D(-0.021687163, 0, -0.9997648, 0, 1, 0, 0.9997648, 0, -0.021687163, -17.210312, 0.2778399, 10.5314865)
 
-[node name="Cube_038" parent="room3_shell/room3_props/Cube_039" index="0" unique_id=427850231]
+[node name="Cube_038" parent="room3_shell/room3_props/Cube_039" index="0" unique_id=836468805]
 visible = false
 
-[node name="Cube_040" parent="room3_shell/room3_props/Cube_039" index="1" unique_id=1627399445]
+[node name="Cube_040" parent="room3_shell/room3_props/Cube_039" index="1" unique_id=1176257441]
 visible = false
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_039/Cube_040" index="0" unique_id=1962273095]
@@ -2122,7 +2122,7 @@ shape = SubResource("ConcavePolygonShape3D_e7nox")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_039/StaticBody3D" unique_id=1519394600]
 shape = SubResource("ConcavePolygonShape3D_0cs8b")
 
-[node name="Cube_041" parent="room3_shell/room3_props" index="3" unique_id=2039227801]
+[node name="Cube_041" parent="room3_shell/room3_props" index="3" unique_id=762944341]
 transform = Transform3D(0.72323567, 0, 0, 0, 0.69244397, 0, 0, 0, 0.8907728, -14.612434, 1.1905177, 10.905126)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_041" index="0" unique_id=647012910]
@@ -2130,7 +2130,7 @@ transform = Transform3D(0.72323567, 0, 0, 0, 0.69244397, 0, 0, 0, 0.8907728, -14
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_041/StaticBody3D" unique_id=184174791]
 shape = SubResource("ConcavePolygonShape3D_3ljmi")
 
-[node name="Cube_042" parent="room3_shell/room3_props" index="4" unique_id=1587706743]
+[node name="Cube_042" parent="room3_shell/room3_props" index="4" unique_id=1267281519]
 transform = Transform3D(0.8942417, 0, 0.4475844, 0, 1, 0, -0.4475844, 0, 0.8942417, -13.250267, 0.44879365, 10.941867)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_042" index="0" unique_id=435062174]
@@ -2138,7 +2138,7 @@ transform = Transform3D(0.8942417, 0, 0.4475844, 0, 1, 0, -0.4475844, 0, 0.89424
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_042/StaticBody3D" unique_id=547265816]
 shape = SubResource("ConcavePolygonShape3D_n2lui")
 
-[node name="Cube_043" parent="room3_shell/room3_props" index="5" unique_id=1003730787]
+[node name="Cube_043" parent="room3_shell/room3_props" index="5" unique_id=1290872128]
 transform = Transform3D(0.008033264, 0, 0.99996775, 0, 1, 0, -0.99996775, 0, 0.008033264, -16.649822, 0.5800675, 12.030765)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_043" index="0" unique_id=1351494432]
@@ -2146,11 +2146,11 @@ transform = Transform3D(0.008033264, 0, 0.99996775, 0, 1, 0, -0.99996775, 0, 0.0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_043/StaticBody3D" unique_id=30548217]
 shape = SubResource("ConcavePolygonShape3D_6vmse")
 
-[node name="Cube_044" parent="room3_shell/room3_props" index="6" unique_id=1413431434]
+[node name="Cube_044" parent="room3_shell/room3_props" index="6" unique_id=193931846]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.322174, 0.5520544, 11.975982)
 visible = false
 
-[node name="Cube_045" parent="room3_shell/room3_props" index="7" unique_id=354808710]
+[node name="Cube_045" parent="room3_shell/room3_props" index="7" unique_id=1790219237]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.014195, 0.7942351, 8.889365)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_045" index="0" unique_id=261483246]
@@ -2158,7 +2158,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.014195, 0.7942351, 8.8893
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_045/StaticBody3D" unique_id=186105371]
 shape = SubResource("ConcavePolygonShape3D_j71n0")
 
-[node name="Cube_046" parent="room3_shell/room3_props" index="8" unique_id=531664495]
+[node name="Cube_046" parent="room3_shell/room3_props" index="8" unique_id=713958548]
 transform = Transform3D(0.07801354, 0, -0.9969523, 0, 1, 0, 0.9969523, 0, 0.07801354, -16.439009, 0.9230702, 13.811512)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_046" index="0" unique_id=1355434927]
@@ -2166,7 +2166,7 @@ transform = Transform3D(0.07801354, 0, -0.9969523, 0, 1, 0, 0.9969523, 0, 0.0780
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_046/StaticBody3D" unique_id=721156159]
 shape = SubResource("ConcavePolygonShape3D_5ea7s")
 
-[node name="Cube_049" parent="room3_shell/room3_props" index="9" unique_id=574833591]
+[node name="Cube_049" parent="room3_shell/room3_props" index="9" unique_id=1896439706]
 transform = Transform3D(1, 0, 0, 0, 0.6201977, 0, 0, 0, 1, -13.613674, 0.24418235, 15.554524)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_049" index="0" unique_id=316591896]
@@ -2174,7 +2174,7 @@ transform = Transform3D(1, 0, 0, 0, 0.6201977, 0, 0, 0, 1, -13.613674, 0.2441823
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_049/StaticBody3D" unique_id=680826429]
 shape = SubResource("ConcavePolygonShape3D_6fut6")
 
-[node name="Cube_050" parent="room3_shell/room3_props" index="10" unique_id=1568967796]
+[node name="Cube_050" parent="room3_shell/room3_props" index="10" unique_id=1122292727]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.0309, 0.7942351, 8.889365)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_050" index="0" unique_id=1946245216]
@@ -2182,7 +2182,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.0309, 0.7942351, 8.889365
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_050/StaticBody3D" unique_id=105650058]
 shape = SubResource("ConcavePolygonShape3D_k1o62")
 
-[node name="Cube_051" parent="room3_shell/room3_props" index="11" unique_id=885367161]
+[node name="Cube_051" parent="room3_shell/room3_props" index="11" unique_id=1628010843]
 transform = Transform3D(0.65263623, 0, 0.7576714, 0, 1, 0, -0.7576714, 0, 0.65263623, -15.429002, 0.9845574, 8.600331)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_051" index="0" unique_id=1487109195]
@@ -2190,7 +2190,7 @@ transform = Transform3D(0.65263623, 0, 0.7576714, 0, 1, 0, -0.7576714, 0, 0.6526
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_051/StaticBody3D" unique_id=384386938]
 shape = SubResource("ConcavePolygonShape3D_vt76q")
 
-[node name="Cube_052" parent="room3_shell/room3_props" index="12" unique_id=642422030]
+[node name="Cube_052" parent="room3_shell/room3_props" index="12" unique_id=1703046479]
 transform = Transform3D(0.37240595, 0, -0.92806995, 0, 1, 0, 0.92806995, 0, 0.37240595, -14.605592, 0.9845574, 8.600331)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_052" index="0" unique_id=1805606594]
@@ -2198,7 +2198,7 @@ transform = Transform3D(0.37240595, 0, -0.92806995, 0, 1, 0, 0.92806995, 0, 0.37
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_052/StaticBody3D" unique_id=852178794]
 shape = SubResource("ConcavePolygonShape3D_nm6c6")
 
-[node name="Cube_053" parent="room3_shell/room3_props" index="13" unique_id=717405366]
+[node name="Cube_053" parent="room3_shell/room3_props" index="13" unique_id=1983782281]
 transform = Transform3D(0.91392064, 0, -0.4058929, 0, 1, 0, 0.4058929, 0, 0.91392064, -16.625616, 0.79896116, 8.020487)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Cube_053" index="0" unique_id=792731732]
@@ -2206,10 +2206,10 @@ transform = Transform3D(0.91392064, 0, -0.4058929, 0, 1, 0, 0.4058929, 0, 0.9139
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Cube_053/StaticBody3D" unique_id=1442151995]
 shape = SubResource("ConcavePolygonShape3D_5lo3j")
 
-[node name="Cylinder_041" parent="room3_shell/room3_props" index="14" unique_id=456724543]
+[node name="Cylinder_041" parent="room3_shell/room3_props" index="14" unique_id=1766570859]
 transform = Transform3D(-0.30470803, 0, 0.9524458, 0, 1, 0, -0.9524458, 0, -0.30470803, -15.651903, 0.44935536, 12.170787)
 
-[node name="Litera_001" parent="room3_shell/room3_props" index="15" unique_id=858576537]
+[node name="Litera_001" parent="room3_shell/room3_props" index="15" unique_id=1250452909]
 transform = Transform3D(0.7787509, 0, 0.6273332, 0, 1, 0, -0.6273332, 0, 0.7787509, -14.913864, 0.86694574, 14.375953)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/Litera_001" index="0" unique_id=1220467455]
@@ -2217,10 +2217,10 @@ transform = Transform3D(0.7787509, 0, 0.6273332, 0, 1, 0, -0.6273332, 0, 0.77875
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/Litera_001/StaticBody3D" unique_id=743974592]
 shape = SubResource("ConcavePolygonShape3D_orohg")
 
-[node name="P_003" parent="room3_shell/room3_props" index="16" unique_id=17567017]
+[node name="P_003" parent="room3_shell/room3_props" index="16" unique_id=1281930756]
 visible = false
 
-[node name="Papel_002" parent="room3_shell/room3_props" index="17" unique_id=1231738055]
+[node name="Papel_002" parent="room3_shell/room3_props" index="17" unique_id=1876623656]
 visible = false
 
 [node name="C_018" type="MeshInstance3D" parent="room3_shell/room3_props" unique_id=1663691971]
@@ -2243,90 +2243,92 @@ skeleton = NodePath("")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/C_017/StaticBody3D" unique_id=1542477687]
 shape = SubResource("ConcavePolygonShape3D_dg55n")
 
-[node name="drawer" type="MeshInstance3D" parent="room3_shell/room3_props" unique_id=594147308]
+[node name="drawers" type="Node3D" parent="room3_shell/room3_props" unique_id=614830374]
+
+[node name="drawer" type="MeshInstance3D" parent="room3_shell/room3_props/drawers" unique_id=594147308]
 transform = Transform3D(-0.021687163, 3.1384263e-07, 0.9997648, 0, -1, 3.1391647e-07, 0.9997648, 6.8079578e-09, 0.021687163, -16.971487, 0.32507002, 10.533655)
 mesh = SubResource("ArrayMesh_k7n0i")
 skeleton = NodePath("")
 script = ExtResource("16_jko4t")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawer" unique_id=1626005971]
+[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/drawer" unique_id=1626005971]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawer/StaticBody3D" unique_id=1119502467]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawers/drawer/StaticBody3D" unique_id=1119502467]
 shape = SubResource("ConcavePolygonShape3D_qyxvw")
 
-[node name="drawer2" type="MeshInstance3D" parent="room3_shell/room3_props" unique_id=1069116729]
+[node name="drawer2" type="MeshInstance3D" parent="room3_shell/room3_props/drawers" unique_id=1069116729]
 transform = Transform3D(-0.021687163, 3.1384263e-07, 0.9997648, 0, -1, 3.1391647e-07, 0.9997648, 6.8079578e-09, 0.021687163, -16.971485, 0.076853275, 10.533655)
 mesh = SubResource("ArrayMesh_64f37")
 skeleton = NodePath("")
 script = ExtResource("16_jko4t")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawer2" unique_id=2147400648]
+[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/drawer2" unique_id=2147400648]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawer2/StaticBody3D" unique_id=900721935]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawers/drawer2/StaticBody3D" unique_id=900721935]
 shape = SubResource("ConcavePolygonShape3D_e7nox")
 
-[node name="drawer3" type="MeshInstance3D" parent="room3_shell/room3_props" unique_id=853220905]
+[node name="drawer3" type="MeshInstance3D" parent="room3_shell/room3_props/drawers" unique_id=853220905]
 transform = Transform3D(-0.021687163, 3.1384263e-07, 0.9997648, 0, -1, 3.1391647e-07, 0.9997648, 6.8079578e-09, 0.021687163, -17.11498, 0.32507002, 9.583092)
 mesh = SubResource("ArrayMesh_orohg")
 skeleton = NodePath("")
 script = ExtResource("16_jko4t")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawer3" unique_id=1155591187]
+[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/drawer3" unique_id=1155591187]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawer3/StaticBody3D" unique_id=1992632175]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawers/drawer3/StaticBody3D" unique_id=1992632175]
 shape = SubResource("ConcavePolygonShape3D_cbwwe")
 
-[node name="drawer4" type="MeshInstance3D" parent="room3_shell/room3_props" unique_id=376797925]
+[node name="drawer4" type="MeshInstance3D" parent="room3_shell/room3_props/drawers" unique_id=376797925]
 transform = Transform3D(-0.021687163, 3.1384263e-07, 0.9997648, 0, -1, 3.1391647e-07, 0.9997648, 6.8079578e-09, 0.021687163, -16.793083, 0.076853275, 9.583092)
 mesh = SubResource("ArrayMesh_wcjgi")
 skeleton = NodePath("")
 script = ExtResource("16_jko4t")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawer4" unique_id=1806847407]
+[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/drawer4" unique_id=1806847407]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawer4/StaticBody3D" unique_id=275145583]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawers/drawer4/StaticBody3D" unique_id=275145583]
 shape = SubResource("ConcavePolygonShape3D_gaj6p")
 
-[node name="cube" type="MeshInstance3D" parent="room3_shell/room3_props" unique_id=1183700823]
+[node name="cube" type="MeshInstance3D" parent="room3_shell/room3_props/drawers" unique_id=1183700823]
 transform = Transform3D(-0.021687163, 0, -0.9997648, 0, 1, 0, 0.9997648, 0, -0.021687163, -17.186123, 0.2778399, 9.580923)
 mesh = SubResource("ArrayMesh_o0nca")
 skeleton = NodePath("")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/cube" unique_id=958402496]
+[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/cube" unique_id=958402496]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/cube/StaticBody3D" unique_id=1545806739]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawers/cube/StaticBody3D" unique_id=1545806739]
 shape = SubResource("ConcavePolygonShape3D_gcgax")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="room3_shell/room3_props" unique_id=1996771705]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="room3_shell/room3_props/drawers" unique_id=1996771705]
 transform = Transform3D(0.018585816, 0, 0.99982727, 0, 1, 0, -0.99982727, 0, 0.018585816, -7.9754305, 0.2778399, 9.019899)
 mesh = SubResource("ArrayMesh_o0nca")
 skeleton = NodePath("")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/MeshInstance3D" unique_id=1813406744]
+[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/MeshInstance3D" unique_id=1813406744]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/MeshInstance3D/StaticBody3D" unique_id=2132103916]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawers/MeshInstance3D/StaticBody3D" unique_id=2132103916]
 shape = SubResource("ConcavePolygonShape3D_o15ff")
 
-[node name="drawer5" type="MeshInstance3D" parent="room3_shell/room3_props" unique_id=1402295017]
+[node name="drawer5" type="MeshInstance3D" parent="room3_shell/room3_props/drawers" unique_id=1402295017]
 transform = Transform3D(0.018585816, -3.1386224e-07, -0.99982727, 0, -1, 3.1391647e-07, -0.99982727, -5.834394e-09, -0.018585816, -8.214261, 0.32507002, 9.018473)
 mesh = SubResource("ArrayMesh_orohg")
 skeleton = NodePath("")
 script = ExtResource("16_jko4t")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawer5" unique_id=1492142064]
+[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/drawer5" unique_id=1492142064]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawer5/StaticBody3D" unique_id=241233906]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawers/drawer5/StaticBody3D" unique_id=241233906]
 shape = SubResource("ConcavePolygonShape3D_0wovv")
 
-[node name="drawer6" type="MeshInstance3D" parent="room3_shell/room3_props" unique_id=1528915201]
+[node name="drawer6" type="MeshInstance3D" parent="room3_shell/room3_props/drawers" unique_id=1528915201]
 transform = Transform3D(0.018585816, -3.1386224e-07, -0.99982727, 0, -1, 3.1391647e-07, -0.99982727, -5.834394e-09, -0.018585816, -8.214264, 0.076853275, 9.018472)
 mesh = SubResource("ArrayMesh_wcjgi")
 skeleton = NodePath("")
 script = ExtResource("16_jko4t")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawer6" unique_id=854632050]
+[node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/drawer6" unique_id=854632050]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawer6/StaticBody3D" unique_id=312283394]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="room3_shell/room3_props/drawers/drawer6/StaticBody3D" unique_id=312283394]
 shape = SubResource("ConcavePolygonShape3D_wcjgi")
 
 [node name="Cube_048" type="MeshInstance3D" parent="room3_shell/room3_props" unique_id=1142247720]

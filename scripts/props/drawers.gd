@@ -2,21 +2,21 @@ extends MeshInstance3D
 
 @export var open_offset: Vector3 = Vector3(0.0, 0.0, 0.35)
 @export var open_time: float = 0.4
-@export var open_sound: AudioStream
-@export var close_sound: AudioStream
 @export var open_distance: float = 0.32
 @export var flip_direction: bool = false
 
 var is_open := false
 var _closed_pos: Vector3
 var _tween: Tween
-var _sfx := AudioStreamPlayer3D.new()
 var _trigger_area: Area3D
+
+@onready var _open_sfx: Node = get_parent().get_node_or_null("draweropen")
+@onready var _close_sfx: Node = get_parent().get_node_or_null("drawerclose")
 
 
 func _ready() -> void:
 	_closed_pos = position
-	add_child(_sfx)
+	var aabb := get_aabb()
 
 	# Build an Area3D sized tightly to this drawer's mesh bounds so raycasts hit it cleanly
 	_trigger_area = Area3D.new()
@@ -24,7 +24,6 @@ func _ready() -> void:
 	_trigger_area.collision_mask = 0
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	var aabb := get_aabb()
 	box.size = aabb.size + Vector3(0.02, 0.02, 0.04)
 	shape.shape = box
 	shape.position = aabb.get_center()
@@ -72,6 +71,10 @@ func interact() -> void:
 	var target := _closed_pos + (slide_offset if is_open else Vector3.ZERO)
 	_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(self, "position", target, open_time)
-	_sfx.stream = open_sound if is_open else close_sound
-	if _sfx.stream:
-		_sfx.play()
+
+	var sfx := _open_sfx if is_open else _close_sfx
+	if sfx != null and sfx.has_method("play"):
+		if sfx is Node3D:
+			sfx.global_position = to_global(aabb.get_center())
+		sfx.pitch_scale = randf_range(0.95, 1.05)
+		sfx.play()

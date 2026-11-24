@@ -3,7 +3,6 @@ extends Node3D
 @export var pickup_range: float = 2.5
 var _trigger_area: Area3D
 
-
 func _ready() -> void:
 	_trigger_area = Area3D.new()
 	_trigger_area.collision_layer = 2
@@ -46,4 +45,7 @@ func _give_to_player() -> void:
 	if player != null and player.has_method("collect_flashlight"):
 		player.collect_flashlight()
 		Captions.clear_task()
+		var intro := get_tree().current_scene.find_child("IntroSequence", true, false)
+		if intro:
+			intro.on_flashlight_found()
 		queue_free()
