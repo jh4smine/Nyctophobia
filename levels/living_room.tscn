@@ -2269,6 +2269,7 @@ transform = Transform3D(0.01985703, -4.387462e-09, -0.49417648, -3.1083084e-07, 
 mesh = SubResource("ArrayMesh_00rn2")
 skeleton = NodePath("")
 script = ExtResource("4_o28bs")
+flip_direction = true
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Cube_191" unique_id=1833737340]
 
@@ -2279,6 +2280,8 @@ shape = SubResource("ConcavePolygonShape3D_ps2ce")
 transform = Transform3D(-0.49420106, -4.3874615e-09, -0.01126682, 0, -0.49432948, 1.92499e-07, -0.011266821, 1.92449e-07, 0.49420106, 6.8719344, 0.13635609, 23.459072)
 mesh = SubResource("ArrayMesh_00rn2")
 skeleton = NodePath("")
+script = ExtResource("4_o28bs")
+flip_direction = true
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Cube_192" unique_id=1794732749]
 
@@ -2289,6 +2292,8 @@ shape = SubResource("ConcavePolygonShape3D_hv6ma")
 transform = Transform3D(-0.49420106, -4.3874615e-09, -0.01126682, 0, -0.49432948, 1.92499e-07, -0.011266821, 1.92449e-07, 0.49420106, 6.87198, 0.43368036, 23.457062)
 mesh = SubResource("ArrayMesh_6ohqx")
 skeleton = NodePath("")
+script = ExtResource("4_o28bs")
+flip_direction = true
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Cube_196" unique_id=988759218]
 
@@ -2299,6 +2304,8 @@ shape = SubResource("ConcavePolygonShape3D_jqq8n")
 transform = Transform3D(0.3760963, 0.0025803763, -0.0020982977, 0.0020842727, -0.46562552, -1.761314e-07, -0.001744071, -1.1784716e-05, -0.45248273, 4.8284793, 0.46823403, 34.038265)
 mesh = SubResource("ArrayMesh_6ohqx")
 skeleton = NodePath("")
+script = ExtResource("4_o28bs")
+flip_direction = true
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Cube_193" unique_id=85434665]
 
@@ -2310,6 +2317,8 @@ shape = SubResource("ConcavePolygonShape3D_bu4jj")
 transform = Transform3D(0.37610206, -4.132761e-09, -0.0020982977, -4.0171253e-09, -0.4656327, -1.761389e-07, -0.0017440971, 1.8127696e-07, -0.45248273, 4.8391805, 0.1975278, 34.033886)
 mesh = SubResource("ArrayMesh_6ohqx")
 skeleton = NodePath("")
+script = ExtResource("4_o28bs")
+flip_direction = true
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Cube_194" unique_id=317167889]
 
@@ -2320,6 +2329,8 @@ shape = SubResource("ConcavePolygonShape3D_igcoq")
 transform = Transform3D(0.3760963, 0.0025803763, -0.0020982977, 0.0020842727, -0.46562552, -1.761314e-07, -0.001744071, -1.1784716e-05, -0.45248273, 1.6890402, 0.45083532, 34.066418)
 mesh = SubResource("ArrayMesh_6ohqx")
 skeleton = NodePath("")
+script = ExtResource("4_o28bs")
+flip_direction = true
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Cube_195" unique_id=888045418]
 
@@ -2331,6 +2342,8 @@ shape = SubResource("ConcavePolygonShape3D_i3d6p")
 transform = Transform3D(0.37610206, -4.132761e-09, -0.0020982977, -4.0171253e-09, -0.4656327, -1.761389e-07, -0.0017440971, 1.8127696e-07, -0.45248273, 1.6885222, 0.19752783, 34.06642)
 mesh = SubResource("ArrayMesh_6ohqx")
 skeleton = NodePath("")
+script = ExtResource("4_o28bs")
+flip_direction = true
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Cube_197" unique_id=1674404531]
 
