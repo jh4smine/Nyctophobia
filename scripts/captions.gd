@@ -7,6 +7,7 @@ extends CanvasLayer
 
 const CHAR_TIME := 0.04
 var _id := 0
+var _caption_content_height := 28.0
 
 func show_caption(text: String, hold: float = 2.0, char_time: float = CHAR_TIME) -> void:
 	_id += 1
@@ -14,6 +15,7 @@ func show_caption(text: String, hold: float = 2.0, char_time: float = CHAR_TIME)
 	var use_sound := not text.begins_with("[")
 	sfx.stop()
 	label.text = text
+	_update_caption_height()
 	label.visible_characters = 0
 	label.visible = true
 	for i in text.length():
@@ -28,6 +30,16 @@ func show_caption(text: String, hold: float = 2.0, char_time: float = CHAR_TIME)
 	await get_tree().create_timer(hold).timeout
 	if my_id == _id:
 		label.visible = false
+
+
+func get_caption_height() -> float:
+	return _caption_content_height
+
+
+func _update_caption_height() -> void:
+	var line_height := label.get_line_height()
+	_caption_content_height = maxf(28.0, float(label.get_line_count()) * line_height)
+	label.offset_top = label.offset_bottom - _caption_content_height
 
 func show_task(text: String, clue_text: String = "") -> void:
 	task_label.text = text

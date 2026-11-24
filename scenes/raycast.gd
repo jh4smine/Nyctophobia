@@ -4,25 +4,31 @@ const DOOR_PROMPT_TEXT: String = "LEFT CLICK TO INTERACT"
 const FLASHLIGHT_PICKUP_PROMPT_TEXT: String = "LEFT CLICK TO PICK UP FLASHLIGHT"
 const BLOCKED_PROMPT_SUPPRESSION_MSEC: int = 3600
 
-@onready var interaction_prompt: Control = get_node_or_null("../../../../InteractionPrompt/PromptRow") as Control
-@onready var interaction_prompt_text: Label = get_node_or_null("../../../../InteractionPrompt/PromptRow/Label") as Label
+@onready var prompt_stack: VBoxContainer = get_node_or_null("../../../../InteractionPrompt/PromptStack") as VBoxContainer
+@onready var interaction_prompt: Control = get_node_or_null("../../../../InteractionPrompt/PromptStack/PromptRow") as Control
+@onready var interaction_prompt_text: Label = get_node_or_null("../../../../InteractionPrompt/PromptStack/PromptRow/Label") as Label
+@onready var flashlight_instruction: Control = get_node_or_null("../../../../InteractionPrompt/PromptStack/FlashlightInstruction") as Control
 @onready var player: Node = get_node_or_null("../../../..")
+@onready var dialogue_caption: Label = get_node_or_null("/root/Captions/Label") as Label
+@onready var captions_layer: Node = get_node_or_null("/root/Captions")
 
 var _prompt_requested: bool = false
 var _prompt_text: String = ""
 var _prompt_suppressed_until_msec: int = 0
 var _prompt_tween: Tween
+var _stack_tween: Tween
+var _layout_signature: Vector2 = Vector2(-1.0, -1.0)
 
 
 func _ready() -> void:
 	if interaction_prompt != null:
 		interaction_prompt.modulate.a = 0.0
 		interaction_prompt.hide()
-	_apply_prompt_layout(false)
 
 
 func _process(_delta: float) -> void:
 	_update_interaction_prompt()
+	_update_prompt_layout()
 
 	if not Input.is_action_just_pressed(&"interact"):
 		return
@@ -47,10 +53,8 @@ func _process(_delta: float) -> void:
 
 func _update_interaction_prompt() -> void:
 	var requested_text: String = ""
-	var is_flashlight_pickup_prompt: bool = false
 	if _get_available_flashlight_pickup() != null:
 		requested_text = FLASHLIGHT_PICKUP_PROMPT_TEXT
-		is_flashlight_pickup_prompt = true
 	elif _is_drawer_targeted():
 		requested_text = DOOR_PROMPT_TEXT
 	elif Time.get_ticks_msec() >= _prompt_suppressed_until_msec and is_colliding():
@@ -71,7 +75,6 @@ func _update_interaction_prompt() -> void:
 		_prompt_tween.kill()
 
 	if should_show:
-		_apply_prompt_layout(is_flashlight_pickup_prompt)
 		if interaction_prompt_text != null:
 			interaction_prompt_text.text = requested_text
 		interaction_prompt.show()
@@ -92,6 +95,28 @@ func _get_available_flashlight_pickup() -> Node:
 	return null
 
 
+func _update_prompt_layout() -> void:
+	if prompt_stack == null or interaction_prompt == null or flashlight_instruction == null:
+		return
+	var both_visible := interaction_prompt.visible and flashlight_instruction.visible
+	var caption_height := 0.0
+	if is_instance_valid(dialogue_caption) and dialogue_caption.visible:
+		caption_height = float(captions_layer.call("get_caption_height")) if captions_layer != null and captions_layer.has_method("get_caption_height") else dialogue_caption.size.y
+	var signature := Vector2(1.0 if both_visible else 0.0, caption_height)
+	if signature.is_equal_approx(_layout_signature):
+		return
+	_layout_signature = signature
+	if _stack_tween != null and _stack_tween.is_running():
+		_stack_tween.kill()
+	_stack_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var base_top := -144.0 if both_visible else -92.0
+	var base_bottom := -54.0
+	var caption_lift := caption_height + 54.0 if caption_height > 0.0 else 0.0
+	_stack_tween.set_parallel(true)
+	_stack_tween.tween_property(prompt_stack, "offset_top", base_top - caption_lift, 0.24)
+	_stack_tween.tween_property(prompt_stack, "offset_bottom", base_bottom - caption_lift, 0.24)
+
+
 func _is_drawer_targeted() -> bool:
 	for drawer: Node in get_tree().get_nodes_in_group(&"interactable_drawers"):
 		if is_instance_valid(drawer) and drawer.has_method(&"is_targeted") and bool(drawer.call(&"is_targeted")):
@@ -104,35 +129,6 @@ func _suppress_interaction_prompt(duration_msec: int) -> void:
 	_update_interaction_prompt()
 
 
-func _apply_prompt_layout(for_flashlight_pickup: bool) -> void:
-	if interaction_prompt == null:
-		return
-	if for_flashlight_pickup:
-		interaction_prompt.anchor_left = 0.0
-		interaction_prompt.anchor_top = 0.0
-		interaction_prompt.anchor_right = 0.0
-		interaction_prompt.anchor_bottom = 0.0
-		interaction_prompt.offset_left = 32.0
-		interaction_prompt.offset_top = 140.0
-		interaction_prompt.offset_right = 420.0
-		interaction_prompt.offset_bottom = 178.0
-		if interaction_prompt is HBoxContainer:
-			(interaction_prompt as HBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN
-		return
-
-	interaction_prompt.anchor_left = 0.5
-	interaction_prompt.anchor_top = 1.0
-	interaction_prompt.anchor_right = 0.5
-	interaction_prompt.anchor_bottom = 1.0
-	interaction_prompt.offset_left = -180.0
-	interaction_prompt.offset_top = -92.0
-	interaction_prompt.offset_right = 180.0
-	interaction_prompt.offset_bottom = -54.0
-	if interaction_prompt is HBoxContainer:
-		(interaction_prompt as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
-
-
 func _hide_prompt_after_fade() -> void:
 	if not _prompt_requested and interaction_prompt != null:
 		interaction_prompt.hide()
-		_apply_prompt_layout(false)

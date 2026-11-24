@@ -65,6 +65,7 @@ grow_horizontal = 2
 grow_vertical = 0
 size_flags_horizontal = 4
 label_settings = SubResource("LabelSettings_u0ya7")
+autowrap_mode = 3
 
 [node name="TypeSound" type="AudioStreamPlayer" parent="." unique_id=1699971504]
 stream = ExtResource("3_71oao")

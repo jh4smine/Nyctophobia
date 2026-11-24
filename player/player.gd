@@ -222,7 +222,7 @@ var _flashlight_light_source_failure_reported: bool = false
 @onready var heartbeat_sound: AudioStreamPlayer = get_node_or_null("HeartbeatSound") as AudioStreamPlayer
 @onready var flashlight_toggle_sound: AudioStreamPlayer = get_node_or_null("FlashlightToggleSound") as AudioStreamPlayer
 @onready var flashlight_off_sound: AudioStreamPlayer = get_node_or_null("FlashlightOffSound") as AudioStreamPlayer
-@onready var _flashlight_instruction: Label = $InteractionPrompt/FlashlightInstruction
+@onready var _flashlight_instruction: HBoxContainer = get_node_or_null("InteractionPrompt/PromptStack/FlashlightInstruction") as HBoxContainer
 
 # Flashlight
 @onready var flashlight: SpotLight3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light
@@ -319,7 +319,8 @@ func _ready() -> void:
 	flashlight.visible = false
 	_flashlight_light_user_visible = false
 	_flashlight_instruction_completed = false
-	_flashlight_instruction.hide()
+	if is_instance_valid(_flashlight_instruction):
+		_flashlight_instruction.hide()
 
 
 ## Exposes the actual beam source to enemy awareness checks.
@@ -491,7 +492,8 @@ func collect_flashlight() -> void:
 	_flashlight_light_user_visible = false
 	flashlight.visible = false
 	if not _flashlight_instruction_completed:
-		_flashlight_instruction.show()
+		if is_instance_valid(_flashlight_instruction):
+			_flashlight_instruction.show()
 
 
 func _apply_pending_mouse_look() -> void:
@@ -612,7 +614,8 @@ func _physics_process(delta: float) -> void:
 				if flashlight_toggle_sound != null:
 					flashlight_toggle_sound.play()
 				_flashlight_instruction_completed = true
-				_flashlight_instruction.hide()
+				if is_instance_valid(_flashlight_instruction):
+					_flashlight_instruction.hide()
 			elif flashlight_off_sound != null:
 				flashlight_off_sound.play()
 

@@ -103,29 +103,60 @@ script = ExtResource("1_oul6g")
 
 [node name="InteractionPrompt" type="CanvasLayer" parent="." unique_id=2011425791]
 
-[node name="PromptRow" type="HBoxContainer" parent="InteractionPrompt" unique_id=2011425792]
+[node name="PromptStack" type="VBoxContainer" parent="InteractionPrompt" unique_id=2098001004]
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -180.0
+offset_left = -220.0
 offset_top = -92.0
-offset_right = 180.0
+offset_right = 220.0
 offset_bottom = -54.0
 grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("15_player_font_theme")
+theme_override_constants/separation = 14
+alignment = 2
+
+[node name="FlashlightInstruction" type="HBoxContainer" parent="InteractionPrompt/PromptStack" unique_id=2011425810]
+visible = false
+layout_mode = 2
 mouse_filter = 2
 theme = ExtResource("15_player_font_theme")
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="MouseClickIcon" type="Control" parent="InteractionPrompt/PromptRow" unique_id=2011425793]
+[node name="KeyIcon" type="Label" parent="InteractionPrompt/PromptStack/FlashlightInstruction" unique_id=2098001002]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.04, 0.7)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 16
+text = "F"
+
+[node name="Label" type="Label" parent="InteractionPrompt/PromptStack/FlashlightInstruction" unique_id=2098001003]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.04, 0.7)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 16
+text = "PRESS F TO OPEN FLASHLIGHT"
+
+[node name="PromptRow" type="HBoxContainer" parent="InteractionPrompt/PromptStack" unique_id=2011425792]
+layout_mode = 2
+mouse_filter = 2
+theme = ExtResource("15_player_font_theme")
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="MouseClickIcon" type="Control" parent="InteractionPrompt/PromptStack/PromptRow" unique_id=2011425793]
 custom_minimum_size = Vector2(18, 28)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("10_mouse_icon")
 
-[node name="Label" type="Label" parent="InteractionPrompt/PromptRow" unique_id=2011425794]
+[node name="Label" type="Label" parent="InteractionPrompt/PromptStack/PromptRow" unique_id=2011425794]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.82, 0.8, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.04, 0.7)
@@ -133,21 +164,6 @@ theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 16
 text = "LEFT CLICK TO INTERACT"
 vertical_alignment = 1
-
-[node name="FlashlightInstruction" type="Label" parent="InteractionPrompt" unique_id=2011425810]
-visible = false
-anchors_preset = 0
-offset_left = 32.0
-offset_top = 96.0
-offset_right = 332.0
-offset_bottom = 126.0
-mouse_filter = 2
-theme = ExtResource("15_player_font_theme")
-theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.035, 0.04, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 20
-text = "Press F to open flashlight"
 
 [node name="FirstChaseSprintTutorial" type="CanvasLayer" parent="." unique_id=2011425795]
 layer = 5
