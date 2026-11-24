@@ -50,7 +50,7 @@ func _run_intro() -> void:
 	await flicker_lights()
 	await Captions.show_caption("...Of course.", 1.2)
 	await Captions.show_caption("Where did I put that flashlight?", 2.0)
-	Captions.show_task("Task: Find Flashlight")
+	Captions.show_task("Task: Find Flashlight", "clue: drawers")
 	_intro_done = true
 
 # Call this from the flashlight pickup (see the note below)

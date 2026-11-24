@@ -8,6 +8,7 @@ var toggle: bool = false
 var interactable: bool = true
 
 @export var interaction_prompt_enabled: bool = false
+@export var requires_flashlight_for_player: bool = false
 
 const OPEN_DOOR_SOUND_TRANSMISSION: float = 1.0
 
@@ -64,6 +65,15 @@ func get_sound_transmission() -> float:
 
 func should_show_interaction_prompt() -> bool:
 	return interaction_prompt_enabled and interactable and not _is_locked and animation_player != null
+
+
+func can_player_interact(player: Node) -> bool:
+	if not requires_flashlight_for_player:
+		return true
+	if is_instance_valid(player) and bool(player.get(&"has_flashlight")):
+		return true
+	Captions.show_caption("you cant enter, finish the task first", 2.0)
+	return false
 
 
 ## Derive a safe approach range from this instance's actual leaf bounds and the enemy capsule.

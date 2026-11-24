@@ -115,6 +115,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22694117, 0, 0)
 transform = Transform3D(0.455, 0, 0, 0, 0.935, 0, 0, 0, 0.06192694, 0.22694117, 0, -0.076833844)
 script = ExtResource("1_0rys2")
 interaction_prompt_enabled = true
+requires_flashlight_for_player = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hinge/StaticBody3D" unique_id=241751999]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.076833844)
