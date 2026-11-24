@@ -18,6 +18,7 @@ const PHYSICAL_BLOCK_OBSERVATION_SECONDS: float = 1.25
 const PHYSICAL_BLOCK_MIN_REQUESTED_SPEED: float = 0.2
 const PHYSICAL_BLOCK_MIN_MOVEMENT_RATIO: float = 0.2
 const PHYSICAL_BLOCK_MAX_FLOOR_NORMAL_DOT: float = 0.7
+const DOOR_PASSAGE_WAIT_TIMEOUT_SECONDS: float = 4.0
 const DOORWAY_STAGE_POSITION_TOLERANCE: float = 0.06
 const DOORWAY_SETTLED_SPEED_THRESHOLD: float = 0.08
 const DOORWAY_FACING_DOT_THRESHOLD: float = 0.97
@@ -37,6 +38,7 @@ var _urgent_investigate_mode: bool = false
 var _path_update_frames_remaining: int = 0
 var _door_waiting: bool = false
 var _waiting_door: StaticBody3D
+var _door_wait_elapsed: float = 0.0
 var _open_doors_being_traversed: Array[StaticBody3D] = []
 var _doorway_maneuver_active: bool = false
 var _doorway_maneuver_door: StaticBody3D
@@ -85,7 +87,11 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 
 	if _door_waiting:
-		_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
+		var wait_failure_reason: String = _get_door_wait_failure_reason(delta)
+		if wait_failure_reason.is_empty():
+			_approach_horizontal_speed(Vector3.ZERO, 0.0, delta)
+		else:
+			_fail_door_passage_wait(wait_failure_reason)
 	elif _doorway_maneuver_active:
 		if _doorway_maneuver_stage == DoorwayStage.TRAVERSE:
 			_follow_doorway_traversal(delta)
@@ -511,6 +517,8 @@ func move_to(target_position: Vector3, reason: String = "unspecified") -> void:
 		_trace("TARGET_ASSIGNMENT_SKIPPED reason=%s state=%s existing=%s requested=%s outcome=within_epsilon" % [reason, _trace_state_name(), navigation_agent.target_position, target_position])
 		return
 
+	if _door_waiting:
+		_clear_door_wait("destination_changed", true)
 	_reset_physical_navigation_block("destination_changed")
 	var previous_target: Vector3 = navigation_agent.target_position
 	_trace("TARGET_ASSIGNED source=move_to reason=%s state=%s previous=%s new=%s active_before=%s" % [reason, _trace_state_name(), previous_target, target_position, str(_has_destination)])
@@ -554,6 +562,8 @@ func _get_horizontal_facing_direction() -> Vector3:
 
 func stop_moving(preserve_active_doorway_maneuver: bool = false) -> void:
 	_trace("STOP_MOVING state=%s preserve_doorway=%s active_destination=%s nav_target_retained=%s doorway_active=%s pending=%s pending_target=%s" % [_trace_state_name(), str(preserve_active_doorway_maneuver), str(_has_destination), navigation_agent.target_position, str(_doorway_maneuver_active), str(_doorway_has_pending_target), _doorway_pending_target])
+	if _door_waiting:
+		_clear_door_wait("navigation_stopped", true)
 	_reset_physical_navigation_block("navigation_stopped")
 	_has_destination = false
 	_destination_reached = false
@@ -1359,6 +1369,7 @@ func _begin_door_passage(door: StaticBody3D) -> bool:
 
 	_waiting_door = door
 	_door_waiting = true
+	_door_wait_elapsed = 0.0
 	_trace_last_door_wait_snapshot_msec = Time.get_ticks_msec()
 	_trace_waiting_door_status("wait_started")
 	var enemy_radius: float = (_door_body_shape.shape as CapsuleShape3D).radius \
@@ -1386,10 +1397,63 @@ func _on_enemy_passage_closing(enemy_body: CharacterBody3D, door: StaticBody3D) 
 		_begin_door_passage(door)
 
 
-func _clear_door_wait(reason: String) -> void:
+func _get_door_wait_failure_reason(delta: float) -> String:
+	if not is_instance_valid(_waiting_door):
+		return "door_invalidated"
+	if not _waiting_door.is_in_group(&"enemy_openable_door"):
+		return "door_no_longer_openable"
+	_door_wait_elapsed += delta
+	if _door_wait_elapsed >= DOOR_PASSAGE_WAIT_TIMEOUT_SECONDS:
+		return "passage_ready_timeout"
+	return ""
+
+
+func _fail_door_passage_wait(reason: String) -> void:
+	var door_name: String = _waiting_door.name if is_instance_valid(_waiting_door) else "invalid_or_none"
+	if is_instance_valid(_waiting_door) and not _waiting_door.is_in_group(&"enemy_openable_door"):
+		_disable_navigation_link_for_locked_door(_waiting_door)
+	_trace("DOOR_PASSAGE_WAIT_FAILED reason=%s door=%s elapsed=%.3f destination=%s state=%s" % [reason, door_name, _door_wait_elapsed, navigation_agent.target_position, _trace_state_name()])
+	_clear_door_wait("passage_failed:%s" % reason, true)
+	_destination_reached = false
+	_destination_arrival_pending = false
+	_destination_failed = true
+	_has_destination = false
+	_path_update_frames_remaining = 0
+	_stop_horizontal_movement()
+	_reset_physical_navigation_block("door_passage_wait_failed")
+
+
+func _disable_navigation_link_for_locked_door(door: StaticBody3D) -> void:
+	if not door.has_method(&"get_enemy_passage_geometry") or _door_body_shape == null:
+		return
+	var capsule := _door_body_shape.shape as CapsuleShape3D
+	if capsule == null:
+		return
+	var enemy_center: Vector3 = global_position + Vector3.UP * capsule.height * 0.5
+	var geometry: Dictionary = door.call(&"get_enemy_passage_geometry", capsule.radius, enemy_center, self)
+	if not bool(geometry.get("valid", false)):
+		return
+	var link: NavigationLink3D = _find_doorway_navigation_link(geometry)
+	if link != null:
+		link.enabled = false
+		_trace("DOOR_NAVIGATION_LINK_DISABLED door=%s link=%s reason=door_no_longer_openable" % [door.name, link.name])
+
+
+func _clear_door_wait(reason: String, cancel_passage_request: bool = false) -> void:
 	_trace_waiting_door_status("clear_begin:%s" % reason)
+	var door: StaticBody3D = _waiting_door
+	if cancel_passage_request and is_instance_valid(door):
+		if door.has_method(&"cancel_enemy_passage"):
+			door.call(&"cancel_enemy_passage", self)
+		var ready_callback := Callable(self, "_on_enemy_passage_ready").bind(door)
+		if door.has_signal(&"enemy_passage_ready") and door.is_connected(&"enemy_passage_ready", ready_callback):
+			door.disconnect(&"enemy_passage_ready", ready_callback)
+		var closing_callback := Callable(self, "_on_enemy_passage_closing").bind(door)
+		if door.has_signal(&"enemy_passage_closing") and door.is_connected(&"enemy_passage_closing", closing_callback):
+			door.disconnect(&"enemy_passage_closing", closing_callback)
 	_door_waiting = false
 	_waiting_door = null
+	_door_wait_elapsed = 0.0
 	_trace_waiting_door_status("clear_result:%s" % reason)
 
 

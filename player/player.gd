@@ -1,7 +1,11 @@
 
 extends CharacterBody3D
 
+signal sprint_state_changed(is_active: bool)
+signal audible_footstep
+
 var speed: float = 0.0
+@onready var _cinematic_tutorial_controller: Node = $FirstChaseSprintTutorial
 
 const WALK_SPEED: float = 2.6
 const SLOW_WALK_SPEED: float = 1.8
@@ -96,6 +100,15 @@ const PEEK_OFFSET: float = 0.35
 const PEEK_SMOOTHING: float = 15.0
 const PEEK_COLLISION_RADIUS: float = 0.15
 
+# Flashlight battery settings
+@export_group("Flashlight Battery")
+@export_range(1.0, 100.0, 1.0) var max_battery: float = 100.0
+@export_range(0.1, 100.0, 0.1) var battery_drain_rate: float = 10.0 # 10 seconds from full to empty
+@export_range(0.5, 10.0, 0.1) var battery_pickup_range: float = 1.2
+var current_battery: float = 100.0
+@export_range(1, 20, 1) var max_spare_batteries: int = 6
+var spare_batteries: int = 0
+
 # Flashlight settings
 var flashlight_offset := Vector3(0.28, -0.22, -0.45)
 const FLASHLIGHT_COLLISION_PROXY_RADIUS: float = 0.11
@@ -127,6 +140,8 @@ var _walking_footstep_volume_db: float = 0.0
 var _walking_footstep_max_db: float = 3.0
 var _first_enemy_encounter_sound_played: bool = false
 var _first_enemy_sight_check_timer: float = 0.0
+var _first_chase_sprint_tutorial_started: bool = false
+var _slow_walk_state_active: bool = false
 var _normal_camera_fov: float = 0.0
 var _sprint_fov_active: bool = false
 var _sprint_fov_tween: Tween
@@ -214,6 +229,45 @@ var _flashlight_light_source_failure_reported: bool = false
 @onready var flashlight_body_mesh: MeshInstance3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Body
 
 var camera_effect_start_position: Vector3
+
+
+func on_enemy_active_chase_started() -> void:
+	if _first_chase_sprint_tutorial_started:
+		return
+	_first_chase_sprint_tutorial_started = true
+	if is_instance_valid(_cinematic_tutorial_controller):
+		_cinematic_tutorial_controller.call(&"activate")
+
+
+func request_door3_peek_tutorial() -> void:
+	if is_instance_valid(_cinematic_tutorial_controller):
+		_cinematic_tutorial_controller.call(&"request_door3_peek_tutorial")
+
+
+func is_sprinting_active() -> bool:
+	return _was_sprinting
+
+
+func is_slow_walking_active() -> bool:
+	return _slow_walk_state_active
+
+
+func is_peeking_active() -> bool:
+	# Confirm the camera has visibly leaned, rather than completing on Q/E input alone.
+	var peek_input: float = Input.get_axis("peek_left", "peek_right")
+	return (
+		not is_zero_approx(peek_input)
+		and not is_looking_behind
+		and absf(current_peek_angle) >= deg_to_rad(PEEK_ANGLE * 0.5)
+		and current_peek_angle * peek_input > 0.0
+	)
+
+
+func is_looking_behind_active(minimum_angle_degrees: float = 145.0) -> bool:
+	return (
+		is_looking_behind
+		and absf(current_look_angle) >= deg_to_rad(clampf(minimum_angle_degrees, 0.0, 180.0))
+	)
 
 
 func _ready() -> void:
@@ -361,8 +415,58 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not is_looking_behind:
 		_pending_mouse_motion += event.relative
 
+	# Left mouse button: collect the closest battery within reach.
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not event.is_echo():
+			pickup_battery()
+
+	# R key: consume one spare battery and refill the flashlight.
+	if event is InputEventKey:
+		if event.pressed and not event.is_echo() and event.keycode == KEY_R:
+			reload_flashlight()
+
 	if event.is_action_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func pickup_battery() -> void:
+	var closest_battery: Node3D = null
+	var closest_distance: float = battery_pickup_range
+
+	for item: Node in get_tree().get_nodes_in_group("battery_pickups"):
+		if not is_instance_valid(item) or not item is Node3D:
+			continue
+
+		var battery_node := item as Node3D
+		var distance: float = global_position.distance_to(battery_node.global_position)
+		if distance <= closest_distance:
+			closest_distance = distance
+			closest_battery = battery_node
+
+	if closest_battery == null:
+		return
+
+	if spare_batteries >= max_spare_batteries:
+		print("Battery inventory is full (", max_spare_batteries, ").")
+		return
+
+	spare_batteries += 1
+	closest_battery.queue_free()
+	print("Battery picked up. Spare batteries: ", spare_batteries, "/", max_spare_batteries)
+
+
+func reload_flashlight() -> void:
+	if current_battery >= max_battery:
+		print("Flashlight battery is already full.")
+		return
+
+	if spare_batteries <= 0:
+		print("No spare batteries.")
+		return
+
+	spare_batteries -= 1
+	current_battery = max_battery
+	print("Flashlight reloaded. Spare batteries: ", spare_batteries)
 
 
 func _apply_pending_mouse_look() -> void:
@@ -474,12 +578,25 @@ func _physics_process(delta: float) -> void:
 
 	# Flashlight toggle
 	if Input.is_action_just_pressed("Light"):
-		_flashlight_light_user_visible = not _flashlight_light_user_visible
-		flashlight.visible = _flashlight_light_user_visible
-		if _flashlight_light_user_visible and flashlight_toggle_sound != null:
-			flashlight_toggle_sound.play()
-		elif not _flashlight_light_user_visible and flashlight_off_sound != null:
-			flashlight_off_sound.play()
+		if not _flashlight_light_user_visible and current_battery <= 0.0:
+			print("Flashlight battery is empty. Press R after picking up a battery.")
+		else:
+			_flashlight_light_user_visible = not _flashlight_light_user_visible
+			flashlight.visible = _flashlight_light_user_visible
+			if _flashlight_light_user_visible and flashlight_toggle_sound != null:
+				flashlight_toggle_sound.play()
+			elif not _flashlight_light_user_visible and flashlight_off_sound != null:
+				flashlight_off_sound.play()
+
+	# Drain charge only while the flashlight is switched on.
+	if _flashlight_light_user_visible:
+		current_battery = maxf(current_battery - battery_drain_rate * delta, 0.0)
+		if current_battery <= 0.0:
+			_flashlight_light_user_visible = false
+			flashlight.visible = false
+			if flashlight_off_sound != null:
+				flashlight_off_sound.play()
+			print("Flashlight battery empty.")
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
@@ -571,7 +688,10 @@ func _physics_process(delta: float) -> void:
 	horizontal_velocity = forward_axis * forward_velocity + lateral_axis * lateral_velocity
 	velocity.x = horizontal_velocity.x
 	velocity.z = horizontal_velocity.z
+	var sprint_state_did_change: bool = _was_sprinting != is_sprinting
 	_was_sprinting = is_sprinting
+	if sprint_state_did_change:
+		sprint_state_changed.emit(is_sprinting)
 
 	var look_x: float = Input.get_axis("look_left", "look_right")
 	var look_y: float = Input.get_axis("look_up", "look_down")
@@ -673,6 +793,7 @@ func _physics_process(delta: float) -> void:
 	var was_on_floor_before_slide: bool = is_on_floor()
 	var downward_velocity_before_slide: float = velocity.y
 	move_and_slide()
+	_update_slow_walk_state(is_moving, is_slow_moving, is_sprinting)
 	if not was_on_floor_before_slide and is_on_floor() and downward_velocity_before_slide < 0.0:
 		_trigger_landing_camera_impact(-downward_velocity_before_slide, is_sprinting)
 
@@ -1455,6 +1576,21 @@ func _play_footstep_sound(is_sprinting: bool) -> void:
 		)
 
 		footstep_sound.play()
+		audible_footstep.emit()
+
+
+func _update_slow_walk_state(is_moving: bool, is_slow_moving: bool, is_sprinting: bool) -> void:
+	var is_active: bool = (
+		is_moving
+		and is_slow_moving
+		and not is_sprinting
+		and is_on_floor()
+		and is_equal_approx(speed, SLOW_WALK_SPEED)
+		and Vector2(velocity.x, velocity.z).length() > 0.1
+	)
+	if _slow_walk_state_active == is_active:
+		return
+	_slow_walk_state_active = is_active
 
 
 func _update_footstep_noise(delta: float, is_sprinting: bool, is_slow_moving: bool = false) -> void:

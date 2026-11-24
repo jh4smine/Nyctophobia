@@ -51,7 +51,7 @@ tracks/3/keys = {
 
 [sub_resource type="Animation" id="Animation_6hpjq"]
 resource_name = "faded_to_black"
-loop_mode = 2
+loop_mode = 0
 tracks/0/type = "bezier"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -117,7 +117,6 @@ color = Color(0, 0, 0, 1)
 
 [node name="Fade_to_black" type="AnimationPlayer" parent="ColorRect" unique_id=1235750382]
 libraries/ = SubResource("AnimationLibrary_a7egq")
-autoplay = &"faded_to_black"
 
 [node name="Label" type="Label" parent="." unique_id=122874852]
 anchors_preset = 8

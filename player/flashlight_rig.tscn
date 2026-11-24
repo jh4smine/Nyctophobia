@@ -1,0 +1,64 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Texture2D" uid="uid://d4n4bxctm524o" path="res://blender/hallway_shell_Horror_Floor_09-512x512.png" id="1_lens"]
+[ext_resource type="Texture2D" uid="uid://cfoashocpj3c0" path="res://blender/room2_shell_Horror_Metal_02-512x512.png" id="2_body"]
+
+[sub_resource type="StandardMaterial3D" id="LensMaterial"]
+albedo_texture = ExtResource("1_lens")
+
+[sub_resource type="CylinderMesh" id="LensMesh"]
+top_radius = 0.080078125
+bottom_radius = 0.080078125
+height = 0.17401123
+
+[sub_resource type="StandardMaterial3D" id="BodyMaterial"]
+albedo_texture = ExtResource("2_body")
+
+[sub_resource type="CylinderMesh" id="BodyMesh"]
+top_radius = 0.056640625
+bottom_radius = 0.056640625
+height = 0.35456085
+
+[node name="FlashlightMotionPivot" type="Node3D"]
+
+[node name="FlashlightLocomotionPivot" type="Node3D" parent="."]
+
+[node name="FlashlightStrafePivot" type="Node3D" parent="FlashlightLocomotionPivot"]
+
+[node name="FlashlightCollisionPivot" type="Node3D" parent="FlashlightLocomotionPivot/FlashlightStrafePivot"]
+
+[node name="FlashlightPhysicalPivot" type="Node3D" parent="FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot"]
+
+[node name="Flashlight" type="Node3D" parent="FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot"]
+transform = Transform3D(0.8, 1.7496029e-11, 1.4007091e-07, -1.749606e-11, 0.8, 1.8551762e-10, -1.4007091e-07, -1.8551762e-10, 0.8, 0.19708467, -0.2456139, -1.0133784)
+
+[node name="Light" type="SpotLight3D" parent="FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight"]
+transform = Transform3D(1.2317599, -3.8143325e-18, 0.2127619, -4.135903e-25, 1.25, -6.6860616e-19, -0.2127619, 6.5884967e-19, 1.2317599, 0.016882539, -0.006542921, -0.17254877)
+light_energy = 1.2
+light_indirect_energy = 0.35
+light_volumetric_fog_energy = 0.0
+spot_range = 15.0
+spot_attenuation = 1.2
+spot_angle = 62.0
+shadow_enabled = true
+
+[node name="PeripheralSpill" type="SpotLight3D" parent="FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light"]
+light_energy = 0.18
+light_indirect_energy = 0.0
+light_volumetric_fog_energy = 0.0
+spot_range = 12.0
+spot_attenuation = 1.4
+spot_angle = 82.0
+shadow_enabled = false
+
+[node name="Lens" type="MeshInstance3D" parent="FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight"]
+transform = Transform3D(-1.2499988, 1.0927913e-07, -5.4639532e-08, -5.463924e-08, 2.3245295e-15, 1.2500076, 1.0927855e-07, 1.2500076, 2.289835e-15, -0.0013437867, -0.00897944, -0.08635199)
+material_override = SubResource("LensMaterial")
+mesh = SubResource("LensMesh")
+skeleton = NodePath("")
+
+[node name="Body" type="MeshInstance3D" parent="FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight"]
+transform = Transform3D(1.249991, -1.110223e-13, 6.2972585e-16, 2.5081972e-16, -5.4638814e-08, 1.2499998, -4.8849813e-14, -1.249991, -5.463924e-08, -0.00059494376, -0.00831902, 0.2325443)
+material_override = SubResource("BodyMaterial")
+mesh = SubResource("BodyMesh")
+skeleton = NodePath("")

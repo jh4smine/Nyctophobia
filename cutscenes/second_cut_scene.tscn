@@ -3,8 +3,8 @@
 [ext_resource type="Script" uid="uid://djqwfiw2u3cyh" path="res://cutscenes/cutscenesript/second_cut_scene.gd" id="1_6glkl"]
 [ext_resource type="PackedScene" uid="uid://dkxgc0iu1k4id" path="res://levels/living_room.tscn" id="1_76lhf"]
 [ext_resource type="AudioStream" uid="uid://bk8fdlrhxabye" path="res://levels/keys.mp3" id="2_hf5xe"]
-[ext_resource type="AudioStream" uid="uid://0bwrxcicj555" path="res://sounds/dooropen.mp3" id="3_r08fg"]
-[ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://materials/fonts/bulletinV1.ttf" id="5_p2g6r"]
+[ext_resource type="AudioStream" uid="uid://0bwrxcicj555" path="res://assets/sounds/dooropen.mp3" id="3_r08fg"]
+[ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://assets/UI/font/bulletinV1.ttf" id="5_p2g6r"]
 
 [sub_resource type="Animation" id="Animation_hf5xe"]
 length = 0.001

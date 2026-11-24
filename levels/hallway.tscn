@@ -2,7 +2,8 @@
 
 [ext_resource type="PackedScene" uid="uid://bjq4unji4jvaa" path="res://blender/hallway_shell.glb" id="1_cspw4"]
 [ext_resource type="Texture2D" uid="uid://c8nhn2iu73ww7" path="res://blender/hallway_shell_Horror_Stain_11-512x512.png" id="2_r2scq"]
-[ext_resource type="PackedScene" uid="uid://wn86fies84qt" path="res://materials/props/exterior.glb" id="3_vc1m3"]
+
+[ext_resource type="PackedScene" uid="uid://wn86fies84qt" path="res://assets/props/exterior.glb" id="3_vc1m3"]
 [ext_resource type="Texture2D" uid="uid://dji0jp41e7kdg" path="res://materials/props/lights_albedo_2.png" id="4_2r3xm"]
 [ext_resource type="Texture2D" uid="uid://3syeeu4y62e4" path="res://materials/props/lights_roughness_3.png" id="5_s051v"]
 

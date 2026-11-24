@@ -1,22 +1,22 @@
 [gd_scene format=4 uid="uid://cql8e7kbvsh3"]
 
 [ext_resource type="Script" uid="uid://svtngx8cbfjy" path="res://cutscenes/cutscenesript/first_cut_scene.gd" id="1_5xnud"]
-[ext_resource type="PackedScene" uid="uid://bdowh348vmgwf" path="res://materials/props/exterior2.glb" id="1_12bap"]
+[ext_resource type="PackedScene" uid="uid://bdowh348vmgwf" path="res://assets/props/exterior2.glb" id="1_12bap"]
 [ext_resource type="Script" uid="uid://b4icoqwvs7p0h" path="res://scripts/props/lightning.gd" id="2_oaeot"]
-[ext_resource type="Texture2D" uid="uid://05fqnqs3ywrs" path="res://materials/props/exterior2_Branch_01.png" id="2_we6ac"]
-[ext_resource type="AudioStream" uid="uid://cnsol34q0s01q" path="res://sounds/thunder.mp3" id="3_blrpp"]
-[ext_resource type="Texture2D" uid="uid://dr1umb3kv4y5d" path="res://materials/props/exterior2_Mat_Stone_Black_01-512x512.png" id="3_bn2jt"]
-[ext_resource type="Texture2D" uid="uid://chjydeew6ecri" path="res://materials/props/exterior2_Plants_04.png" id="4_umamy"]
-[ext_resource type="Texture2D" uid="uid://doj65v0aofwjc" path="res://materials/props/exterior2_Plants_06.png" id="5_5xnud"]
-[ext_resource type="Texture2D" uid="uid://bl6gs6u35nsct" path="res://materials/props/exterior2_Plants_08.png" id="6_fugbh"]
-[ext_resource type="Texture2D" uid="uid://f0okpl7wrwa6" path="res://materials/props/exterior2_Plants_09.png" id="7_ak04n"]
-[ext_resource type="Texture2D" uid="uid://camx6v3dc45vm" path="res://materials/props/exterior2_Bush_07.jpg" id="8_uktsv"]
-[ext_resource type="Texture2D" uid="uid://cjhftms8ffur8" path="res://materials/props/exterior2_Wood_14.jpg" id="9_06ckd"]
-[ext_resource type="Texture2D" uid="uid://bjuf76lo3326e" path="res://materials/props/exterior2_Branch.png" id="10_k22sk"]
-[ext_resource type="Texture2D" uid="uid://b43v7wu5f3pb5" path="res://materials/props/exterior2_Branch_02.png" id="11_r6awo"]
-[ext_resource type="Texture2D" uid="uid://b1wc1jim0tmh4" path="res://materials/props/exterior2_Wood_13.jpg" id="12_otb3b"]
-[ext_resource type="AudioStream" uid="uid://cvvufyhu22174" path="res://sounds/night.mp3" id="15_bn2jt"]
-[ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://materials/fonts/bulletinV1.ttf" id="16_umamy"]
+[ext_resource type="Texture2D" uid="uid://05fqnqs3ywrs" path="res://assets/props/exterior2_Branch_01.png" id="2_we6ac"]
+[ext_resource type="AudioStream" uid="uid://cnsol34q0s01q" path="res://assets/sounds/thunder.mp3" id="3_blrpp"]
+[ext_resource type="Texture2D" uid="uid://dr1umb3kv4y5d" path="res://assets/props/exterior2_Mat_Stone_Black_01-512x512.png" id="3_bn2jt"]
+[ext_resource type="Texture2D" uid="uid://chjydeew6ecri" path="res://assets/props/exterior2_Plants_04.png" id="4_umamy"]
+[ext_resource type="Texture2D" uid="uid://doj65v0aofwjc" path="res://assets/props/exterior2_Plants_06.png" id="5_5xnud"]
+[ext_resource type="Texture2D" uid="uid://bl6gs6u35nsct" path="res://assets/props/exterior2_Plants_08.png" id="6_fugbh"]
+[ext_resource type="Texture2D" uid="uid://f0okpl7wrwa6" path="res://assets/props/exterior2_Plants_09.png" id="7_ak04n"]
+[ext_resource type="Texture2D" uid="uid://camx6v3dc45vm" path="res://assets/props/exterior2_Bush_07.jpg" id="8_uktsv"]
+[ext_resource type="Texture2D" uid="uid://cjhftms8ffur8" path="res://assets/props/exterior2_Wood_14.jpg" id="9_06ckd"]
+[ext_resource type="Texture2D" uid="uid://bjuf76lo3326e" path="res://assets/props/exterior2_Branch.png" id="10_k22sk"]
+[ext_resource type="Texture2D" uid="uid://b43v7wu5f3pb5" path="res://assets/props/exterior2_Branch_02.png" id="11_r6awo"]
+[ext_resource type="Texture2D" uid="uid://b1wc1jim0tmh4" path="res://assets/props/exterior2_Wood_13.jpg" id="12_otb3b"]
+[ext_resource type="AudioStream" uid="uid://cvvufyhu22174" path="res://assets/sounds/night.mp3" id="15_bn2jt"]
+[ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://assets/UI/font/bulletinV1.ttf" id="16_umamy"]
 
 [sub_resource type="Environment" id="Environment_4ax01"]
 background_mode = 1
@@ -2331,7 +2331,6 @@ font = ExtResource("16_umamy")
 font_size = 20
 
 [node name="FirstCutScene" type="Node3D" unique_id=2141573483]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.703521, 1.0498108, 3.659312)
 script = ExtResource("1_5xnud")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1108098324]

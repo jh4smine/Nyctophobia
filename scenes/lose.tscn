@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://bwcu3cop1ejk5"]
 
-[ext_resource type="Texture2D" path="res://assets/Gemini_Generated_Image.jpeg" id="1_10rtl"]
-[ext_resource type="FontFile" path="res://assets/Inter-Variable.ttf" id="2_xrsfq"]
-[ext_resource type="FontVariation" path="res://assets/CormorantGaramond-Light.tres" id="brand_font"]
+[ext_resource type="Texture2D" path="res://assets/UI/background/Gemini_Generated_Image.jpeg" id="1_10rtl"]
+[ext_resource type="FontFile" path="res://assets/UI/font/Inter-Variable.ttf" id="2_xrsfq"]
+[ext_resource type="FontVariation" path="res://assets/UI/font/CormorantGaramond-Light.tres" id="brand_font"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_1ec86"]
 font_size = 72
