@@ -12,9 +12,12 @@ var _closed_pos: Vector3
 var _tween: Tween
 var _sfx := AudioStreamPlayer3D.new()
 var _trigger_area: Area3D
+var _outline_mesh: MeshInstance3D
+var _outline_visible := false
 
 
 func _ready() -> void:
+	add_to_group(&"interactable_drawers")
 	_closed_pos = position
 	add_child(_sfx)
 
@@ -30,15 +33,48 @@ func _ready() -> void:
 	shape.position = aabb.get_center()
 	_trigger_area.add_child(shape)
 	add_child(_trigger_area)
+	var outline_material := ShaderMaterial.new()
+	outline_material.shader = preload("res://player/flashlight_pickup_outline.gdshader")
+	outline_material.set_shader_parameter(&"outline_thickness", 0.003)
+	_outline_mesh = MeshInstance3D.new()
+	_outline_mesh.name = "%sOutline" % name
+	_outline_mesh.mesh = mesh
+	_outline_mesh.material_override = outline_material
+	_outline_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_outline_mesh.transform = transform
+	_outline_mesh.visible = false
+	get_parent().add_child(_outline_mesh)
+
+
+func _process(_delta: float) -> void:
+	var targeted := is_targeted() and not _flashlight_pickup_has_priority()
+	if targeted != _outline_visible:
+		_outline_visible = targeted
+		_outline_mesh.visible = targeted
+
+
+func is_targeted() -> bool:
+	return _is_looking_at_this_drawer()
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+			if _flashlight_pickup_has_priority():
+				return
 			if _is_looking_at_this_drawer():
 				interact()
 				get_viewport().set_input_as_handled()
+
+
+func _flashlight_pickup_has_priority() -> bool:
+	for candidate: Node in get_tree().get_nodes_in_group(&"flashlight_pickups"):
+		if not is_instance_valid(candidate) or not candidate.has_method(&"is_interaction_available"):
+			continue
+		if bool(candidate.call(&"is_interaction_available")):
+			return true
+	return false
 
 
 func _is_looking_at_this_drawer() -> bool:
