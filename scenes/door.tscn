@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://b17u35a2jn76o"]
 
-[ext_resource type="Script" uid="uid://cbnohkcoxyg8m" path="res://scenes/door.gd" id="1_83dcw"]
+[ext_resource type="Script" uid="uid://cbnohkcoxyg8m" path="res://scripts/props/door.gd" id="1_83dcw"]
 [ext_resource type="Texture2D" uid="uid://cqrru78ecjpj1" path="res://assets/SBS - Base Materials Pack 512x512/Base Materials 512x512/Clay/Mat_Clay_Red_10-128x128.png" id="1_xc1x7"]
 [ext_resource type="Texture2D" uid="uid://yxmu7ohlhv7v" path="res://assets/SBS - Base Materials Pack 512x512/Base Materials 512x512/Cloth/Mat_Cloth_Canvas_05-512x512.png" id="2_jqsk8"]
-[ext_resource type="AudioStream" uid="uid://0bwrxcicj555" path="res://sounds/dooropen.mp3" id="4_18pbm"]
-[ext_resource type="AudioStream" uid="uid://c54ifxxk24nas" path="res://sounds/doorclose.mp3" id="5_q5w8r"]
+[ext_resource type="AudioStream" uid="uid://0bwrxcicj555" path="res://assets/sounds/dooropen.mp3" id="4_18pbm"]
+[ext_resource type="AudioStream" uid="uid://c54ifxxk24nas" path="res://assets/sounds/doorclose.mp3" id="5_q5w8r"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_vm086"]
 

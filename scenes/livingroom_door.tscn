@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://d35ba0l8kjxse"]
 
-[ext_resource type="Script" uid="uid://b23irjheoqr30" path="res://scenes/livingroom_door.gd" id="1_0rys2"]
+[ext_resource type="Script" uid="uid://b23irjheoqr30" path="res://scripts/props/livingroom_door.gd" id="1_0rys2"]
 [ext_resource type="Texture2D" uid="uid://b5k1v5vyxppth" path="res://assets/SBS - Base Materials Pack 512x512/Base Materials 512x512/Wood/Mat_Wood_Brown_03-512x512.png" id="2_trr2y"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_vm086"]
