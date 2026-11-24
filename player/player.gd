@@ -1,4 +1,3 @@
-
 extends CharacterBody3D
 
 signal sprint_state_changed(is_active: bool)
@@ -108,6 +107,7 @@ const PEEK_COLLISION_RADIUS: float = 0.15
 var current_battery: float = 100.0
 @export_range(1, 20, 1) var max_spare_batteries: int = 6
 var spare_batteries: int = 0
+var has_flashlight: bool = false
 
 # Flashlight settings
 var flashlight_offset := Vector3(0.28, -0.22, -0.45)
@@ -311,6 +311,12 @@ func _ready() -> void:
 
 	head.add_child(peek_collision)
 
+	# Hide built-in flashlight at spawn until picked up
+	has_flashlight = false
+	flashlight_mount.visible = false
+	flashlight.visible = false
+	_flashlight_light_user_visible = false
+
 
 ## Exposes the actual beam source to enemy awareness checks.
 func get_flashlight_light() -> SpotLight3D:
@@ -319,7 +325,8 @@ func get_flashlight_light() -> SpotLight3D:
 
 func is_flashlight_on() -> bool:
 	return (
-		is_instance_valid(flashlight)
+		has_flashlight
+		and is_instance_valid(flashlight)
 		and _flashlight_light_user_visible
 		and flashlight.is_visible_in_tree()
 		and flashlight.light_energy > 0.0
@@ -456,6 +463,9 @@ func pickup_battery() -> void:
 
 
 func reload_flashlight() -> void:
+	if not has_flashlight:
+		return
+
 	if current_battery >= max_battery:
 		print("Flashlight battery is already full.")
 		return
@@ -467,6 +477,17 @@ func reload_flashlight() -> void:
 	spare_batteries -= 1
 	current_battery = max_battery
 	print("Flashlight reloaded. Spare batteries: ", spare_batteries)
+
+
+func collect_flashlight() -> void:
+	if has_flashlight:
+		return
+	has_flashlight = true
+	flashlight_mount.visible = true
+	_flashlight_light_user_visible = current_battery > 0.0
+	flashlight.visible = _flashlight_light_user_visible
+	if _flashlight_light_user_visible and flashlight_toggle_sound != null:
+		flashlight_toggle_sound.play()
 
 
 func _apply_pending_mouse_look() -> void:
@@ -576,8 +597,8 @@ func _physics_process(delta: float) -> void:
 	_apply_pending_mouse_look()
 	_check_first_enemy_sighting(delta)
 
-	# Flashlight toggle
-	if Input.is_action_just_pressed("Light"):
+	# Flashlight toggle (disabled until flashlight is picked up)
+	if has_flashlight and Input.is_action_just_pressed("Light"):
 		if not _flashlight_light_user_visible and current_battery <= 0.0:
 			print("Flashlight battery is empty. Press R after picking up a battery.")
 		else:
@@ -589,7 +610,7 @@ func _physics_process(delta: float) -> void:
 				flashlight_off_sound.play()
 
 	# Drain charge only while the flashlight is switched on.
-	if _flashlight_light_user_visible:
+	if has_flashlight and _flashlight_light_user_visible:
 		current_battery = maxf(current_battery - battery_drain_rate * delta, 0.0)
 		if current_battery <= 0.0:
 			_flashlight_light_user_visible = false
@@ -1616,3 +1637,4 @@ func _update_footstep_noise(delta: float, is_sprinting: bool, is_slow_moving: bo
 	)
 
 	_noise_footstep_timer = SPRINT_NOISE_STEP_INTERVAL if is_sprinting else WALK_NOISE_STEP_INTERVAL
+	

@@ -10,7 +10,7 @@ func _ready() -> void:
 func _on_enter(body: Node3D) -> void:
 	if body.is_in_group("player") and not _used:
 		_near = true
-		Captions.show_caption("[1] Switch on the light", 3.0, 0.02)
+		Captions.show_caption("[Left Click] Switch on the light", 3.0, 0.02)
 
 func _on_exit(body: Node3D) -> void:
 	if body.is_in_group("player"):

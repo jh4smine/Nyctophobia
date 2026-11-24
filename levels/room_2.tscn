@@ -1662,9 +1662,6 @@ transform = Transform3D(-0.005078589, 0.9383971, -0.00020497911, 0.00023781521, 
 mesh = SubResource("ArrayMesh_00650")
 skeleton = NodePath("")
 
-[node name="Chair_Rockign2" type="MeshInstance3D" parent="room2_shell" unique_id=1460643306]
-transform = Transform3D(0.5752872, -1.491124e-08, 0.35417137, -1.06592825e-10, 0.72908646, 2.426323e-10, -0.30549797, 1.0902529e-10, 0.66694474, -15.05147, 1.3648155, -3.0250154)
-
 [node name="Door3" parent="." unique_id=603949697 instance=ExtResource("3_uev6a")]
 transform = Transform3D(2.167686, 0, 0.03858297, 0, 2.2437248, 0, -0.054204606, 0, 1.8727422, -9.438961, 2.351933, -5.6999907)
 
@@ -1711,10 +1708,6 @@ wait_time = 0.55
 one_shot = true
 ignore_time_scale = true
 
-[node name="broom2" type="MeshInstance3D" parent="." unique_id=1585441798]
-transform = Transform3D(0.8495155, -0.19939382, 0.011039142, 0.27645385, 0.61289674, 2.3283064e-10, -0.014525348, 0.003409314, 0.64562446, -15.532757, 1.3419306, -3.167982)
-mesh = SubResource("ArrayMesh_barv5")
-skeleton = NodePath("")
 
 [node name="Chair_Rockign2" type="MeshInstance3D" parent="room2_shell" unique_id=1460643306]
 transform = Transform3D(0.5752872, -1.491124e-08, 0.35417137, -1.06592825e-10, 0.72908646, 2.426323e-10, -0.30549797, 1.0902529e-10, 0.66694474, -15.05147, 1.3648155, -3.0250154)
@@ -1777,9 +1770,6 @@ transform = Transform3D(3.2490463, 0.6079573, -0.1960917, 2.0028312e-11, 2.44042
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room2_shell/RockTrigger" unique_id=2046857458]
 transform = Transform3D(1, -2.9039585e-11, 0, 1.9263104e-09, 1, 2.7939677e-09, 1.8626449e-09, -2.561165e-09, 1, -0.10039139, -0.19461346, 0.36558545)
 shape = SubResource("BoxShape3D_yex4w")
-
-[node name="Door3" parent="." unique_id=603949697 instance=ExtResource("3_uev6a")]
-transform = Transform3D(2.167686, 0, 0.03858297, 0, 2.2437248, 0, -0.054204606, 0, 1.8727422, -9.438961, 2.351933, -5.6999907)
 
 [node name="Basket_D_003" type="MeshInstance3D" parent="." unique_id=1729284352]
 transform = Transform3D(0.93618995, 0, 0.35149476, 0, 1, 0, -0.35149476, 0, 0.93618995, -15.727856, 1.5945984, -1.8309944)

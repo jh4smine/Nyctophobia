@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://o0r5xrud32l4"]
+
+[ext_resource type="Script" uid="uid://dhxkjnmkibcvl" path="res://scripts/props/flashlight_pickup.gd" id="1_ymwj7"]
+
+[sub_resource type="StandardMaterial3D" id="LensMaterial"]
+albedo_color = Color(0.0142752165, 0.014275218, 0.014275218, 1)
+
+[sub_resource type="CylinderMesh" id="LensMesh"]
+top_radius = 0.076660156
+bottom_radius = 0.076660156
+height = 0.17401123
+
+[sub_resource type="StandardMaterial3D" id="BodyMaterial"]
+albedo_color = Color(0.0885599, 0.0885599, 0.0885599, 1)
+
+[sub_resource type="CylinderMesh" id="BodyMesh"]
+top_radius = 0.056640625
+bottom_radius = 0.056640625
+height = 0.35456085
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_doh2q"]
+albedo_color = Color(0.24840015, 0.24840018, 0.24840015, 1)
+
+[node name="Flashlight" type="Node3D" unique_id=1898088321]
+transform = Transform3D(0.8, 1.7496029e-11, 1.4007091e-07, -1.749606e-11, 0.8, 1.8551762e-10, -1.4007091e-07, -1.8551762e-10, 0.8, 0, 0, 0)
+script = ExtResource("1_ymwj7")
+
+[node name="Lens" type="MeshInstance3D" parent="." unique_id=299882186]
+transform = Transform3D(-1.2499988, 1.0927913e-07, -5.4639532e-08, -5.463924e-08, 2.3245295e-15, 1.2500076, 1.0927855e-07, 1.2500076, 2.289835e-15, -0.0013437867, -0.00897944, -0.08635199)
+material_override = SubResource("LensMaterial")
+mesh = SubResource("LensMesh")
+skeleton = NodePath("")
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=917272697]
+transform = Transform3D(1.249991, -1.110223e-13, 6.2972585e-16, 2.5081972e-16, -5.4638814e-08, 1.2499998, -4.8849813e-14, -1.249991, -5.463924e-08, -0.00059494376, -0.00831902, 0.2325443)
+material_override = SubResource("BodyMaterial")
+mesh = SubResource("BodyMesh")
+skeleton = NodePath("")
+
+[node name="Lens2" type="MeshInstance3D" parent="Body" unique_id=793305810]
+transform = Transform3D(-0.71966034, 2.0717629e-08, -3.050093e-08, -6.291474e-08, -0.23698224, -3.0501532e-08, -3.1457176e-08, -1.0358831e-08, 0.6977811, -0.000599066, 0.32358557, -0.0005283216)
+material_override = SubResource("StandardMaterial3D_doh2q")
+mesh = SubResource("LensMesh")
+skeleton = NodePath("")

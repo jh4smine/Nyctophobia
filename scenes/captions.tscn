@@ -6,11 +6,23 @@
 
 [sub_resource type="LabelSettings" id="LabelSettings_u0ya7"]
 font = ExtResource("1_tao7l")
-font_size = 20
+font_size = 23
 
 [node name="Captions" type="CanvasLayer" unique_id=1188184802]
 layer = 20
 script = ExtResource("1_8e4do")
+
+[node name="Label2" type="Label" parent="." unique_id=2106616268]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -20.0
+offset_top = 75.0
+offset_right = 20.0
+offset_bottom = 98.0
+grow_horizontal = 2
+size_flags_horizontal = 4
+label_settings = SubResource("LabelSettings_u0ya7")
 
 [node name="Label" type="Label" parent="." unique_id=1069137145]
 anchors_preset = 12

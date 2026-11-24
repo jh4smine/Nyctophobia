@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 @onready var label: Label = $Label
+@onready var task_label: Label = $Label2
 @onready var sfx: AudioStreamPlayer = $TypeSound
 
 const CHAR_TIME := 0.04
@@ -26,3 +27,19 @@ func show_caption(text: String, hold: float = 2.0, char_time: float = CHAR_TIME)
 	await get_tree().create_timer(hold).timeout
 	if my_id == _id:
 		label.visible = false
+
+func show_task(text: String) -> void:
+	task_label.text = text
+	task_label.modulate.a = 0.0
+	task_label.visible = true
+	var tw := create_tween()
+	tw.tween_property(task_label, "modulate:a", 1.0, 0.5)
+
+
+func clear_task() -> void:
+	if not task_label.visible:
+		return
+	var tw := create_tween()
+	tw.tween_property(task_label, "modulate:a", 0.0, 0.4)
+	await tw.finished
+	task_label.visible = false
