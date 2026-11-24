@@ -2331,7 +2331,6 @@ font = ExtResource("16_umamy")
 font_size = 20
 
 [node name="FirstCutScene" type="Node3D" unique_id=2141573483]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.703521, 1.0498108, 3.659312)
 script = ExtResource("1_5xnud")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1108098324]
