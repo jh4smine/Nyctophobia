@@ -12,6 +12,8 @@ const OPEN_DOOR_SOUND_TRANSMISSION: float = 1.0
 
 @export var animation_player: AnimationPlayer
 @onready var _collision_shape: CollisionShape3D = $CollisionShape3D
+@onready var _open_sound: AudioStreamPlayer3D = $OpenSound
+@onready var _close_sound: AudioStreamPlayer3D = $CloseSound
 
 var _closed_collision_layer: int
 var _closed_collision_mask: int
@@ -282,6 +284,8 @@ func interact():
 	toggle = !toggle
 
 	if toggle:
+		if _open_sound != null:
+			_open_sound.play()
 		if not _enemy_passage_waiters.is_empty():
 			var enemy_open_animation: StringName = _requested_enemy_open_animation
 			_active_close_animation = &"close_away" if enemy_open_animation == &"open_away" else &"close"
@@ -290,6 +294,8 @@ func interact():
 			_active_close_animation = &"close"
 			animation_player.play("open")
 	else:
+		if _close_sound != null:
+			_close_sound.play()
 		_notify_enemy_passage_closing()
 		animation_player.play(_active_close_animation)
 		# Disable collision while closing so the leaf cannot trap either character.

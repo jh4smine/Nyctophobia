@@ -1,38 +1,75 @@
-extends Node3D
+extends MeshInstance3D
 
-@export var open_offset := Vector3(0, 0, 0.35)
-@export var open_time := 0.4
+@export var open_offset: Vector3 = Vector3(0.0, 0.0, 0.35)
+@export var open_time: float = 0.4
 @export var open_sound: AudioStream
 @export var close_sound: AudioStream
+@export var open_distance: float = 0.32
+@export var flip_direction: bool = false
 
 var is_open := false
 var _closed_pos: Vector3
 var _tween: Tween
 var _sfx := AudioStreamPlayer3D.new()
-var _player_near := false
+var _trigger_area: Area3D
+
 
 func _ready() -> void:
 	_closed_pos = position
 	add_child(_sfx)
-	var area := Area3D.new()
+
+	# Build an Area3D sized tightly to this drawer's mesh bounds so raycasts hit it cleanly
+	_trigger_area = Area3D.new()
+	_trigger_area.collision_layer = 2  # Dedicated interaction layer so walls/dresser body don't block it
+	_trigger_area.collision_mask = 0
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(1.5, 1.5, 1.5)
+	var aabb := get_aabb()
+	box.size = aabb.size + Vector3(0.02, 0.02, 0.04)
 	shape.shape = box
-	area.add_child(shape)
-	add_child(area)
-	area.body_entered.connect(func(b): if b.is_in_group("player"): _player_near = true)
-	area.body_exited.connect(func(b): if b.is_in_group("player"): _player_near = false)
+	shape.position = aabb.get_center()
+	_trigger_area.add_child(shape)
+	add_child(_trigger_area)
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _player_near and event.is_action_pressed("interact"):
-		interact()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+			if _is_looking_at_this_drawer():
+				interact()
+				get_viewport().set_input_as_handled()
+
+
+func _is_looking_at_this_drawer() -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var center := get_viewport().get_visible_rect().size * 0.5
+	var from := cam.project_ray_origin(center)
+	var to := from + cam.project_ray_normal(center) * 2.5
+	# Query ONLY layer 2 (value = 2) with areas enabled so walls/player/dresser frame never block the click
+	var query := PhysicsRayQueryParameters3D.create(from, to, 2)
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return not hit.is_empty() and hit["collider"] == _trigger_area
+
 
 func interact() -> void:
 	is_open = not is_open
 	if _tween:
 		_tween.kill()
-	var target := _closed_pos + (open_offset if is_open else Vector3.ZERO)
+
+	var aabb := get_aabb()
+	# Pick the shallowest horizontal axis (front-to-back depth) automatically
+	var local_dir := Vector3.FORWARD if aabb.size.z <= aabb.size.x else Vector3.RIGHT
+	if flip_direction:
+		local_dir = -local_dir
+	# Rotate the local pull direction by the drawer's own rotation
+	var slide_offset := (transform.basis * local_dir).normalized() * open_distance
+
+	var target := _closed_pos + (slide_offset if is_open else Vector3.ZERO)
 	_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(self, "position", target, open_time)
 	_sfx.stream = open_sound if is_open else close_sound
