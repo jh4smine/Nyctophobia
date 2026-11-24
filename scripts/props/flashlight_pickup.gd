@@ -119,12 +119,6 @@ func _has_clear_line_of_sight(from: Vector3, to: Vector3) -> bool:
 	var player: Node = _get_player()
 	if player is CollisionObject3D:
 		excluded_rids.append((player as CollisionObject3D).get_rid())
-	var support_body: CollisionObject3D
-	if get_parent() != null:
-		support_body = get_parent().get_node_or_null("StaticBody3D") as CollisionObject3D
-	if is_instance_valid(support_body):
-		excluded_rids.append(support_body.get_rid())
-
 	var blocker_query := PhysicsRayQueryParameters3D.create(
 		from,
 		to,
@@ -142,7 +136,15 @@ func _player_can_collect() -> bool:
 		player != null
 		and player.has_method(&"collect_flashlight")
 		and not bool(player.get(&"has_flashlight"))
+		and _containing_drawer_is_fully_open()
 	)
+
+
+func _containing_drawer_is_fully_open() -> bool:
+	var drawer: Node = get_parent()
+	return drawer != null \
+		and drawer.has_method(&"is_fully_open") \
+		and bool(drawer.call(&"is_fully_open"))
 
 
 func _get_player() -> Node:
