@@ -3,6 +3,7 @@ extends RayCast3D
 const DOOR_PROMPT_TEXT: String = "LEFT CLICK TO INTERACT"
 const FLASHLIGHT_PICKUP_PROMPT_TEXT: String = "LEFT CLICK TO PICK UP FLASHLIGHT"
 const BLOCKED_PROMPT_SUPPRESSION_MSEC: int = 3600
+@export_range(1.0, 3.0, 0.1) var interaction_range: float = 2.2
 
 @onready var prompt_stack: VBoxContainer = get_node_or_null("../../../../InteractionPrompt/PromptStack") as VBoxContainer
 @onready var interaction_prompt: Control = get_node_or_null("../../../../InteractionPrompt/PromptStack/PromptRow") as Control
@@ -21,6 +22,7 @@ var _layout_signature: Vector2 = Vector2(-1.0, -1.0)
 
 
 func _ready() -> void:
+	target_position = Vector3(0.0, 0.0, -interaction_range)
 	if interaction_prompt != null:
 		interaction_prompt.modulate.a = 0.0
 		interaction_prompt.hide()
@@ -36,6 +38,10 @@ func _process(_delta: float) -> void:
 	if flashlight_pickup != null:
 		if flashlight_pickup.has_method(&"interact"):
 			flashlight_pickup.call(&"interact")
+		return
+	# Drawer scripts own both their 1.25 m prompt and click validation.
+	# Do not let the longer shared door ray bypass that per-drawer limit.
+	if _is_drawer_targeted():
 		return
 	if not is_colliding():
 		return

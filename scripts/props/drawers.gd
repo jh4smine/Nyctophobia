@@ -2,6 +2,7 @@ extends MeshInstance3D
 
 @export var open_offset: Vector3 = Vector3(0.0, 0.0, 0.35)
 @export var open_time: float = 0.4
+@export_range(0.8, 2.0, 0.05) var interaction_range: float = 1.25
 @export var open_sound: AudioStream
 @export var close_sound: AudioStream
 @export var open_distance: float = 0.32
@@ -159,13 +160,29 @@ func _is_looking_at_this_drawer() -> bool:
 		return false
 	var center := get_viewport().get_visible_rect().size * 0.5
 	var from := cam.project_ray_origin(center)
-	var to := from + cam.project_ray_normal(center) * 2.5
-	# Query ONLY layer 2 (value = 2) with areas enabled so walls/player/dresser frame never block the click
+	var to := from + cam.project_ray_normal(center) * interaction_range
+	# Target only drawer areas, then verify world geometry does not occlude the hit.
 	var query := PhysicsRayQueryParameters3D.create(from, to, 2)
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return not hit.is_empty() and hit["collider"] == _trigger_area
+	if hit.is_empty() or hit["collider"] != _trigger_area:
+		return false
+	var player := get_tree().get_first_node_in_group(&"player") as CollisionObject3D
+	var excluded: Array[RID] = []
+	if player != null:
+		excluded.append(player.get_rid())
+	var drawer_body := get_node_or_null("StaticBody3D") as CollisionObject3D
+	if drawer_body != null:
+		excluded.append(drawer_body.get_rid())
+	var blocker_query := PhysicsRayQueryParameters3D.create(
+		from,
+		hit["position"],
+		1,
+		excluded
+	)
+	blocker_query.collide_with_areas = false
+	return get_world_3d().direct_space_state.intersect_ray(blocker_query).is_empty()
 
 
 func interact() -> void:

@@ -1,6 +1,6 @@
 extends Node3D
 
-@export var pickup_range: float = 2.5
+@export_range(1.0, 3.0, 0.1) var pickup_range: float = 1.8
 
 const FLASHLIGHT_PICKUP_GROUP: StringName = &"flashlight_pickups"
 const INTERACTION_COLLISION_LAYER: int = 4
