@@ -48,7 +48,7 @@ func _run_intro() -> void:
 	await flicker_lights()
 	await Captions.show_caption("...Of course.", 1.2)
 	await Captions.show_caption("Where did I put that flashlight?", 2.0)
-	Captions.show_task("Task: Find Flashlight")
+	Captions.show_task("Task: Find Flashlight", "clue: drawers")
 
 func _focus_radio() -> void:
 	_player = get_tree().get_first_node_in_group("player")
