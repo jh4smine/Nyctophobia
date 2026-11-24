@@ -1,6 +1,6 @@
 [gd_resource type="Theme" load_steps=2 format=3]
 
-[ext_resource type="FontFile" uid="uid://bb1x6jtadmvvg" path="res://assets/UI/font/Inter-Variable.ttf" id="1_inter"]
+[ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://assets/UI/font/bulletinV1.ttf" id="1_bulletin"]
 
 [resource]
-default_font = ExtResource("1_inter")
+default_font = ExtResource("1_bulletin")

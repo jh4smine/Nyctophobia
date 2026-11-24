@@ -108,6 +108,7 @@ var current_battery: float = 100.0
 @export_range(1, 20, 1) var max_spare_batteries: int = 6
 var spare_batteries: int = 0
 var has_flashlight: bool = false
+var _flashlight_instruction_completed: bool = false
 
 # Flashlight settings
 var flashlight_offset := Vector3(0.28, -0.22, -0.45)
@@ -221,6 +222,7 @@ var _flashlight_light_source_failure_reported: bool = false
 @onready var heartbeat_sound: AudioStreamPlayer = get_node_or_null("HeartbeatSound") as AudioStreamPlayer
 @onready var flashlight_toggle_sound: AudioStreamPlayer = get_node_or_null("FlashlightToggleSound") as AudioStreamPlayer
 @onready var flashlight_off_sound: AudioStreamPlayer = get_node_or_null("FlashlightOffSound") as AudioStreamPlayer
+@onready var _flashlight_instruction: Label = $InteractionPrompt/FlashlightInstruction
 
 # Flashlight
 @onready var flashlight: SpotLight3D = $Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight/Light
@@ -316,6 +318,8 @@ func _ready() -> void:
 	flashlight_mount.visible = false
 	flashlight.visible = false
 	_flashlight_light_user_visible = false
+	_flashlight_instruction_completed = false
+	_flashlight_instruction.hide()
 
 
 ## Exposes the actual beam source to enemy awareness checks.
@@ -484,10 +488,10 @@ func collect_flashlight() -> void:
 		return
 	has_flashlight = true
 	flashlight_mount.visible = true
-	_flashlight_light_user_visible = current_battery > 0.0
-	flashlight.visible = _flashlight_light_user_visible
-	if _flashlight_light_user_visible and flashlight_toggle_sound != null:
-		flashlight_toggle_sound.play()
+	_flashlight_light_user_visible = false
+	flashlight.visible = false
+	if not _flashlight_instruction_completed:
+		_flashlight_instruction.show()
 
 
 func _apply_pending_mouse_look() -> void:
@@ -604,9 +608,12 @@ func _physics_process(delta: float) -> void:
 		else:
 			_flashlight_light_user_visible = not _flashlight_light_user_visible
 			flashlight.visible = _flashlight_light_user_visible
-			if _flashlight_light_user_visible and flashlight_toggle_sound != null:
-				flashlight_toggle_sound.play()
-			elif not _flashlight_light_user_visible and flashlight_off_sound != null:
+			if _flashlight_light_user_visible:
+				if flashlight_toggle_sound != null:
+					flashlight_toggle_sound.play()
+				_flashlight_instruction_completed = true
+				_flashlight_instruction.hide()
+			elif flashlight_off_sound != null:
 				flashlight_off_sound.play()
 
 	# Drain charge only while the flashlight is switched on.

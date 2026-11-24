@@ -14,6 +14,7 @@
 [ext_resource type="Shader" uid="uid://dsxnq2le63d2f" path="res://player/first_chase_sprint_tutorial.gdshader" id="12_first_chase_shader"]
 [ext_resource type="AudioStream" uid="uid://bir7qkkxptcc6" path="res://assets/sounds/bass_drop.mp3" id="13_bass_drop"]
 [ext_resource type="Script" uid="uid://dp0kn18u3r631" path="res://player/tutorial_presentation.gd" id="14_tutorial_presentation"]
+[ext_resource type="Theme" path="res://assets/UI/font/default_theme.tres" id="15_player_font_theme"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_FirstChaseEffects"]
 resource_local_to_scene = true
@@ -114,6 +115,7 @@ offset_right = 180.0
 offset_bottom = -54.0
 grow_horizontal = 2
 mouse_filter = 2
+theme = ExtResource("15_player_font_theme")
 theme_override_constants/separation = 12
 alignment = 1
 
@@ -131,6 +133,21 @@ theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 16
 text = "LEFT CLICK TO INTERACT"
 vertical_alignment = 1
+
+[node name="FlashlightInstruction" type="Label" parent="InteractionPrompt" unique_id=2011425810]
+visible = false
+anchors_preset = 0
+offset_left = 32.0
+offset_top = 96.0
+offset_right = 332.0
+offset_bottom = 126.0
+mouse_filter = 2
+theme = ExtResource("15_player_font_theme")
+theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.035, 0.04, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 20
+text = "Press F to open flashlight"
 
 [node name="FirstChaseSprintTutorial" type="CanvasLayer" parent="." unique_id=2011425795]
 layer = 5
@@ -182,6 +199,7 @@ theme_override_colors/font_color = Color(0.831, 0.761, 0.604, 1)
 theme_override_colors/font_outline_color = Color(0.035, 0.035, 0.04, 1)
 theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 16
+theme = ExtResource("15_player_font_theme")
 text = "SOMEONE CAN HEAR YOU..."
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -196,6 +214,7 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
 theme_override_font_sizes/font_size = 17
+theme = ExtResource("15_player_font_theme")
 text = "HOLD"
 vertical_alignment = 1
 
@@ -247,6 +266,7 @@ vertical_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
 theme_override_font_sizes/font_size = 17
+theme = ExtResource("15_player_font_theme")
 text = "TO WALK QUIETLY"
 vertical_alignment = 1
 
@@ -322,6 +342,7 @@ script = ExtResource("2_rkbax")
 transform = Transform3D(0.8, 1.7496029e-11, 1.4007091e-07, -1.749606e-11, 0.8, 1.8551762e-10, -1.4007091e-07, -1.8551762e-10, 0.8, 0.19708467, -0.2456139, -1.0133784)
 
 [node name="Light" type="SpotLight3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight" unique_id=443039253]
+visible = false
 transform = Transform3D(1.2317599, -3.8143325e-18, 0.2127619, -4.135903e-25, 1.25, -6.6860616e-19, -0.2127619, 6.5884967e-19, 1.2317599, 0.016882539, -0.006542921, -0.17254877)
 light_energy = 1.2
 light_indirect_energy = 0.35
