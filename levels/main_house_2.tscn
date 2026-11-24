@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" uid="uid://blqfdj3ils5g6" path="res://scenes/enemy.tscn" id="11_enemy"]
 [ext_resource type="AudioStream" uid="uid://cpgcdav2xnbuw" path="res://assets/sounds/bsmnt ambiance.mp3" id="11_j8x23"]
 [ext_resource type="Script" uid="uid://cpkgk5c8ljyqc" path="res://scripts/intro_sequence.gd" id="12_toyot"]
+[ext_resource type="Script" uid="uid://dtrptffcdxx8e" path="res://scripts/basement_sequence.gd" id="13_i06hw"]
 [ext_resource type="AudioStream" uid="uid://buodbrnpoo8jm" path="res://assets/sounds/radiostatic.mp3" id="13_nqbi4"]
 [ext_resource type="Script" uid="uid://c28yc2wg1q6uy" path="res://scripts/props/light_switch.gd" id="14_aw1qi"]
 [ext_resource type="AudioStream" uid="uid://dx70orfwdnas2" path="res://assets/sounds/switch .mp3" id="15_hhhwx"]
@@ -227,9 +228,15 @@ parameters/looping = true
 [node name="IntroSequence" type="Node" parent="." unique_id=486954541]
 script = ExtResource("12_toyot")
 
+[node name="BasementSequence" type="Node" parent="." unique_id=591636945]
+script = ExtResource("13_i06hw")
+
 [node name="RadioCam" type="Camera3D" parent="." unique_id=1662977811]
 transform = Transform3D(0.76112044, -0.023513762, 0.64818436, -0.058679048, 0.99274844, 0.10491626, -0.6459509, -0.11788874, 0.7542212, 2.5597796, 1.9028715, -0.20095876)
 fov = 37.535477
+
+[node name="BasementCam" type="Camera3D" parent="." unique_id=1145191630]
+transform = Transform3D(0.023107983, 0.41088432, -0.9113946, -0.01041443, 0.9116875, 0.4107523, 0.99967873, 5.254644e-10, 0.025346382, 8.545808, 1.7500956, -0.5049677)
 
 [node name="Radio" type="Node3D" parent="." unique_id=1545809697]
 
@@ -402,4 +409,5 @@ transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.00
 shape = SubResource("CylinderShape3D_i06hw")
 
 [connection signal="body_entered" from="BasementTrigger" to="." method="_on_basement_trigger_body_entered"]
+[connection signal="body_entered" from="BasementTrigger" to="BasementSequence" method="_on_basement_trigger_body_entered"]
 [connection signal="body_entered" from="AmbianceTrigger" to="." method="_on_ambiance_trigger_body_entered"]

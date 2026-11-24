@@ -6,6 +6,7 @@ extends CanvasLayer
 
 const CHAR_TIME := 0.04
 var _id := 0
+var _task_tween: Tween
 
 func show_caption(text: String, hold: float = 2.0, char_time: float = CHAR_TIME) -> void:
 	_id += 1
@@ -29,17 +30,23 @@ func show_caption(text: String, hold: float = 2.0, char_time: float = CHAR_TIME)
 		label.visible = false
 
 func show_task(text: String) -> void:
+	if _task_tween:
+		_task_tween.kill()
 	task_label.text = text
 	task_label.modulate.a = 0.0
 	task_label.visible = true
-	var tw := create_tween()
-	tw.tween_property(task_label, "modulate:a", 1.0, 0.5)
-
+	_task_tween = create_tween()
+	_task_tween.tween_property(task_label, "modulate:a", 1.0, 0.5)
 
 func clear_task() -> void:
+	if _task_tween:
+		_task_tween.kill()
 	if not task_label.visible:
+		task_label.text = ""
 		return
-	var tw := create_tween()
-	tw.tween_property(task_label, "modulate:a", 0.0, 0.4)
-	await tw.finished
+	_task_tween = create_tween()
+	_task_tween.tween_property(task_label, "modulate:a", 0.0, 0.4)
+	await _task_tween.finished
+	task_label.text = ""
 	task_label.visible = false
+	
