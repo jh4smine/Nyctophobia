@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://cbnohkcoxyg8m" path="res://scenes/door.gd" id="1_83dcw"]
 [ext_resource type="Texture2D" uid="uid://cqrru78ecjpj1" path="res://assets/SBS - Base Materials Pack 512x512/Base Materials 512x512/Clay/Mat_Clay_Red_10-128x128.png" id="1_xc1x7"]
 [ext_resource type="Texture2D" uid="uid://yxmu7ohlhv7v" path="res://assets/SBS - Base Materials Pack 512x512/Base Materials 512x512/Cloth/Mat_Cloth_Canvas_05-512x512.png" id="2_jqsk8"]
+[ext_resource type="AudioStream" uid="uid://0bwrxcicj555" path="res://sounds/dooropen.mp3" id="4_18pbm"]
+[ext_resource type="AudioStream" uid="uid://c54ifxxk24nas" path="res://sounds/doorclose.mp3" id="5_q5w8r"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_vm086"]
 
@@ -119,6 +121,14 @@ mesh = SubResource("BoxMesh_5pxre")
 transform = Transform3D(0.085, 7.430935e-09, 0, -7.430935e-09, 0.085, 0, 0, 0, -2.7450004, 0.30380318, 0, 0)
 material_override = SubResource("StandardMaterial3D_ueiyo")
 mesh = SubResource("BoxMesh_5pxre")
+
+[node name="OpenSound" type="AudioStreamPlayer3D" parent="Hinge/StaticBody3D" unique_id=1579954759]
+stream = ExtResource("4_18pbm")
+volume_db = -6.871
+
+[node name="CloseSound" type="AudioStreamPlayer3D" parent="Hinge/StaticBody3D" unique_id=1434113017]
+stream = ExtResource("5_q5w8r")
+volume_db = -5.89
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=2138166814]
 libraries/ = SubResource("AnimationLibrary_la1wf")
