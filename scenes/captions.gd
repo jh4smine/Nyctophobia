@@ -2,6 +2,7 @@ extends CanvasLayer
 
 @onready var label: Label = $Label
 @onready var task_label: Label = $Label2
+@onready var clue_label: Label = $ClueLabel
 @onready var sfx: AudioStreamPlayer = $TypeSound
 
 const CHAR_TIME := 0.04
@@ -28,12 +29,17 @@ func show_caption(text: String, hold: float = 2.0, char_time: float = CHAR_TIME)
 	if my_id == _id:
 		label.visible = false
 
-func show_task(text: String) -> void:
+func show_task(text: String, clue_text: String = "") -> void:
 	task_label.text = text
 	task_label.modulate.a = 0.0
 	task_label.visible = true
-	var tw := create_tween()
+	clue_label.text = clue_text
+	clue_label.modulate.a = 0.0
+	clue_label.visible = not clue_text.is_empty()
+	var tw := create_tween().set_parallel(true)
 	tw.tween_property(task_label, "modulate:a", 1.0, 0.5)
+	if clue_label.visible:
+		tw.tween_property(clue_label, "modulate:a", 1.0, 0.5)
 
 
 func clear_task() -> void:
@@ -41,5 +47,8 @@ func clear_task() -> void:
 		return
 	var tw := create_tween()
 	tw.tween_property(task_label, "modulate:a", 0.0, 0.4)
+	if clue_label.visible:
+		tw.parallel().tween_property(clue_label, "modulate:a", 0.0, 0.4)
 	await tw.finished
 	task_label.visible = false
+	clue_label.visible = false
