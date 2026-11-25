@@ -440,7 +440,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
-
 func pickup_battery() -> void:
 	var closest_battery: Node3D = null
 	var closest_distance: float = battery_pickup_range
@@ -462,10 +461,22 @@ func pickup_battery() -> void:
 		print("Battery inventory is full (", max_spare_batteries, ").")
 		return
 
+	var is_task: bool = closest_battery.get("is_task_battery") == true
+
 	spare_batteries += 1
 	closest_battery.queue_free()
 	print("Battery picked up. Spare batteries: ", spare_batteries, "/", max_spare_batteries)
+	_update_spare_ui()
+	
+	if is_task:
+		var seq := get_tree().current_scene.find_child("BasementSequence", true, false)
+		if seq and seq.has_method("on_battery_found"):
+			seq.on_battery_found()
 
+func _update_spare_ui() -> void:
+	var meter := get_tree().current_scene.find_child("BatteryMeter", true, false)
+	if meter:
+		meter.set_spares(spare_batteries, max_spare_batteries)
 
 func reload_flashlight() -> void:
 	if not has_flashlight:
@@ -482,6 +493,7 @@ func reload_flashlight() -> void:
 	spare_batteries -= 1
 	current_battery = max_battery
 	print("Flashlight reloaded. Spare batteries: ", spare_batteries)
+	_update_spare_ui()
 
 
 func collect_flashlight() -> void:
