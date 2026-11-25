@@ -1724,7 +1724,7 @@ mesh = SubResource("ArrayMesh_084qh")
 skeleton = NodePath("")
 
 [node name="LightSwitch" type="Area3D" parent="." unique_id=312618149]
-transform = Transform3D(0.999997, -9.742398e-06, 0.0024261225, 1.0083619e-05, 1, -0.00013933834, -0.0024261202, 0.00013936251, 0.99999774, -17.56482, 1.571572, -29.367481)
+transform = Transform3D(0.999997, -9.742398e-06, 0.0024261225, 1.0083619e-05, 1, -0.00013933834, -0.0024261202, 0.00013936251, 0.99999774, -17.317722, 1.3213402, -29.367481)
 script = ExtResource("39_8ftv4")
 is_basement_switch = true
 
