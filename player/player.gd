@@ -234,6 +234,35 @@ var _flashlight_light_source_failure_reported: bool = false
 var camera_effect_start_position: Vector3
 
 
+## Called by EnemyCatchDeath to permanently freeze player input and movement.
+## Sets a flag checked in _physics_process and _unhandled_input so the freeze
+## survives physics ticks without disabling the node entirely (which would
+## break scene visibility and child nodes).
+var _death_frozen: bool = false
+
+
+func freeze_for_death() -> void:
+	if _death_frozen:
+		return
+	_death_frozen = true
+	velocity = Vector3.ZERO
+	# Kill any in-progress sprint FOV tween so it doesn't restore FOV.
+	if _sprint_fov_tween != null and _sprint_fov_tween.is_running():
+		_sprint_fov_tween.kill()
+	# Stop any movement or tension audio loops that would compete with death audio.
+	for sfx_player: Node in [breathing_sound, footstep_sound, heartbeat_sound, first_encounter_sound]:
+		if sfx_player != null and sfx_player.has_method(&"stop") and sfx_player.get(&"playing"):
+			sfx_player.call(&"stop")
+	# Prevent interaction prompts or stray clicks from firing during the death sequence.
+	var interaction_ray := get_node_or_null("Head/CameraEffectsPivot/Camera/RayCast3D") as Node
+	if interaction_ray != null:
+		interaction_ray.set_process(false)
+	var interaction_prompt := get_node_or_null("InteractionPrompt") as CanvasLayer
+	if interaction_prompt != null:
+		interaction_prompt.visible = false
+	print("[Player] Frozen for death sequence.")
+
+
 func on_enemy_active_chase_started() -> void:
 	if _first_chase_sprint_tutorial_started:
 		return
@@ -274,6 +303,7 @@ func is_looking_behind_active(minimum_angle_degrees: float = 145.0) -> bool:
 
 
 func _ready() -> void:
+	add_to_group(&"player")
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	camera_effect_start_position = camera_effect_pivot.position
 	camera_start_position = camera.position
@@ -425,6 +455,8 @@ func _setup_flashlight_collision() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _death_frozen:
+		return
 	if event is InputEventMouseMotion and not is_looking_behind:
 		_pending_mouse_motion += event.relative
 
@@ -611,6 +643,8 @@ func _is_enemy_visible_to_player(enemy: CharacterBody3D) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if _death_frozen:
+		return
 	_apply_pending_mouse_look()
 	_check_first_enemy_sighting(delta)
 

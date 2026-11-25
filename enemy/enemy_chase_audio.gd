@@ -48,6 +48,14 @@ func _fade_out_and_stop() -> void:
 	_fade_tween.finished.connect(stop)
 
 
+## Called by EnemyCatchDeath to silence chase audio during the death sequence.
+func freeze() -> void:
+	set_process(false)
+	_kill_fade_tween()
+	if playing:
+		stop()
+
+
 func _kill_fade_tween() -> void:
 	if _fade_tween != null and _fade_tween.is_running():
 		_fade_tween.kill()

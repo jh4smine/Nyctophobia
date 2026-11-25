@@ -36,6 +36,23 @@ func _find_animation_player() -> AnimationPlayer:
 	return animated_visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
 
 
+## Called by EnemyCatchDeath to stop locomotion updates while keeping or driving animation.
+func freeze() -> void:
+	set_process(false)
+	set_death_pose(RUN_ANIMATION, 1.15, 0.08)
+
+
+## Called by EnemyCatchDeath to switch poses cleanly across death-sequence phases.
+func set_death_pose(anim_name: StringName, anim_speed: float = 1.0, blend_seconds: float = 0.12) -> void:
+	set_process(false)
+	if _animation_player == null:
+		return
+	if _animation_player.has_animation(anim_name):
+		if not _animation_player.is_playing() or _animation_player.current_animation != anim_name:
+			_animation_player.play(anim_name, blend_seconds)
+	_animation_player.speed_scale = anim_speed
+
+
 func _update_animation() -> void:
 	if _animation_player == null or _enemy == null:
 		return

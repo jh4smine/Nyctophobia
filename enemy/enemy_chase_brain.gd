@@ -433,6 +433,10 @@ func get_state_name() -> String:
 	return BehaviorState.keys()[_state]
 
 
+func get_current_target() -> Node3D:
+	return _current_target
+
+
 func is_flashlight_exposure_available() -> bool:
 	return (
 		_enemy != null
