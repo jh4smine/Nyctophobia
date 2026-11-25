@@ -2,6 +2,7 @@ extends RayCast3D
 
 const DOOR_PROMPT_TEXT: String = "LEFT CLICK TO INTERACT"
 const FLASHLIGHT_PICKUP_PROMPT_TEXT: String = "LEFT CLICK TO PICK UP FLASHLIGHT"
+const BATTERY_PICKUP_PROMPT_TEXT: String = "LEFT CLICK TO GET THE BATTERY"
 const BLOCKED_PROMPT_SUPPRESSION_MSEC: int = 3600
 const WALL_SWITCH_GROUP: StringName = &"wall_switch_interactions"
 const PROMPT_DOOR_INTERACTION_RANGE: float = 1.0
@@ -81,6 +82,8 @@ func _update_interaction_prompt() -> void:
 	var requested_text: String = ""
 	if _get_available_flashlight_pickup() != null:
 		requested_text = FLASHLIGHT_PICKUP_PROMPT_TEXT
+	elif _get_targeted_battery() != null:
+		requested_text = BATTERY_PICKUP_PROMPT_TEXT
 	elif _get_targeted_prompt_door() != null:
 		requested_text = DOOR_PROMPT_TEXT
 	elif _is_drawer_targeted():
@@ -93,7 +96,6 @@ func _update_interaction_prompt() -> void:
 			if hit_object != null and hit_object.has_method(&"should_show_interaction_prompt"):
 				if bool(hit_object.call(&"should_show_interaction_prompt")):
 					requested_text = str(hit_object.call(&"get_interaction_prompt_text")) if hit_object.has_method(&"get_interaction_prompt_text") else DOOR_PROMPT_TEXT
-
 	var should_show: bool = not requested_text.is_empty()
 	if should_show == _prompt_requested and requested_text == _prompt_text:
 		return
@@ -115,6 +117,28 @@ func _update_interaction_prompt() -> void:
 		_prompt_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		_prompt_tween.tween_property(interaction_prompt, "modulate:a", 0.0, 0.14)
 		_prompt_tween.tween_callback(_hide_prompt_after_fade)
+
+
+func _get_targeted_battery() -> Node3D:
+	if player == null or not player is Node3D:
+		return null
+	var player_node := player as Node3D
+	var pickup_range: float = float(player.get("battery_pickup_range"))
+	var spare_batteries: int = int(player.get("spare_batteries"))
+	var max_spare_batteries: int = int(player.get("max_spare_batteries"))
+	if spare_batteries >= max_spare_batteries:
+		return null
+	for battery: Node in get_tree().get_nodes_in_group(&"battery_pickups"):
+		if not is_instance_valid(battery) or not battery is Node3D:
+			continue
+		if not battery.has_method(&"is_being_aimed_at") or not bool(battery.call(&"is_being_aimed_at")):
+			continue
+		var battery_node := battery as Node3D
+		if player_node.global_position.distance_to(battery_node.global_position) <= pickup_range:
+			return battery_node
+	return null
+
+
 
 
 func _get_available_flashlight_pickup() -> Node:
