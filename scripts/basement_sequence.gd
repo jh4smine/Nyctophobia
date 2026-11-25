@@ -11,6 +11,8 @@ var _prev_cam: Camera3D
 var _switch_flipped := false
 var _battery_collected := false
 var _battery_task_active := false
+var _door3_opened := false
+var _room3_battery_count := 0
 
 
 func on_basement_switch_used() -> void:
@@ -78,11 +80,17 @@ func on_basement_switch_used() -> void:
 		_finish_battery_task()
 		return
 	_battery_task_active = true
-	Captions.show_task("Task: Find battery")
+	Captions.show_task("Task: Find battery", "clue: table")
 
 
 func on_battery_found() -> void:
-	print("on_battery_found called")
+	if _door3_opened:
+		_room3_battery_count += 1
+		if _room3_battery_count >= 2:
+			_door3_opened = false
+			await Captions.clear_task()
+			Captions.show_task("Task complete: Batteries found")
+		return
 	if _battery_collected:
 		return
 	_battery_collected = true
@@ -96,6 +104,15 @@ func _finish_battery_task() -> void:
 	await Captions.show_caption("Got a spare. This should keep me going.", 2.0)
 
 	Captions.show_task("Task: Find the way forward")
+
+
+func on_door3_opened() -> void:
+	if _door3_opened:
+		return
+	_door3_opened = true
+	_room3_battery_count = 0
+	Captions.clear_task()
+	Captions.show_task("Task: Find more batteries", "clue: Room 3")
 
 
 func are_door3_tasks_complete() -> bool:

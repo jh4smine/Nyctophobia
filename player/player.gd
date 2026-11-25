@@ -462,17 +462,10 @@ func pickup_battery() -> void:
 		print("Battery inventory is full (", max_spare_batteries, ").")
 		return
 
-	var is_task: bool = closest_battery.get("is_task_battery") == true
-
 	spare_batteries += 1
 	closest_battery.queue_free()
 	print("Battery picked up. Spare batteries: ", spare_batteries, "/", max_spare_batteries)
 	_update_spare_ui()
-	
-	if is_task:
-		var seq := get_tree().current_scene.find_child("BasementSequence", true, false)
-		if seq and seq.has_method("on_battery_found"):
-			seq.on_battery_found()
 
 func _update_spare_ui() -> void:
 	var meter := get_tree().current_scene.find_child("BatteryMeter", true, false)
