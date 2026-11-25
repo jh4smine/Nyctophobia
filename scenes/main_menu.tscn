@@ -5,7 +5,7 @@
 [ext_resource type="FontFile" uid="uid://v0jas2ay26qx" path="res://assets/UI/font/CormorantGaramond-Variable.ttf" id="3_title_font"]
 [ext_resource type="FontFile" uid="uid://bb1x6jtadmvvg" path="res://assets/UI/font/Inter-Variable.ttf" id="4_menu_font"]
 [ext_resource type="Shader" uid="uid://b8owx8pqrogre" path="res://assets/main_menu_background.gdshader" id="5_background_shader"]
-[ext_resource type="AudioStream" path="res://assets/sounds/click_button.mp3" id="6_hover_sound"]
+[ext_resource type="AudioStream" uid="uid://dvvb36xgfc1sa" path="res://assets/sounds/click_button.mp3" id="6_hover_sound"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_background_grade"]
 shader = ExtResource("5_background_shader")
@@ -44,10 +44,6 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -1.0
-offset_top = 1.0
-offset_right = -1.0
-offset_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2_script")
@@ -95,7 +91,7 @@ theme_override_font_sizes/font_size = 58
 text = "NYCTOPHOBIA"
 vertical_alignment = 1
 
-[node name="HoverSound" type="AudioStreamPlayer" parent="."]
+[node name="HoverSound" type="AudioStreamPlayer" parent="." unique_id=737915179]
 stream = ExtResource("6_hover_sound")
 volume_db = -8.0
 
