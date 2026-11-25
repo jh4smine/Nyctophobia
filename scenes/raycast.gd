@@ -4,6 +4,8 @@ const DOOR_PROMPT_TEXT: String = "LEFT CLICK TO INTERACT"
 const FLASHLIGHT_PICKUP_PROMPT_TEXT: String = "LEFT CLICK TO PICK UP FLASHLIGHT"
 const BLOCKED_PROMPT_SUPPRESSION_MSEC: int = 3600
 const WALL_SWITCH_GROUP: StringName = &"wall_switch_interactions"
+const PROMPT_DOOR_INTERACTION_RANGE: float = 1.0
+const WALL_SWITCH_MAX_RANGE: float = 2.2
 const WALL_SWITCH_HORIZONTAL_TOLERANCE_DEGREES: float = 35.0
 const WALL_SWITCH_VERTICAL_TOLERANCE_DEGREES: float = 22.0
 @export_range(1.0, 3.0, 0.1) var interaction_range: float = 2.2
@@ -47,6 +49,14 @@ func _process(_delta: float) -> void:
 	if wall_switch != null:
 		wall_switch.call(&"interact")
 		return
+	var door := _get_targeted_prompt_door()
+	if door != null:
+		if door.has_method(&"can_player_interact") and not bool(door.call(&"can_player_interact", player)):
+			_suppress_interaction_prompt(BLOCKED_PROMPT_SUPPRESSION_MSEC)
+			return
+		if door.has_method(&"interact"):
+			door.call(&"interact")
+		return
 	if is_colliding() and _resolve_wall_switch_hit(get_collider()) != null:
 		return
 	# Drawer scripts own both their 1.25 m prompt and click validation.
@@ -71,6 +81,8 @@ func _update_interaction_prompt() -> void:
 	var requested_text: String = ""
 	if _get_available_flashlight_pickup() != null:
 		requested_text = FLASHLIGHT_PICKUP_PROMPT_TEXT
+	elif _get_targeted_prompt_door() != null:
+		requested_text = DOOR_PROMPT_TEXT
 	elif _is_drawer_targeted():
 		requested_text = DOOR_PROMPT_TEXT
 	elif Time.get_ticks_msec() >= _prompt_suppressed_until_msec and _get_targeted_wall_switch() != null:
@@ -140,7 +152,7 @@ func _get_targeted_wall_switch() -> Node:
 		var target_point: Vector3 = switch.call(&"get_wall4_interaction_point")
 		var to_target := target_point - origin
 		var distance := to_target.length()
-		if is_zero_approx(distance) or distance > interaction_range:
+		if is_zero_approx(distance) or distance > WALL_SWITCH_MAX_RANGE:
 			continue
 		var local_target := inverse_camera_basis * to_target
 		if local_target.z >= 0.0:
@@ -176,6 +188,32 @@ func _resolve_wall_switch_hit(hit_object: Object) -> Node:
 	if not bool(switch_controller.call(&"should_show_interaction_prompt")):
 		return null
 	return switch_controller
+
+
+func _get_targeted_prompt_door() -> Node:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	var camera_up := camera.global_transform.basis.y.normalized()
+	var camera_forward := -camera.global_transform.basis.z.normalized()
+	var player_collision := player as CollisionObject3D
+	var excluded: Array[RID] = []
+	if player_collision != null:
+		excluded.append(player_collision.get_rid())
+	for vertical_offset: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		var origin := camera.global_position + camera_up * vertical_offset
+		var query := PhysicsRayQueryParameters3D.create(origin, origin + camera_forward * PROMPT_DOOR_INTERACTION_RANGE)
+		query.collision_mask = collision_mask
+		query.collide_with_areas = collide_with_areas
+		query.collide_with_bodies = collide_with_bodies
+		query.exclude = excluded
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			continue
+		var candidate := hit.get("collider") as Node
+		if is_instance_valid(candidate) and candidate.is_in_group(&"prompt_interactable_doors") and candidate.has_method(&"should_show_interaction_prompt") and bool(candidate.call(&"should_show_interaction_prompt")):
+			return candidate
+	return null
 
 
 func _update_prompt_layout() -> void:

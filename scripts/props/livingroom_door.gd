@@ -40,6 +40,8 @@ func _ready() -> void:
 	_closed_collision_layer = collision_layer
 	_closed_collision_mask = collision_mask
 	add_to_group(&"enemy_openable_door")
+	if interaction_prompt_enabled:
+		add_to_group(&"prompt_interactable_doors")
 
 	# Auto-find AnimationPlayer and SlamTriggerArea under Door root if left empty
 	var door_root := get_parent().get_parent() if get_parent() != null else null
