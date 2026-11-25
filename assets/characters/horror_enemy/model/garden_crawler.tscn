@@ -1,0 +1,5 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" uid="uid://ua1v46kppobi" path="res://assets/characters/horror_enemy/model/garden_crawler.glb" id="1_crawler"]
+
+[node name="GardenCrawler" instance=ExtResource("1_crawler")]
