@@ -112,7 +112,7 @@ func on_flashlight_found() -> void:
 	await Captions.show_caption("Found it.", 1.5)
 	await Captions.show_caption("Might as well check the fuse box.", 2.0)
 
-	Captions.show_task("Task: Check the fuse box in basement.", "clue: explore the room")
+	Captions.show_task("Task: Find basement entrance", "clue: explore the room")
 
 func _focus_radio() -> void:
 	_player = get_tree().get_first_node_in_group("player")
