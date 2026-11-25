@@ -3,6 +3,9 @@ extends RayCast3D
 const DOOR_PROMPT_TEXT: String = "LEFT CLICK TO INTERACT"
 const FLASHLIGHT_PICKUP_PROMPT_TEXT: String = "LEFT CLICK TO PICK UP FLASHLIGHT"
 const BLOCKED_PROMPT_SUPPRESSION_MSEC: int = 3600
+const WALL_SWITCH_GROUP: StringName = &"wall_switch_interactions"
+const WALL_SWITCH_HORIZONTAL_TOLERANCE_DEGREES: float = 35.0
+const WALL_SWITCH_VERTICAL_TOLERANCE_DEGREES: float = 22.0
 @export_range(1.0, 3.0, 0.1) var interaction_range: float = 2.2
 
 @onready var prompt_stack: VBoxContainer = get_node_or_null("../../../../InteractionPrompt/PromptStack") as VBoxContainer
@@ -40,12 +43,12 @@ func _process(_delta: float) -> void:
 		if flashlight_pickup.has_method(&"interact"):
 			flashlight_pickup.call(&"interact")
 		return
-	var nearby_switch := _get_nearby_wall_switch()
-	if nearby_switch != null and nearby_switch.has_method(&"can_interact_from_camera"):
-		var camera := get_viewport().get_camera_3d()
-		if bool(nearby_switch.call(&"can_interact_from_camera", camera, player)):
-			nearby_switch.call(&"interact")
-			return
+	var wall_switch := _get_targeted_wall_switch()
+	if wall_switch != null:
+		wall_switch.call(&"interact")
+		return
+	if is_colliding() and _resolve_wall_switch_hit(get_collider()) != null:
+		return
 	# Drawer scripts own both their 1.25 m prompt and click validation.
 	# Do not let the longer shared door ray bypass that per-drawer limit.
 	if _is_drawer_targeted():
@@ -70,13 +73,14 @@ func _update_interaction_prompt() -> void:
 		requested_text = FLASHLIGHT_PICKUP_PROMPT_TEXT
 	elif _is_drawer_targeted():
 		requested_text = DOOR_PROMPT_TEXT
-	elif Time.get_ticks_msec() >= _prompt_suppressed_until_msec and _is_wall_switch_in_range():
+	elif Time.get_ticks_msec() >= _prompt_suppressed_until_msec and _get_targeted_wall_switch() != null:
 		requested_text = "LEFT CLICK TO TURN ON LIGHT"
 	elif Time.get_ticks_msec() >= _prompt_suppressed_until_msec and is_colliding():
-		var hit_object: Object = _resolve_interaction_target(get_collider())
-		if hit_object != null and hit_object.has_method(&"should_show_interaction_prompt"):
-			if bool(hit_object.call(&"should_show_interaction_prompt")):
-				requested_text = str(hit_object.call(&"get_interaction_prompt_text")) if hit_object.has_method(&"get_interaction_prompt_text") else DOOR_PROMPT_TEXT
+		if _resolve_wall_switch_hit(get_collider()) == null:
+			var hit_object: Object = _resolve_interaction_target(get_collider())
+			if hit_object != null and hit_object.has_method(&"should_show_interaction_prompt"):
+				if bool(hit_object.call(&"should_show_interaction_prompt")):
+					requested_text = str(hit_object.call(&"get_interaction_prompt_text")) if hit_object.has_method(&"get_interaction_prompt_text") else DOOR_PROMPT_TEXT
 
 	var should_show: bool = not requested_text.is_empty()
 	if should_show == _prompt_requested and requested_text == _prompt_text:
@@ -116,16 +120,62 @@ func _resolve_interaction_target(hit_object: Object) -> Object:
 	return hit_object
 
 
-func _is_wall_switch_in_range() -> bool:
-	return _get_nearby_wall_switch() != null
-
-
-func _get_nearby_wall_switch() -> Node:
-	for switch: Node in get_tree().get_nodes_in_group(&"wall_switch_interactions"):
-		if is_instance_valid(switch) and switch.has_method(&"should_show_interaction_prompt"):
-			if bool(switch.call(&"should_show_interaction_prompt")):
-				return switch
+func _get_targeted_wall_switch() -> Node:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	var origin := camera.global_position
+	var player_collision := player as CollisionObject3D
+	var excluded: Array[RID] = []
+	if player_collision != null:
+		excluded.append(player_collision.get_rid())
+	var inverse_camera_basis := camera.global_transform.basis.orthonormalized().inverse()
+	for switch: Node in get_tree().get_nodes_in_group(WALL_SWITCH_GROUP):
+		if not is_instance_valid(switch) or not switch.has_method(&"should_show_interaction_prompt"):
+			continue
+		if not bool(switch.call(&"should_show_interaction_prompt")):
+			continue
+		if not switch.has_method(&"get_wall4_interaction_point"):
+			continue
+		var target_point: Vector3 = switch.call(&"get_wall4_interaction_point")
+		var to_target := target_point - origin
+		var distance := to_target.length()
+		if is_zero_approx(distance) or distance > interaction_range:
+			continue
+		var local_target := inverse_camera_basis * to_target
+		if local_target.z >= 0.0:
+			continue
+		var horizontal_angle := absf(rad_to_deg(atan2(local_target.x, -local_target.z)))
+		var vertical_angle := absf(rad_to_deg(atan2(local_target.y, Vector2(local_target.x, local_target.z).length())))
+		if horizontal_angle > WALL_SWITCH_HORIZONTAL_TOLERANCE_DEGREES or vertical_angle > WALL_SWITCH_VERTICAL_TOLERANCE_DEGREES:
+			continue
+		var query := PhysicsRayQueryParameters3D.create(origin, target_point)
+		query.collision_mask = collision_mask
+		query.collide_with_areas = collide_with_areas
+		query.collide_with_bodies = collide_with_bodies
+		query.exclude = excluded
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			var wall_switch := _resolve_wall_switch_hit(hit.get("collider"))
+			if wall_switch == switch:
+				return wall_switch
 	return null
+
+
+func _resolve_wall_switch_hit(hit_object: Object) -> Node:
+	if not (hit_object is Node):
+		return null
+	var hit_node := hit_object as Node
+	if not hit_node.is_in_group(&"wall4_switch_target"):
+		return null
+	var switch_controller := hit_node.get_meta(&"switch_controller", null) as Node
+	if not is_instance_valid(switch_controller):
+		return null
+	if not switch_controller.has_method(&"should_show_interaction_prompt"):
+		return null
+	if not bool(switch_controller.call(&"should_show_interaction_prompt")):
+		return null
+	return switch_controller
 
 
 func _update_prompt_layout() -> void:

@@ -28,10 +28,13 @@ func _on_exit(body: Node3D) -> void:
 		_near = false
 
 func should_show_interaction_prompt() -> bool:
-	return _near and not _used
+	return not _used and (not is_basement_switch or _near)
 
 func get_interaction_prompt_text() -> String:
 	return BASEMENT_PROMPT_TEXT if is_basement_switch else PROMPT_TEXT
+
+func get_wall4_interaction_point() -> Vector3:
+	return _wall4_switch_body.global_position if is_instance_valid(_wall4_switch_body) else global_position
 
 func interact() -> void:
 	if _used or (is_basement_switch and not _near):
@@ -47,21 +50,6 @@ func interact() -> void:
 		if intro:
 			intro.turn_on_lights()
 
-func can_interact_from_camera(camera: Camera3D, player_node: Node) -> bool:
-	var switch_shape := get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if is_basement_switch or _used or not _near or camera == null or switch_shape == null:
-		return false
-	if camera.global_position.distance_to(switch_shape.global_position) > 2.2:
-		return false
-	var query := PhysicsRayQueryParameters3D.create(camera.global_position, switch_shape.global_position)
-	query.collision_mask = 3
-	query.collide_with_areas = true
-	query.collide_with_bodies = true
-	if player_node is CollisionObject3D:
-		query.exclude = [player_node.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return not hit.is_empty() and (hit.get("collider") == _wall4_switch_body or hit.get("collider") == self)
-
 func _register_wall4_switch_target() -> void:
 	var room := get_tree().current_scene.find_child("LivingRoom", true, false)
 	if room == null:
@@ -72,5 +60,7 @@ func _register_wall4_switch_target() -> void:
 	var body := switch_root.get_node_or_null("StaticBody3D") as StaticBody3D
 	if body != null:
 		_wall4_switch_body = body
+		add_to_group(SWITCH_TARGET_GROUP)
+		set_meta("switch_controller", self)
 		body.add_to_group(SWITCH_TARGET_GROUP)
 		body.set_meta("switch_controller", self)
