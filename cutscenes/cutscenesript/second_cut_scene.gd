@@ -7,4 +7,4 @@ func _ready() -> void:
 	anim.play("enter_house")
 
 func _on_finished(_name: StringName) -> void:
-	get_tree().change_scene_to_file("res://levels/main_house_2.tscn")
+	await SceneTransition.change_scene_with_fade("res://levels/main_house_2.tscn")

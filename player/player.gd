@@ -103,7 +103,7 @@ const PEEK_COLLISION_RADIUS: float = 0.15
 @export_group("Flashlight Battery")
 @export_range(1.0, 100.0, 1.0) var max_battery: float = 100.0
 @export_range(0.1, 100.0, 0.1) var battery_drain_rate: float = 80.0 / 60.0 # 75 seconds from full to empty
-@export_range(0.5, 10.0, 0.1) var battery_pickup_range: float = 1.2
+@export_range(0.5, 10.0, 0.1) var battery_pickup_range: float = 2.5
 var current_battery: float = 100.0
 @export_range(1, 20, 1) var max_spare_batteries: int = 6
 var spare_batteries: int = 0
@@ -462,17 +462,10 @@ func pickup_battery() -> void:
 		print("Battery inventory is full (", max_spare_batteries, ").")
 		return
 
-	var is_task: bool = closest_battery.get("is_task_battery") == true
-
 	spare_batteries += 1
 	closest_battery.queue_free()
 	print("Battery picked up. Spare batteries: ", spare_batteries, "/", max_spare_batteries)
 	_update_spare_ui()
-	
-	if is_task:
-		var seq := get_tree().current_scene.find_child("BasementSequence", true, false)
-		if seq and seq.has_method("on_battery_found"):
-			seq.on_battery_found()
 
 func _update_spare_ui() -> void:
 	var meter := get_tree().current_scene.find_child("BatteryMeter", true, false)

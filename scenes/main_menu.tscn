@@ -1,10 +1,11 @@
 [gd_scene format=3 uid="uid://b8r5oc4ymj7vu"]
 
-[ext_resource type="Texture2D" path="res://assets/UI/background/Gemini_Generated_Image_wd9mkqwd9mkqwd9m.jpg" id="1_background"]
-[ext_resource type="Script" path="res://scenes/main_menu.gd" id="2_script"]
-[ext_resource type="FontFile" path="res://assets/UI/font/CormorantGaramond-Variable.ttf" id="3_title_font"]
-[ext_resource type="FontFile" path="res://assets/UI/font/Inter-Variable.ttf" id="4_menu_font"]
-[ext_resource type="Shader" path="res://assets/main_menu_background.gdshader" id="5_background_shader"]
+[ext_resource type="Texture2D" uid="uid://b8ygqcndv0o24" path="res://assets/UI/background/Gemini_Generated_Image_wd9mkqwd9mkqwd9m.jpg" id="1_background"]
+[ext_resource type="Script" uid="uid://bf7r4lw7rvx73" path="res://scenes/main_menu.gd" id="2_script"]
+[ext_resource type="FontFile" uid="uid://v0jas2ay26qx" path="res://assets/UI/font/CormorantGaramond-Variable.ttf" id="3_title_font"]
+[ext_resource type="FontFile" uid="uid://bb1x6jtadmvvg" path="res://assets/UI/font/Inter-Variable.ttf" id="4_menu_font"]
+[ext_resource type="Shader" uid="uid://b8owx8pqrogre" path="res://assets/main_menu_background.gdshader" id="5_background_shader"]
+[ext_resource type="AudioStream" uid="uid://dvvb36xgfc1sa" path="res://assets/sounds/click_button.mp3" id="6_hover_sound"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_background_grade"]
 shader = ExtResource("5_background_shader")
@@ -24,7 +25,7 @@ shader = SubResource("Shader_left_gradient")
 [sub_resource type="FontVariation" id="FontVariation_title"]
 base_font = ExtResource("3_title_font")
 variation_opentype = {
-"wght": 300.0
+"wght": 700.0
 }
 spacing_glyph = 2
 
@@ -77,6 +78,10 @@ anchor_left = 0.07
 anchor_top = 0.16
 anchor_right = 0.62
 anchor_bottom = 0.29
+offset_left = 2.3600006
+offset_top = -4.6800003
+offset_right = 2.3599854
+offset_bottom = -4.680008
 theme_override_colors/font_color = Color(0.9607843, 0.6509804, 0.13725491, 1)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 0
@@ -86,13 +91,21 @@ theme_override_font_sizes/font_size = 58
 text = "NYCTOPHOBIA"
 vertical_alignment = 1
 
+[node name="HoverSound" type="AudioStreamPlayer" parent="." unique_id=737915179]
+stream = ExtResource("6_hover_sound")
+volume_db = -8.0
+
 [node name="MenuStack" type="VBoxContainer" parent="." unique_id=914266624]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.07
 anchor_top = 0.38
 anchor_right = 0.42
-anchor_bottom = 0.9
+anchor_bottom = 0.7
+offset_left = 0.3600006
+offset_top = -1.2399902
+offset_right = 0.36001587
+offset_bottom = 109.399994
 theme_override_constants/separation = 18
 
 [node name="New Game Row" type="HBoxContainer" parent="MenuStack" unique_id=399769662]
@@ -121,7 +134,7 @@ theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_disabled_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = SubResource("FontVariation_menu")
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxEmpty_button")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_button")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_button")
@@ -149,7 +162,7 @@ custom_minimum_size = Vector2(320, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_neighbor_top = NodePath("../../New Game Row/New Game")
-focus_neighbor_bottom = NodePath("../../Settings Row/Settings")
+focus_neighbor_bottom = NodePath("../../Quit Game Row/Quit game")
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
@@ -158,7 +171,7 @@ theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_disabled_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = SubResource("FontVariation_menu")
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxEmpty_button")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_button")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_button")
@@ -169,42 +182,9 @@ text = "LOAD GAME"
 flat = true
 alignment = 0
 
-[node name="Settings Row" type="HBoxContainer" parent="MenuStack" unique_id=1388807378]
-custom_minimum_size = Vector2(0, 48)
+[node name="ExitSpacing" type="Control" parent="MenuStack" unique_id=1656984607]
+custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
-theme_override_constants/separation = 24
-
-[node name="SettingsIndicator" type="ColorRect" parent="MenuStack/Settings Row" unique_id=666636329]
-custom_minimum_size = Vector2(2, 44)
-layout_mode = 2
-size_flags_vertical = 8
-mouse_filter = 2
-color = Color(0.6039216, 0.4392157, 0.3372549, 1)
-
-[node name="Settings" type="Button" parent="MenuStack/Settings Row" unique_id=635051455]
-custom_minimum_size = Vector2(320, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_neighbor_top = NodePath("../../Load Game Row/Load Game")
-focus_neighbor_bottom = NodePath("../../Quit Game Row/Quit game")
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
-theme_override_colors/font_disabled_color = Color(1, 1, 1, 1)
-theme_override_fonts/font = SubResource("FontVariation_menu")
-theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("StyleBoxEmpty_button")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_button")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_button")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_button")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_button")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_button")
-text = "SETTINGS"
-flat = true
-alignment = 0
 
 [node name="Quit Game Row" type="HBoxContainer" parent="MenuStack" unique_id=866585090]
 custom_minimum_size = Vector2(0, 48)
@@ -222,7 +202,7 @@ color = Color(0.6039216, 0.4392157, 0.3372549, 1)
 custom_minimum_size = Vector2(320, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-focus_neighbor_top = NodePath("../../Settings Row/Settings")
+focus_neighbor_top = NodePath("../../Load Game Row/Load Game")
 focus_neighbor_bottom = NodePath("../../New Game Row/New Game")
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -232,18 +212,18 @@ theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_disabled_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = SubResource("FontVariation_menu")
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxEmpty_button")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_button")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_button")
 theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_button")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_button")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_button")
-text = "QUIT GAME"
+text = "EXIT
+"
 flat = true
 alignment = 0
 
 [connection signal="pressed" from="MenuStack/New Game Row/New Game" to="." method="_on_new_game_pressed"]
 [connection signal="pressed" from="MenuStack/Load Game Row/Load Game" to="." method="_on_load_game_pressed"]
-[connection signal="pressed" from="MenuStack/Settings Row/Settings" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="MenuStack/Quit Game Row/Quit game" to="." method="_on_quit_game_pressed"]

@@ -13,6 +13,8 @@ var _battery_collected := false
 var _battery_task_active := false
 var _room3_entered := false
 var _room3_peek_done := false
+var _door3_opened := false
+var _room3_battery_count := 0
 
 
 func on_basement_switch_used() -> void:
@@ -37,22 +39,61 @@ func on_basement_switch_used() -> void:
 		player.set_fast_battery_drain(true)
 
 	await Captions.show_caption("Barely any light... these bulbs are practically dead.", 2.0)
+	var caption_label: Label = Captions.get_node("Label") as Label
+	var previous_alignment: HorizontalAlignment = caption_label.horizontal_alignment
+	var previous_anchors := Vector4(
+		caption_label.anchor_left,
+		caption_label.anchor_top,
+		caption_label.anchor_right,
+		caption_label.anchor_bottom
+	)
+	var previous_offsets := Vector4(
+		caption_label.offset_left,
+		caption_label.offset_top,
+		caption_label.offset_right,
+		caption_label.offset_bottom
+	)
+	caption_label.anchor_left = 0.0
+	caption_label.anchor_right = 1.0
+	caption_label.anchor_top = 1.0
+	caption_label.anchor_bottom = 1.0
+	caption_label.offset_left = 24.0
+	caption_label.offset_right = -24.0
+	caption_label.offset_top = -112.0
+	caption_label.offset_bottom = -84.0
+	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	await Captions.show_caption("And my flashlight battery is draining fast. I need to find a spare.", 2.2)
+	caption_label.horizontal_alignment = previous_alignment
+	caption_label.anchor_left = previous_anchors.x
+	caption_label.anchor_top = previous_anchors.y
+	caption_label.anchor_right = previous_anchors.z
+	caption_label.anchor_bottom = previous_anchors.w
+	caption_label.offset_left = previous_offsets.x
+	caption_label.offset_top = previous_offsets.y
+	caption_label.offset_right = previous_offsets.z
+	caption_label.offset_bottom = previous_offsets.w
 
 	if _battery_collected:
 		_finish_battery_task()
 		return
 	_battery_task_active = true
-	Captions.show_task("Task: Find battery")
+	Captions.show_task("Task: Find battery", "clue: table")
 
 
 func on_battery_found() -> void:
+	if _door3_opened:
+		_room3_battery_count += 1
+		if _room3_battery_count >= 2:
+			_door3_opened = false
+			await Captions.clear_task()
+			Captions.show_task("Task complete: Batteries found")
+		return
+
 	if _battery_collected:
 		return
 	_battery_collected = true
 	if _battery_task_active:
 		_finish_battery_task()
-
 
 func _finish_battery_task() -> void:
 	_battery_task_active = false
@@ -61,7 +102,17 @@ func _finish_battery_task() -> void:
 	Captions.show_task("Task: Find the way forward")
 
 
+func on_door3_opened() -> void:
+	if _door3_opened:
+		return
+	_door3_opened = true
+	_room3_battery_count = 0
+	Captions.clear_task()
+	Captions.show_task("Task: Find more batteries", "clue: Room 3")
+
+
 func are_door3_tasks_complete() -> bool:
+
 	if not (_triggered and _switch_flipped and _battery_collected):
 		return false
 	var intro := get_tree().current_scene.find_child("IntroSequence", true, false)
@@ -87,6 +138,7 @@ func on_room3_peek_cutscene_done() -> void:
 	await Captions.show_caption("What is that thing... My flashlight won't last long down here.", 2.0)
 	await Captions.show_caption("I need to find those batteries quietly before it spots me.", 2.2)
 	Captions.show_task("Task: Find scattered batteries")
+
 
 
 func _on_basement_trigger_body_entered(body: Node3D) -> void:

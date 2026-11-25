@@ -20,6 +20,7 @@
 [ext_resource type="AudioStream" uid="uid://dtc2vcnt05pof" path="res://assets/sounds/door_knocking.mp3" id="14_room2_response"]
 [ext_resource type="Script" uid="uid://d6qwl6fevdp0" path="res://levels/room2_door3_approach_cue.gd" id="15_door3_approach_cue"]
 [ext_resource type="Script" uid="uid://bjll5yxq1es6a" path="res://levels/room2_door3_peek_trigger.gd" id="16_door3_peek_trigger"]
+[ext_resource type="Script" path="res://levels/room2_door3.gd" id="37_door3_interaction"]
 [ext_resource type="Texture2D" uid="uid://pmvu16men1bu" path="res://assets/props/props1_albedo.png" id="17_yylag"]
 [ext_resource type="Texture2D" uid="uid://cyh2d54th1fj4" path="res://assets/props/props1_roughness.png" id="18_8va7u"]
 [ext_resource type="Texture2D" uid="uid://bry66amqanlpf" path="res://assets/props/props1_albedo_4.png" id="19_iaojn"]
@@ -28,10 +29,7 @@
 [ext_resource type="Texture2D" uid="uid://dnvxx386u888s" path="res://assets/props/props1_roughness_7.png" id="22_wvnqc"]
 [ext_resource type="Texture2D" uid="uid://b07b4j8x38j44" path="res://assets/props/props1_Electronics.jpg" id="23_cmjav"]
 [ext_resource type="Script" uid="uid://dfj5yhhramwlx" path="res://levels/battery.gd" id="34_m03a3"]
-[ext_resource type="Texture2D" uid="uid://qjlkstlifxs7" path="res://assets/props/loreitem1.jpg" id="35_m03a3"]
 [ext_resource type="Texture2D" uid="uid://c1oe5born35k0" path="res://blender/living_room_Mat_Wood_Brown_03-512x512.png" id="35_tvqhl"]
-[ext_resource type="Script" uid="uid://du7fhvwinwq4m" path="res://scripts/props/lore_item.gd" id="36_tvqhl"]
-[ext_resource type="PackedScene" uid="uid://cl3tqgi3natbb" path="res://scenes/lore_viewer.tscn" id="37_c5edt"]
 [ext_resource type="Texture2D" uid="uid://vemyfisq4fbb" path="res://blender/living_room_albedo.png" id="38_c32s5"]
 [ext_resource type="Script" uid="uid://c28yc2wg1q6uy" path="res://scripts/props/light_switch.gd" id="39_8ftv4"]
 [ext_resource type="Texture2D" uid="uid://u57atyl5vvrh" path="res://blender/living_room_roughness.png" id="39_x0rjc"]
@@ -643,9 +641,6 @@ size = Vector3(2.2, 2.1, 1.6)
 [sub_resource type="BoxShape3D" id="BoxShape3D_Door3PeekTrigger"]
 size = Vector3(1.4, 2.1, 0.4)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_Room2SlowWalkTrigger"]
-size = Vector3(7.8, 2.1, 9.2)
-
 [sub_resource type="ArrayMesh" id="ArrayMesh_x1lf4"]
 _surfaces = [{
 "aabb": AABB(-0.14468111, -0.1861268, -0.14494234, 0.28936222, 0.32109433, 0.28936222),
@@ -1155,18 +1150,6 @@ albedo_color = Color(0.13531668, 0.1505344, 0, 1)
 height = 0.10040283
 radius = 0.020996094
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wt34f"]
-albedo_texture = ExtResource("35_m03a3")
-
-[sub_resource type="QuadMesh" id="QuadMesh_u0ya7"]
-size = Vector2(0.21, 0.28)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_dtglo"]
-size = Vector3(0.5164795, 0.5048828, 0.78515625)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_u0ya7"]
-size = Vector3(0.22, 0.02, 0.29)
-
 [node name="Room2" type="Node3D" unique_id=154445755]
 
 [node name="room2_props" parent="." unique_id=318500755 instance=ExtResource("3_ncfng")]
@@ -1624,6 +1607,11 @@ shape = SubResource("BoxShape3D_yex4w")
 [node name="Door3" parent="." unique_id=603949697 instance=ExtResource("3_uev6a")]
 transform = Transform3D(2.167686, 0, 0.03858297, 0, 2.2437248, 0, -0.054204606, 0, 1.8727422, -9.438961, 2.351933, -5.6999907)
 
+[node name="StaticBody3D" parent="Door3/Hinge" index="0"]
+script = ExtResource("37_door3_interaction")
+interaction_prompt_enabled = true
+requires_flashlight_for_player = true
+
 [node name="Door3ApproachCue" type="Area3D" parent="." unique_id=1036555675]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.44, 2.45, -2.7)
 collision_layer = 0
@@ -1646,19 +1634,6 @@ script = ExtResource("16_door3_peek_trigger")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Door3PeekTutorialTrigger" unique_id=2088219299]
 shape = SubResource("BoxShape3D_Door3PeekTrigger")
-
-[node name="Room2SlowWalkTutorialTrigger" type="Area3D" parent="." unique_id=406046181]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.44, 2.45, -2.7)
-collision_layer = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Room2SlowWalkTutorialTrigger" unique_id=2144876510]
-shape = SubResource("BoxShape3D_Room2SlowWalkTrigger")
-
-[node name="ResponseDelay" type="Timer" parent="Room2SlowWalkTutorialTrigger" unique_id=517630916]
-process_mode = 3
-wait_time = 0.55
-one_shot = true
-ignore_time_scale = true
 
 [node name="Basket_D_003" type="MeshInstance3D" parent="." unique_id=1729284352]
 transform = Transform3D(0.93618995, 0, 0.35149476, 0, 1, 0, -0.35149476, 0, 0.93618995, -15.727856, 1.5945984, -1.8309944)
@@ -1788,32 +1763,6 @@ surface_material_override/0 = SubResource("StandardMaterial3D_4oq2x")
 [node name="CollisionShape3D2" type="CollisionShape3D" parent="Battery4" unique_id=823104301]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.0039999485, -0.047999978, 0.024227142)
 shape = SubResource("CylinderShape3D_084qh")
-
-[node name="Drawing" type="MeshInstance3D" parent="." unique_id=2091101076]
-transform = Transform3D(0.5903832, -0.8071217, 0.0015755892, 0.0069070086, 0.0070044002, 0.9999516, -0.8070937, -0.59034365, 0.00971007, -12.15307, 2.103407, -1.9152817)
-material_override = SubResource("StandardMaterial3D_wt34f")
-mesh = SubResource("QuadMesh_u0ya7")
-skeleton = NodePath("../Basket_D_003/StaticBody3D")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Drawing" unique_id=920222018]
-transform = Transform3D(0.9999391, 0.0069071036, 0.008572519, 0.008523881, 0.0070043816, -0.99993885, -0.0069666277, 0.99994886, 0.006945097, 0.0013127327, 0.0058612823, 0.00078344345)
-script = ExtResource("36_tvqhl")
-lore_texture = ExtResource("35_m03a3")
-lore_viewer_path = NodePath("../../LoreViewer")
-
-[node name="Area3D" type="Area3D" parent="Drawing/StaticBody3D" unique_id=38859789]
-transform = Transform3D(1.0000001, 0, 0, -1.110223e-16, 1, 1.110223e-16, 0, 0, 1.0000001, 0, 0, 0)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Drawing/StaticBody3D/Area3D" unique_id=553861856]
-transform = Transform3D(1.0000024, 4.973799e-14, -2.9802322e-08, -4.9071858e-14, 1, 2.5313085e-14, 2.0861626e-06, 8.526513e-14, 1.0000002, -0.24176168, -0.2068882, -0.10742283)
-shape = SubResource("BoxShape3D_dtglo")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Drawing/StaticBody3D" unique_id=186601330]
-shape = SubResource("BoxShape3D_u0ya7")
-
-[node name="LoreViewer" parent="." unique_id=420172110 instance=ExtResource("37_c5edt")]
 
 [editable path="room2_props"]
 [editable path="room2_shell"]

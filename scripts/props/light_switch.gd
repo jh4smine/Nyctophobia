@@ -4,6 +4,7 @@ const PROMPT_TEXT := "LEFT CLICK TO TURN ON LIGHT"
 const BASEMENT_PROMPT_TEXT := "LEFT CLICK TO OPEN SWITCH"
 const SWITCH_TARGET_GROUP := &"wall4_switch_target"
 const WALL_SWITCH_GROUP := &"wall_switch_interactions"
+const BASEMENT_INTERACTION_RANGE: float = 3.0
 
 @export var is_basement_switch := false
 
@@ -31,7 +32,7 @@ func _on_exit(body: Node3D) -> void:
 		_near = false
 
 func should_show_interaction_prompt() -> bool:
-	return not _used and (not is_basement_switch or _near)
+	return not _used and (not is_basement_switch or _is_player_near_switch())
 
 func get_interaction_prompt_text() -> String:
 	return BASEMENT_PROMPT_TEXT if is_basement_switch else PROMPT_TEXT
@@ -40,8 +41,7 @@ func get_wall4_interaction_point() -> Vector3:
 	return _wall4_switch_body.global_position if is_instance_valid(_wall4_switch_body) else global_position
 
 func interact() -> void:
-	print("switch interact called | near=", _near, " used=", _used)
-	if _used or (is_basement_switch and not _near):
+	if _used or (is_basement_switch and not _is_player_near_switch()):
 		return
 	_used = true
 	Captions.clear_task()
@@ -53,6 +53,13 @@ func interact() -> void:
 		var intro := get_tree().current_scene.find_child("IntroSequence", true, false)
 		if intro:
 			intro.turn_on_lights()
+
+
+func _is_player_near_switch() -> bool:
+	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	if not is_instance_valid(player):
+		return false
+	return player.global_position.distance_to(get_wall4_interaction_point()) <= BASEMENT_INTERACTION_RANGE
 
 func _register_wall4_switch_target() -> void:
 	var room := get_tree().current_scene.find_child("LivingRoom", true, false)
@@ -78,6 +85,10 @@ func _register_basement_target() -> void:
 	body.name = "SwitchHitBody"
 	add_child(body)
 	body.global_transform = shape_node.global_transform
+	var player := get_tree().get_first_node_in_group(&"player") as PhysicsBody3D
+	if is_instance_valid(player):
+		# Keep the switch ray target while letting the player pass through its hitbox.
+		body.add_collision_exception_with(player)
 	var hit_shape := CollisionShape3D.new()
 	hit_shape.shape = shape_node.shape
 	body.add_child(hit_shape)
