@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://enemy/enemy_chase_audio.gd" id="8_chase_audio"]
 [ext_resource type="AudioStream" path="res://assets/sounds/enemy/chase/Fiddlesticks_FloraFatalis_Laugh.ogg" id="9_chase_laugh"]
 [ext_resource type="AudioStream" path="res://assets/sounds/enemy/chase/Fiddlesticks_FloraFatalis_MoveLong_1.ogg" id="10_chase_move"]
+[ext_resource type="AudioStream" path="res://assets/sounds/enemy/enemy_help me.ogg" id="11_chase_help"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_enemy"]
 radius = 0.28
@@ -63,4 +64,4 @@ volume_db = -4.0
 unit_size = 3.0
 max_distance = 24.0
 script = ExtResource("8_chase_audio")
-chase_sounds = Array[AudioStream]([ExtResource("9_chase_laugh"), ExtResource("10_chase_move")])
+chase_sounds = Array[AudioStream]([ExtResource("9_chase_laugh"), ExtResource("10_chase_move"), ExtResource("11_chase_help")])
