@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://bt108gdkn6nk3"]
+
+[ext_resource type="Script" uid="uid://cj84qlcmq4y5m" path="res://BatteryMeter.gd" id="1_v2lfg"]
+
+[node name="BatteryMeter" type="CanvasLayer" unique_id=1412604369]
+script = ExtResource("1_v2lfg")
+
+[node name="TextureProgressBar" type="TextureProgressBar" parent="." unique_id=643380798]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -326.0
+offset_top = 17.0
+offset_right = -26.0
+offset_bottom = 57.0
+grow_horizontal = 0
+step = 33.34
+texture_progress_offset = Vector2(3, 3)
+
+[node name="HBoxContainer" type="HBoxContainer" parent="TextureProgressBar" unique_id=1831946809]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 5.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ColorRect" type="ColorRect" parent="TextureProgressBar/HBoxContainer" unique_id=100827479]
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.13333334, 1, 0.13333334, 1)
+
+[node name="ColorRect2" type="ColorRect" parent="TextureProgressBar/HBoxContainer" unique_id=1941882300]
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.13333334, 0.9607843, 0.13333334, 1)
+
+[node name="ColorRect3" type="ColorRect" parent="TextureProgressBar/HBoxContainer" unique_id=1845571997]
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.13333334, 1, 0.13333334, 1)
