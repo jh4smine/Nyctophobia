@@ -52,9 +52,9 @@ text = "[Click] Close"
 label_settings = SubResource("LabelSettings_u0ya7")
 
 [node name="CaptionLabel" type="Label" parent="." unique_id=1225581846]
-offset_left = 211.0
-offset_top = 528.0
-offset_right = 927.0
-offset_bottom = 551.0
+offset_left = 224.0
+offset_top = 536.0
+offset_right = 940.0
+offset_bottom = 559.0
 label_settings = SubResource("LabelSettings_dtglo")
 autowrap_mode = 3

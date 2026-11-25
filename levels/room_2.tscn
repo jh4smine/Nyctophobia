@@ -20,7 +20,6 @@
 [ext_resource type="AudioStream" uid="uid://dtc2vcnt05pof" path="res://assets/sounds/door_knocking.mp3" id="14_room2_response"]
 [ext_resource type="Script" uid="uid://d6qwl6fevdp0" path="res://levels/room2_door3_approach_cue.gd" id="15_door3_approach_cue"]
 [ext_resource type="Script" uid="uid://bjll5yxq1es6a" path="res://levels/room2_door3_peek_trigger.gd" id="16_door3_peek_trigger"]
-[ext_resource type="Script" path="res://levels/room2_door3.gd" id="37_door3_interaction"]
 [ext_resource type="Texture2D" uid="uid://pmvu16men1bu" path="res://assets/props/props1_albedo.png" id="17_yylag"]
 [ext_resource type="Texture2D" uid="uid://cyh2d54th1fj4" path="res://assets/props/props1_roughness.png" id="18_8va7u"]
 [ext_resource type="Texture2D" uid="uid://bry66amqanlpf" path="res://assets/props/props1_albedo_4.png" id="19_iaojn"]
@@ -29,7 +28,10 @@
 [ext_resource type="Texture2D" uid="uid://dnvxx386u888s" path="res://assets/props/props1_roughness_7.png" id="22_wvnqc"]
 [ext_resource type="Texture2D" uid="uid://b07b4j8x38j44" path="res://assets/props/props1_Electronics.jpg" id="23_cmjav"]
 [ext_resource type="Script" uid="uid://dfj5yhhramwlx" path="res://levels/battery.gd" id="34_m03a3"]
+[ext_resource type="Texture2D" uid="uid://qjlkstlifxs7" path="res://assets/props/loreitem1.jpg" id="35_m03a3"]
 [ext_resource type="Texture2D" uid="uid://c1oe5born35k0" path="res://blender/living_room_Mat_Wood_Brown_03-512x512.png" id="35_tvqhl"]
+[ext_resource type="Script" uid="uid://du7fhvwinwq4m" path="res://scripts/props/lore_item.gd" id="36_tvqhl"]
+[ext_resource type="PackedScene" uid="uid://cl3tqgi3natbb" path="res://scenes/lore_viewer.tscn" id="37_c5edt"]
 [ext_resource type="Texture2D" uid="uid://vemyfisq4fbb" path="res://blender/living_room_albedo.png" id="38_c32s5"]
 [ext_resource type="Script" uid="uid://c28yc2wg1q6uy" path="res://scripts/props/light_switch.gd" id="39_8ftv4"]
 [ext_resource type="Texture2D" uid="uid://u57atyl5vvrh" path="res://blender/living_room_roughness.png" id="39_x0rjc"]
@@ -1150,6 +1152,20 @@ albedo_color = Color(0.13531668, 0.1505344, 0, 1)
 height = 0.10040283
 radius = 0.020996094
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yex4w"]
+cull_mode = 2
+albedo_texture = ExtResource("35_m03a3")
+roughness = 0.85
+
+[sub_resource type="QuadMesh" id="QuadMesh_u0ya7"]
+size = Vector2(0.21, 0.28)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_u0ya7"]
+size = Vector3(0.22, 0.02, 0.29)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_dtglo"]
+size = Vector3(0.22187805, 0.29309082, 0.021129882)
+
 [node name="Room2" type="Node3D" unique_id=154445755]
 
 [node name="room2_props" parent="." unique_id=318500755 instance=ExtResource("3_ncfng")]
@@ -1607,11 +1623,6 @@ shape = SubResource("BoxShape3D_yex4w")
 [node name="Door3" parent="." unique_id=603949697 instance=ExtResource("3_uev6a")]
 transform = Transform3D(2.167686, 0, 0.03858297, 0, 2.2437248, 0, -0.054204606, 0, 1.8727422, -9.438961, 2.351933, -5.6999907)
 
-[node name="StaticBody3D" parent="Door3/Hinge" index="0"]
-script = ExtResource("37_door3_interaction")
-interaction_prompt_enabled = true
-requires_flashlight_for_player = true
-
 [node name="Door3ApproachCue" type="Area3D" parent="." unique_id=1036555675]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.44, 2.45, -2.7)
 collision_layer = 0
@@ -1763,6 +1774,29 @@ surface_material_override/0 = SubResource("StandardMaterial3D_4oq2x")
 [node name="CollisionShape3D2" type="CollisionShape3D" parent="Battery4" unique_id=823104301]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.0039999485, -0.047999978, 0.024227142)
 shape = SubResource("CylinderShape3D_084qh")
+
+[node name="Drawing" type="MeshInstance3D" parent="." unique_id=439105613]
+transform = Transform3D(0.38136783, -0.9243152, 0.014138799, -0.017146863, 0.008219149, 0.9998191, -0.92426425, -0.38154146, -0.012714477, -12.150246, 2.1142285, -1.9527897)
+material_override = SubResource("StandardMaterial3D_yex4w")
+mesh = SubResource("QuadMesh_u0ya7")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Drawing" unique_id=1617738351]
+script = ExtResource("36_tvqhl")
+lore_texture = ExtResource("35_m03a3")
+lore_viewer_path = NodePath("../../LoreViewer")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Drawing/StaticBody3D" unique_id=600017625]
+transform = Transform3D(0.99929005, 0.034907278, 0.0141911805, -0.0144170225, 0.006229773, 0.99987644, 0.034814607, -0.99937123, 0.0067286165, 0, 0, 0)
+shape = SubResource("BoxShape3D_u0ya7")
+
+[node name="Area3D" type="Area3D" parent="Drawing/StaticBody3D" unique_id=1868713376]
+collision_layer = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Drawing/StaticBody3D/Area3D" unique_id=894314900]
+transform = Transform3D(1, 2.0861626e-07, 5.9138983e-07, -2.9802322e-08, 0.99999964, 2.4214387e-07, 9.313226e-10, -6.9849193e-09, 1, 0.003077507, -0.004102707, -0.008114576)
+shape = SubResource("BoxShape3D_dtglo")
+
+[node name="LoreViewer" parent="." unique_id=420172110 instance=ExtResource("37_c5edt")]
 
 [editable path="room2_props"]
 [editable path="room2_shell"]
