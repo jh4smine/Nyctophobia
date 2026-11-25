@@ -11,10 +11,11 @@ var _prev_cam: Camera3D
 var _switch_flipped := false
 var _battery_collected := false
 var _battery_task_active := false
+var _room3_entered := false
+var _room3_peek_done := false
 
 
 func on_basement_switch_used() -> void:
-	print("basement switch used")
 	if _switch_flipped:
 		return
 	_switch_flipped = true
@@ -23,9 +24,6 @@ func on_basement_switch_used() -> void:
 		switch_sfx.play()
 
 	var bulbs := get_tree().get_nodes_in_group("basement_bulb")
-	print("bulbs found: ", bulbs.size())
-	if bulbs.is_empty():
-		push_warning("No nodes in group 'basement_bulb'.")
 	for bulb in bulbs:
 		bulb.base_energy = 0.6
 		bulb.emission_energy = 1.0
@@ -41,7 +39,6 @@ func on_basement_switch_used() -> void:
 	await Captions.show_caption("Barely any light... these bulbs are practically dead.", 2.0)
 	await Captions.show_caption("And my flashlight battery is draining fast. I need to find a spare.", 2.2)
 
-	# If the player already grabbed the battery, skip the task
 	if _battery_collected:
 		_finish_battery_task()
 		return
@@ -50,7 +47,6 @@ func on_basement_switch_used() -> void:
 
 
 func on_battery_found() -> void:
-	print("on_battery_found called")
 	if _battery_collected:
 		return
 	_battery_collected = true
@@ -62,7 +58,6 @@ func _finish_battery_task() -> void:
 	_battery_task_active = false
 	await Captions.clear_task()
 	await Captions.show_caption("Got a spare. This should keep me going.", 2.0)
-
 	Captions.show_task("Task: Find the way forward")
 
 
@@ -73,6 +68,25 @@ func are_door3_tasks_complete() -> bool:
 	return intro != null \
 		and intro.has_method(&"has_completed_required_tasks") \
 		and bool(intro.call(&"has_completed_required_tasks"))
+
+
+func on_room3_entered() -> void:
+	if _room3_entered:
+		return
+	_room3_entered = true
+	await Captions.clear_task()
+	await Captions.show_caption("I hear footsteps nearby... I shouldn't stay out in the open.", 2.0)
+	Captions.show_task("Task: Hide behind the bed frame")
+
+
+func on_room3_peek_cutscene_done() -> void:
+	if _room3_peek_done:
+		return
+	_room3_peek_done = true
+	await Captions.clear_task()
+	await Captions.show_caption("What is that thing... My flashlight won't last long down here.", 2.0)
+	await Captions.show_caption("I need to find those batteries quietly before it spots me.", 2.2)
+	Captions.show_task("Task: Find scattered batteries")
 
 
 func _on_basement_trigger_body_entered(body: Node3D) -> void:
@@ -103,7 +117,6 @@ func _focus_basement() -> void:
 	_player = get_tree().get_first_node_in_group("player")
 	_prev_cam = get_viewport().get_camera_3d()
 	if basement_cam == null:
-		push_warning("BasementCam not found")
 		return
 	if _player:
 		_player.set_physics_process(false)
@@ -120,3 +133,6 @@ func _release_focus() -> void:
 	if _player:
 		_player.set_physics_process(true)
 		_player.set_process_unhandled_input(true)
+
+func _on_room_3_entry_trigger_body_entered(body: Node3D) -> void:
+	pass # Replace with function body.
