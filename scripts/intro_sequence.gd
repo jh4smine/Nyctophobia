@@ -28,6 +28,8 @@ func _ready() -> void:
 	await get_tree().create_timer(1.5).timeout
 	if not _started:
 		await Captions.show_caption("Now..where's the light switch...", 2.0)
+		if not _started:
+			Captions.show_task("TASK: TURN ON THE LIGHTS", "clue: switch")
 
 func turn_on_lights() -> void:
 	if _started:

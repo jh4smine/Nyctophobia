@@ -29,6 +29,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	force_raycast_update()
 	_update_interaction_prompt()
 	_update_prompt_layout()
 
@@ -39,6 +40,12 @@ func _process(_delta: float) -> void:
 		if flashlight_pickup.has_method(&"interact"):
 			flashlight_pickup.call(&"interact")
 		return
+	var nearby_switch := _get_nearby_wall_switch()
+	if nearby_switch != null and nearby_switch.has_method(&"can_interact_from_camera"):
+		var camera := get_viewport().get_camera_3d()
+		if bool(nearby_switch.call(&"can_interact_from_camera", camera, player)):
+			nearby_switch.call(&"interact")
+			return
 	# Drawer scripts own both their 1.25 m prompt and click validation.
 	# Do not let the longer shared door ray bypass that per-drawer limit.
 	if _is_drawer_targeted():
@@ -46,7 +53,7 @@ func _process(_delta: float) -> void:
 	if not is_colliding():
 		return
 
-	var hit_object: Object = get_collider()
+	var hit_object: Object = _resolve_interaction_target(get_collider())
 	if hit_object == null:
 		return
 	if hit_object.has_method(&"can_player_interact"):
@@ -63,11 +70,13 @@ func _update_interaction_prompt() -> void:
 		requested_text = FLASHLIGHT_PICKUP_PROMPT_TEXT
 	elif _is_drawer_targeted():
 		requested_text = DOOR_PROMPT_TEXT
+	elif Time.get_ticks_msec() >= _prompt_suppressed_until_msec and _is_wall_switch_in_range():
+		requested_text = "LEFT CLICK TO TURN ON LIGHT"
 	elif Time.get_ticks_msec() >= _prompt_suppressed_until_msec and is_colliding():
-		var hit_object: Object = get_collider()
+		var hit_object: Object = _resolve_interaction_target(get_collider())
 		if hit_object != null and hit_object.has_method(&"should_show_interaction_prompt"):
 			if bool(hit_object.call(&"should_show_interaction_prompt")):
-				requested_text = DOOR_PROMPT_TEXT
+				requested_text = str(hit_object.call(&"get_interaction_prompt_text")) if hit_object.has_method(&"get_interaction_prompt_text") else DOOR_PROMPT_TEXT
 
 	var should_show: bool = not requested_text.is_empty()
 	if should_show == _prompt_requested and requested_text == _prompt_text:
@@ -98,6 +107,24 @@ func _get_available_flashlight_pickup() -> Node:
 			continue
 		if bool(candidate.call(&"is_interaction_available")):
 			return candidate
+	return null
+
+
+func _resolve_interaction_target(hit_object: Object) -> Object:
+	if hit_object is Node and hit_object.is_in_group(&"wall4_switch_target"):
+		return hit_object.get_meta(&"switch_controller", null)
+	return hit_object
+
+
+func _is_wall_switch_in_range() -> bool:
+	return _get_nearby_wall_switch() != null
+
+
+func _get_nearby_wall_switch() -> Node:
+	for switch: Node in get_tree().get_nodes_in_group(&"wall_switch_interactions"):
+		if is_instance_valid(switch) and switch.has_method(&"should_show_interaction_prompt"):
+			if bool(switch.call(&"should_show_interaction_prompt")):
+				return switch
 	return null
 
 
