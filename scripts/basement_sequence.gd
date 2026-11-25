@@ -87,6 +87,10 @@ func on_battery_found() -> void:
 			_door3_opened = false
 			await Captions.clear_task()
 			Captions.show_task("Task complete: Batteries found")
+			await Captions.show_caption(
+				"If it gets close, aim your flashlight at it. The beam makes it recoil.",
+				3.0
+			)
 		return
 
 	if _battery_collected:

@@ -43,6 +43,7 @@ enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 @export_range(2.0, 12.0, 0.5) var flashlight_retreat_max_player_distance: float = 6.0
 @export_range(2.0, 6.0, 0.25) var flashlight_retreat_close_pressure_distance: float = 2.75
 @export_range(1.0, 8.0, 0.5) var flashlight_defensive_max_player_distance: float = 5.0
+@export_range(3.0, 20.0, 0.5) var flashlight_close_patrol_break_duration: float = 8.0
 @export_group("Stalking")
 @export_range(0.0, 1.0, 0.05) var stalking_glimpse_probability: float = 0.50
 @export_range(0.0, 1.0, 0.05) var stalking_trail_follow_probability: float = 0.35
@@ -291,6 +292,10 @@ var _flashlight_retreat_destination: Vector3 = Vector3.ZERO
 var _flashlight_reaction_active: bool = false
 var _flashlight_retreat_route_pending: bool = false
 var _flashlight_retreat_route_remaining: float = 0.0
+var _flashlight_close_patrol_break_pending: bool = false
+var _flashlight_patrol_break_remaining: float = 0.0
+var _flashlight_patrol_break_target: Node3D
+var _flashlight_retreat_source_position: Vector3 = Vector3.ZERO
 var _flashlight_resume_investigation_pending: bool = false
 var _flashlight_resume_destination: Vector3 = Vector3.ZERO
 var _flashlight_has_resume_destination: bool = false
@@ -343,11 +348,13 @@ func _physics_process(delta: float) -> void:
 	if _flashlight_retreat_remaining > 0.0:
 		_flashlight_retreat_remaining = maxf(0.0, _flashlight_retreat_remaining - delta)
 		if _flashlight_retreat_route_is_complete():
-			if bool(_enemy.call(&"has_reached_destination")):
+			var retreat_reached_destination: bool = bool(_enemy.call(&"has_reached_destination"))
+			if retreat_reached_destination:
 				print("[AI] FLASHLIGHT: Retreat destination reached")
 			else:
 				print("[AI] FLASHLIGHT: Retreat destination failed")
 			_finish_flashlight_reaction()
+			_finish_close_retreat_route(retreat_reached_destination)
 		elif _flashlight_retreat_remaining > 0.0:
 			return
 		else:
@@ -356,9 +363,11 @@ func _physics_process(delta: float) -> void:
 			_finish_flashlight_reaction()
 	elif _flashlight_retreat_route_pending:
 		if _flashlight_retreat_route_is_complete():
+			var pending_retreat_reached_destination: bool = bool(_enemy.call(&"has_reached_destination"))
 			_flashlight_retreat_route_pending = false
-			print("[AI] FLASHLIGHT: Recovery completed")
+			print("[AI] FLASHLIGHT: Recovery completed" if pending_retreat_reached_destination else "[AI] FLASHLIGHT: Retreat route failed")
 			print("[AI] FLASHLIGHT: Resuming %s behavior" % get_state_name())
+			_finish_close_retreat_route(pending_retreat_reached_destination)
 		else:
 			_flashlight_retreat_route_remaining = maxf(
 				0.0,
@@ -370,6 +379,7 @@ func _physics_process(delta: float) -> void:
 			_flashlight_retreat_route_pending = false
 			print("[AI] FLASHLIGHT: Recovery completed - retreat route timed out")
 			print("[AI] FLASHLIGHT: Resuming %s behavior" % get_state_name())
+			_finish_close_retreat_route(false)
 	if _flashlight_retreat_route_pending:
 		return
 	if _flashlight_stagger_remaining > 0.0:
@@ -378,6 +388,7 @@ func _physics_process(delta: float) -> void:
 			_enemy.call(&"stop_moving")
 			return
 		_finish_flashlight_reaction()
+	_tick_flashlight_patrol_break(delta)
 	if _state != BehaviorState.CHASE:
 		_hide_prediction_debug()
 	elif debug_chase_prediction and not is_instance_valid(_prediction_debug_root):
@@ -437,6 +448,10 @@ func set_flashlight_discomfort(active: bool) -> void:
 	_enemy.call(&"set_flashlight_discomfort", active)
 
 
+func get_flashlight_close_retreat_distance() -> float:
+	return flashlight_retreat_close_pressure_distance
+
+
 func begin_flashlight_stagger(source_position: Vector3) -> void:
 	if _enemy == null or not is_instance_valid(_enemy):
 		print("[AI] FLASHLIGHT: Defensive reaction rejected - enemy unavailable")
@@ -468,7 +483,7 @@ func begin_flashlight_stagger(source_position: Vector3) -> void:
 	_log("The flashlight catches the enemy — it recoils!")
 
 
-func begin_flashlight_retreat(source_position: Vector3) -> bool:
+func begin_flashlight_retreat(source_position: Vector3, close_patrol_break: bool = false) -> bool:
 	if _enemy == null or not is_instance_valid(_enemy):
 		print("[AI] FLASHLIGHT: Retreat rejected - enemy unavailable")
 		return false
@@ -482,6 +497,9 @@ func begin_flashlight_retreat(source_position: Vector3) -> bool:
 		print("[AI] FLASHLIGHT: Retreat rejected - Phase 6 reposition is resolving")
 		return false
 	var player_distance: float = _horizontal_distance(_enemy.global_position, source_position)
+	if close_patrol_break and player_distance > flashlight_retreat_close_pressure_distance:
+		print("[AI] FLASHLIGHT: Close-range retreat rejected - player is outside close-pressure distance")
+		return false
 	if player_distance > flashlight_retreat_max_player_distance:
 		print("[AI] FLASHLIGHT: Retreat rejected - player is outside pressure distance")
 		return false
@@ -515,17 +533,83 @@ func begin_flashlight_retreat(source_position: Vector3) -> bool:
 	_flashlight_retreat_cooldown_remaining = flashlight_retreat_cooldown
 	_flashlight_retreat_destination = destination
 	_flashlight_retreat_route_pending = false
+	_flashlight_close_patrol_break_pending = close_patrol_break
+	_flashlight_retreat_source_position = source_position
 	_flashlight_resume_investigation_pending = false
 	_flashlight_has_resume_destination = false
 	_remember_retreat_destination(destination)
 	_remember_stalk_destination(destination)
 	_enemy.call(&"move_to", _flashlight_retreat_destination, "FLASHLIGHT:retreat")
-	print("[AI] FLASHLIGHT: Retreat accepted")
+	print("[AI] FLASHLIGHT: Close-range retreat accepted" if close_patrol_break else "[AI] FLASHLIGHT: Retreat accepted")
 	print("[AI] FLASHLIGHT: Recovering from exposure")
 	print("[AI] FLASHLIGHT: Moving to validated retreat destination at %s" % destination)
 	_play_flashlight_feedback_cue()
 	_log("The enemy recoils from the sustained flashlight beam!")
 	return true
+
+
+func _finish_close_retreat_route(reached_destination: bool) -> void:
+	if not _flashlight_close_patrol_break_pending:
+		return
+	_flashlight_close_patrol_break_pending = false
+	if not reached_destination:
+		print("[AI] FLASHLIGHT: Patrol break canceled - retreat destination was not reached")
+		return
+	_begin_flashlight_patrol_break()
+
+
+func _begin_flashlight_patrol_break() -> void:
+	_flashlight_patrol_break_target = _current_target if is_instance_valid(_current_target) else null
+	if _flashlight_patrol_break_target == null:
+		var nearest_distance: float = INF
+		for candidate: Node in get_tree().get_nodes_in_group(&"player"):
+			if not candidate is Node3D or not is_instance_valid(candidate):
+				continue
+			var candidate_node := candidate as Node3D
+			var candidate_distance: float = _horizontal_distance(
+				candidate_node.global_position,
+				_flashlight_retreat_source_position
+			)
+			if candidate_distance < nearest_distance:
+				nearest_distance = candidate_distance
+				_flashlight_patrol_break_target = candidate_node
+	_current_target = null
+	_clear_last_known_memory()
+	_clear_chase_position_history()
+	_has_chase_destination = false
+	_has_chase_prediction_destination = false
+	_enemy.call(&"stop_moving")
+	_set_behavior_state(BehaviorState.PATROL, "flashlight_close_retreat_patrol_break")
+	_flashlight_patrol_break_remaining = flashlight_close_patrol_break_duration
+	print("[AI] FLASHLIGHT: Patrol break started (%.1f seconds)" % flashlight_close_patrol_break_duration)
+
+
+func _tick_flashlight_patrol_break(delta: float) -> void:
+	if _flashlight_patrol_break_remaining <= 0.0:
+		return
+	var target: Node3D = _flashlight_patrol_break_target
+	if (
+		is_instance_valid(target)
+		and _perception != null
+		and bool(_perception.call(&"is_target_in_line_of_sight", target))
+		and _horizontal_distance(_enemy.global_position, target.global_position) <= WATCHING_CLOSE_CONTACT_DISTANCE
+	):
+		_flashlight_patrol_break_remaining = 0.0
+		_flashlight_patrol_break_target = null
+		print("[AI] FLASHLIGHT: Patrol break interrupted - player entered close-contact distance")
+		_start_chase_from_confirmed_target(target, _perception.call(&"get_last_visible_position", target))
+		return
+	_flashlight_patrol_break_remaining = maxf(0.0, _flashlight_patrol_break_remaining - delta)
+	if _flashlight_patrol_break_remaining > 0.0:
+		return
+	_flashlight_patrol_break_target = null
+	print("[AI] FLASHLIGHT: Patrol break ended")
+	if (
+		is_instance_valid(target)
+		and _perception != null
+		and bool(_perception.call(&"is_target_visible", target))
+	):
+		_start_chase_from_confirmed_target(target, _perception.call(&"get_last_visible_position", target))
 
 
 func _get_flashlight_retreat_destination(source_position: Vector3) -> Dictionary:
@@ -708,6 +792,10 @@ func _trace_context() -> String:
 
 func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 	var previous_state: BehaviorState = _state
+	if _flashlight_patrol_break_remaining > 0.0 and next_state != BehaviorState.PATROL:
+		_flashlight_patrol_break_remaining = 0.0
+		_flashlight_patrol_break_target = null
+		print("[AI] FLASHLIGHT: Patrol break interrupted - %s" % reason)
 	if previous_state != next_state:
 		if next_state != BehaviorState.PATROL:
 			if _is_phase6b_stalk_mode():
@@ -2827,6 +2915,8 @@ func _clear_search_plan(clear_sound_hint: bool = true) -> void:
 
 ## Milestone 3.1: Triggered when visual awareness passes the suspicion threshold.
 func _on_target_suspicious(target: Node3D, approximate_position: Vector3) -> void:
+	if _flashlight_patrol_break_remaining > 0.0:
+		return
 	if _state == BehaviorState.PATROL:
 		_record_stalk_observation(approximate_position)
 		if _is_flashlight_retreat_in_progress():
@@ -2853,6 +2943,8 @@ func _on_target_suspicious(target: Node3D, approximate_position: Vector3) -> voi
 
 ## Milestone 3.1: Triggered when player breaks line of sight after being glimpsed suspiciously.
 func _on_target_suspicion_lost(target: Node3D, last_seen_position: Vector3) -> void:
+	if _flashlight_patrol_break_remaining > 0.0:
+		return
 	if _state == BehaviorState.PATROL:
 		_record_stalk_observation(last_seen_position)
 		var glimpse_point: Vector3 = _to_navigation_point(last_seen_position, "suspicious_glimpse")
@@ -2873,6 +2965,14 @@ func _on_target_suspicion_lost(target: Node3D, last_seen_position: Vector3) -> v
 func _on_target_detected(target: Node3D) -> void:
 	if not chase_enabled or target == null:
 		return
+	if _flashlight_patrol_break_remaining > 0.0:
+		if _horizontal_distance(_enemy.global_position, target.global_position) <= WATCHING_CLOSE_CONTACT_DISTANCE:
+			_flashlight_patrol_break_remaining = 0.0
+			_flashlight_patrol_break_target = null
+			print("[AI] FLASHLIGHT: Patrol break interrupted - player entered close-contact distance")
+		else:
+			_flashlight_patrol_break_target = target
+			return
 	if is_instance_valid(_current_target) and _current_target != target:
 		return
 	if _state == BehaviorState.CHASE and _current_target == target:
