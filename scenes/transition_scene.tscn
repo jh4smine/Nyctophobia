@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://xtw5hj7po6n3"]
+[gd_scene format=3 uid="uid://335juua2uewi"]
 
-[ext_resource type="Script" path="res://scenes/SceneTransition.gd" id="1_aigh2"]
+[ext_resource type="Script" uid="uid://cf0pxavqol0j2" path="res://scenes/SceneTransition.gd" id="1_aigh2"]
 
 [sub_resource type="Animation" id="Animation_jh5ex"]
 length = 0.001
@@ -51,7 +51,6 @@ tracks/3/keys = {
 
 [sub_resource type="Animation" id="Animation_6hpjq"]
 resource_name = "faded_to_black"
-loop_mode = 0
 tracks/0/type = "bezier"
 tracks/0/imported = false
 tracks/0/enabled = true
