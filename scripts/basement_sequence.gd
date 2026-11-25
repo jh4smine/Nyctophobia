@@ -3,13 +3,14 @@ extends Node
 @onready var basement_cam: Camera3D = get_tree().current_scene.find_child("BasementCam", true, false)
 @onready var basement_door: Node = get_tree().current_scene.find_child("BasementDoor", true, false)
 @onready var door_slam_sfx: AudioStreamPlayer3D = get_node_or_null("../BasementTrigger/DoorThud")
-
 @onready var switch_sfx: AudioStreamPlayer3D = get_tree().current_scene.find_child("SwitchClick", true, false) as AudioStreamPlayer3D
 
 var _triggered := false
 var _player: Node
 var _prev_cam: Camera3D
 var _switch_flipped := false
+var _battery_collected := false
+var _battery_task_active := false
 
 
 func on_basement_switch_used() -> void:
@@ -17,16 +18,19 @@ func on_basement_switch_used() -> void:
 	if _switch_flipped:
 		return
 	_switch_flipped = true
+
+	if switch_sfx:
+		switch_sfx.play()
+
 	var bulbs := get_tree().get_nodes_in_group("basement_bulb")
 	print("bulbs found: ", bulbs.size())
-
 	if bulbs.is_empty():
 		push_warning("No nodes in group 'basement_bulb'.")
 	for bulb in bulbs:
-		bulb.base_energy = 0.6      
+		bulb.base_energy = 0.6
 		bulb.emission_energy = 1.0
 		bulb.set_on(true)
-		bulb.flicker()               
+		bulb.flicker()
 
 	await Captions.clear_task()
 
@@ -36,13 +40,43 @@ func on_basement_switch_used() -> void:
 
 	await Captions.show_caption("Barely any light... these bulbs are practically dead.", 2.0)
 	await Captions.show_caption("And my flashlight battery is draining fast. I need to find a spare.", 2.2)
+
+	# If the player already grabbed the battery, skip the task
+	if _battery_collected:
+		_finish_battery_task()
+		return
+	_battery_task_active = true
 	Captions.show_task("Task: Find battery")
+
+
+func on_battery_found() -> void:
+	print("on_battery_found called")
+	if _battery_collected:
+		return
+	_battery_collected = true
+	if _battery_task_active:
+		_finish_battery_task()
+
+
+func _finish_battery_task() -> void:
+	_battery_task_active = false
+	await Captions.clear_task()
+	await Captions.show_caption("Got a spare. This should keep me going.", 2.0)
+
+	# unlock the Room 2 door (change the name and method to match your door)
+	var door := get_tree().current_scene.find_child("Room2Door", true, false)
+	if door and door.has_method("unlock_door"):
+		door.unlock_door()
+
+	Captions.show_task("Task: Find the way forward")  # swap for your next task text
+
 
 func _on_basement_trigger_body_entered(body: Node3D) -> void:
 	if _triggered or not body.is_in_group("player"):
 		return
 	_triggered = true
 	await _run_basement_intro()
+
 
 func _run_basement_intro() -> void:
 	await Captions.clear_task()
@@ -60,6 +94,7 @@ func _run_basement_intro() -> void:
 
 	Captions.show_task("Task: Find the lightswitch")
 
+
 func _focus_basement() -> void:
 	_player = get_tree().get_first_node_in_group("player")
 	_prev_cam = get_viewport().get_camera_3d()
@@ -74,26 +109,10 @@ func _focus_basement() -> void:
 	var tw := create_tween()
 	tw.tween_property(basement_cam, "global_position", basement_cam.global_position + forward * 0.5, 4.0)
 
+
 func _release_focus() -> void:
 	if _prev_cam:
 		_prev_cam.make_current()
 	if _player:
 		_player.set_physics_process(true)
 		_player.set_process_unhandled_input(true)
-	
-var _battery_task_done := false
-
-func on_battery_found() -> void:
-	if _battery_task_done:
-		return
-	_battery_task_done = true
-
-	await Captions.clear_task()
-	await Captions.show_caption("Got a spare. This should keep me going.", 2.0)
-
-	# unlock the Room 2 door here (use whatever method your door script has)
-	var door := get_tree().current_scene.find_child("Room2Door", true, false)
-	if door and door.has_method("unlock_door"):
-		door.unlock_door()
-
-	Captions.show_task("Task: Find the way forward")  # swap for your next task text
