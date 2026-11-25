@@ -63,12 +63,16 @@ func _finish_battery_task() -> void:
 	await Captions.clear_task()
 	await Captions.show_caption("Got a spare. This should keep me going.", 2.0)
 
-	# unlock the Room 2 door (change the name and method to match your door)
-	var door := get_tree().current_scene.find_child("Room2Door", true, false)
-	if door and door.has_method("unlock_door"):
-		door.unlock_door()
+	Captions.show_task("Task: Find the way forward")
 
-	Captions.show_task("Task: Find the way forward")  # swap for your next task text
+
+func are_door3_tasks_complete() -> bool:
+	if not (_triggered and _switch_flipped and _battery_collected):
+		return false
+	var intro := get_tree().current_scene.find_child("IntroSequence", true, false)
+	return intro != null \
+		and intro.has_method(&"has_completed_required_tasks") \
+		and bool(intro.call(&"has_completed_required_tasks"))
 
 
 func _on_basement_trigger_body_entered(body: Node3D) -> void:

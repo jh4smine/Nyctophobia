@@ -102,7 +102,7 @@ const PEEK_COLLISION_RADIUS: float = 0.15
 # Flashlight battery settings
 @export_group("Flashlight Battery")
 @export_range(1.0, 100.0, 1.0) var max_battery: float = 100.0
-@export_range(0.1, 100.0, 0.1) var battery_drain_rate: float = 100.0 / 60.0 # 10 seconds from full to empty
+@export_range(0.1, 100.0, 0.1) var battery_drain_rate: float = 80.0 / 60.0 # 75 seconds from full to empty
 @export_range(0.5, 10.0, 0.1) var battery_pickup_range: float = 1.2
 var current_battery: float = 100.0
 @export_range(1, 20, 1) var max_spare_batteries: int = 6
@@ -220,6 +220,7 @@ var _flashlight_light_source_failure_reported: bool = false
 @onready var breathing_sound: AudioStreamPlayer3D = get_node_or_null("BreathingSound") as AudioStreamPlayer3D
 @onready var first_encounter_sound: AudioStreamPlayer = get_node_or_null("FirstEncounterSound") as AudioStreamPlayer
 @onready var heartbeat_sound: AudioStreamPlayer = get_node_or_null("HeartbeatSound") as AudioStreamPlayer
+@onready var denied_flashlight_sound: AudioStreamPlayer = get_node_or_null("DeniedFlashlightSound") as AudioStreamPlayer
 @onready var flashlight_toggle_sound: AudioStreamPlayer = get_node_or_null("FlashlightToggleSound") as AudioStreamPlayer
 @onready var flashlight_off_sound: AudioStreamPlayer = get_node_or_null("FlashlightOffSound") as AudioStreamPlayer
 @onready var _flashlight_instruction: HBoxContainer = get_node_or_null("InteractionPrompt/PromptStack/FlashlightInstruction") as HBoxContainer
@@ -482,12 +483,17 @@ func reload_flashlight() -> void:
 	if not has_flashlight:
 		return
 
-	if current_battery >= max_battery:
-		print("Flashlight battery is already full.")
-		return
-
 	if spare_batteries <= 0:
 		print("No spare batteries.")
+		if is_instance_valid(denied_flashlight_sound):
+			denied_flashlight_sound.play()
+		var meter := get_tree().current_scene.find_child("BatteryMeter", true, false)
+		if meter != null and meter.has_method("show_no_spare_alert"):
+			meter.call("show_no_spare_alert")
+		return
+
+	if current_battery >= max_battery:
+		print("Flashlight battery is already full.")
 		return
 
 	spare_batteries -= 1

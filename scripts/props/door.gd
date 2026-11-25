@@ -7,8 +7,12 @@ var toggle = false
 var interactable = true
 
 const OPEN_DOOR_SOUND_TRANSMISSION: float = 1.0
+const DOOR_INTERACTION_PROMPT_TEXT: String = "LEFT CLICK TO INTERACT"
+const LOCKED_DOOR_MESSAGE: String = "you cant enter, finish the task first"
 
 @export_range(0.05, 1.0, 0.05) var closed_door_sound_transmission: float = 0.55
+@export var interaction_prompt_enabled: bool = false
+@export var requires_flashlight_for_player: bool = false
 
 @export var animation_player: AnimationPlayer
 @onready var _collision_shape: CollisionShape3D = $CollisionShape3D
@@ -31,6 +35,25 @@ func _ready() -> void:
 	_closed_collision_layer = collision_layer
 	_closed_collision_mask = collision_mask
 	add_to_group(&"enemy_openable_door")
+	if interaction_prompt_enabled:
+		add_to_group(&"prompt_interactable_doors")
+
+
+func should_show_interaction_prompt() -> bool:
+	return interaction_prompt_enabled and interactable and animation_player != null
+
+
+func get_interaction_prompt_text() -> String:
+	return DOOR_INTERACTION_PROMPT_TEXT
+
+
+func can_player_interact(player: Node) -> bool:
+	if not requires_flashlight_for_player:
+		return true
+	if is_instance_valid(player) and bool(player.get(&"has_flashlight")):
+		return true
+	Captions.show_caption(LOCKED_DOOR_MESSAGE, 2.0)
+	return false
 
 
 func get_sound_transmission() -> float:
