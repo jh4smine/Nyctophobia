@@ -39,7 +39,39 @@ func on_basement_switch_used() -> void:
 		player.set_fast_battery_drain(true)
 
 	await Captions.show_caption("Barely any light... these bulbs are practically dead.", 2.0)
+	var caption_label: Label = Captions.get_node("Label") as Label
+	var previous_alignment: HorizontalAlignment = caption_label.horizontal_alignment
+	var previous_anchors := Vector4(
+		caption_label.anchor_left,
+		caption_label.anchor_top,
+		caption_label.anchor_right,
+		caption_label.anchor_bottom
+	)
+	var previous_offsets := Vector4(
+		caption_label.offset_left,
+		caption_label.offset_top,
+		caption_label.offset_right,
+		caption_label.offset_bottom
+	)
+	caption_label.anchor_left = 0.0
+	caption_label.anchor_right = 1.0
+	caption_label.anchor_top = 1.0
+	caption_label.anchor_bottom = 1.0
+	caption_label.offset_left = 24.0
+	caption_label.offset_right = -24.0
+	caption_label.offset_top = -112.0
+	caption_label.offset_bottom = -84.0
+	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	await Captions.show_caption("And my flashlight battery is draining fast. I need to find a spare.", 2.2)
+	caption_label.horizontal_alignment = previous_alignment
+	caption_label.anchor_left = previous_anchors.x
+	caption_label.anchor_top = previous_anchors.y
+	caption_label.anchor_right = previous_anchors.z
+	caption_label.anchor_bottom = previous_anchors.w
+	caption_label.offset_left = previous_offsets.x
+	caption_label.offset_top = previous_offsets.y
+	caption_label.offset_right = previous_offsets.z
+	caption_label.offset_bottom = previous_offsets.w
 
 	# If the player already grabbed the battery, skip the task
 	if _battery_collected:
