@@ -5,23 +5,15 @@
 [ext_resource type="Script" uid="uid://chr8h8kwn4vio" path="res://enemy/enemy_chase_brain.gd" id="3_chase"]
 [ext_resource type="Script" uid="uid://dlo18r3ue2us7" path="res://enemy/enemy_flashlight_vulnerability.gd" id="4_flashlight"]
 [ext_resource type="AudioStream" uid="uid://wyo3ygdjost8" path="res://assets/sounds/walk.mp3" id="5_phase6b_clue"]
+[ext_resource type="PackedScene" uid="uid://ua1v46kppobi" path="res://assets/characters/horror_enemy/model/garden_crawler.tscn" id="6_animated_visual"]
+[ext_resource type="Script" path="res://enemy/enemy_visual_animator.gd" id="7_visual_animator"]
+[ext_resource type="Script" path="res://enemy/enemy_chase_audio.gd" id="8_chase_audio"]
+[ext_resource type="AudioStream" path="res://assets/sounds/enemy/chase/Fiddlesticks_FloraFatalis_Laugh.ogg" id="9_chase_laugh"]
+[ext_resource type="AudioStream" path="res://assets/sounds/enemy/chase/Fiddlesticks_FloraFatalis_MoveLong_1.ogg" id="10_chase_move"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_enemy"]
 radius = 0.28
 height = 1.8
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_enemy"]
-albedo_color = Color(0.9, 0.12, 0.04, 1)
-emission_enabled = true
-emission = Color(0.45, 0.025, 0.005, 1)
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_enemy"]
-radius = 0.28
-height = 1.8
-
-[sub_resource type="SphereMesh" id="SphereMesh_4ra3w"]
-radius = 0.3
-height = 0.3
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_perception"]
 resource_local_to_scene = true
@@ -37,14 +29,11 @@ script = ExtResource("3_chase")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_enemy")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1725712064]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-material_override = SubResource("StandardMaterial3D_enemy")
-mesh = SubResource("CapsuleMesh_enemy")
+[node name="AnimatedVisual" parent="." unique_id=1725712064 instance=ExtResource("6_animated_visual")]
+transform = Transform3D(-0.13, 0, 0, 0, 0.13, 0, 0, 0, -0.13, 0, 0, 0)
 
-[node name="left_eye" type="MeshInstance3D" parent="MeshInstance3D" unique_id=358712103]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.021057367, 0.4701953, -0.11241552)
-mesh = SubResource("SphereMesh_4ra3w")
+[node name="VisualAnimator" type="Node" parent="." unique_id=358712103]
+script = ExtResource("7_visual_animator")
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=529460319]
 path_desired_distance = 0.5
@@ -68,3 +57,10 @@ volume_db = -18.0
 max_db = 0.0
 unit_size = 3.0
 max_distance = 15.0
+
+[node name="ChaseAudio" type="AudioStreamPlayer3D" parent="." unique_id=135632227]
+volume_db = -4.0
+unit_size = 3.0
+max_distance = 24.0
+script = ExtResource("8_chase_audio")
+chase_sounds = Array[AudioStream]([ExtResource("9_chase_laugh"), ExtResource("10_chase_move")])
