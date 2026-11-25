@@ -1,7 +1,7 @@
 extends Area3D
 
 @export var is_task_battery := false
-@export_range(0.5, 4.0, 0.1) var outline_range: float = 2.2
+@export_range(0.5, 4.0, 0.1) var outline_range: float = 3.2
 
 const OUTLINE_SHADER: Shader = preload("res://player/flashlight_pickup_outline.gdshader")
 const OUTLINE_COLLISION_LAYER: int = 4
@@ -34,7 +34,7 @@ func _create_aim_area() -> void:
 	_aim_area.collision_mask = 0
 	var shape_node := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.14, 0.14, 0.14)
+	shape.size = Vector3(0.3, 0.3, 0.3)
 	shape_node.shape = shape
 	_aim_area.add_child(shape_node)
 	add_child(_aim_area)

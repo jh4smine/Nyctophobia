@@ -103,7 +103,7 @@ const PEEK_COLLISION_RADIUS: float = 0.15
 @export_group("Flashlight Battery")
 @export_range(1.0, 100.0, 1.0) var max_battery: float = 100.0
 @export_range(0.1, 100.0, 0.1) var battery_drain_rate: float = 80.0 / 60.0 # 75 seconds from full to empty
-@export_range(0.5, 10.0, 0.1) var battery_pickup_range: float = 1.2
+@export_range(0.5, 10.0, 0.1) var battery_pickup_range: float = 2.5
 var current_battery: float = 100.0
 @export_range(1, 20, 1) var max_spare_batteries: int = 6
 var spare_batteries: int = 0
