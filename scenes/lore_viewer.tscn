@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://cl3tqgi3natbb"]
+
+[ext_resource type="Script" uid="uid://274uwxiy2ak5" path="res://scripts/props/lore_viewer.gd" id="1_25dda"]
+[ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://assets/UI/font/bulletinV1.ttf" id="2_624o6"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_u0ya7"]
+font = ExtResource("2_624o6")
+outline_size = 2
+outline_color = Color(0, 0, 0, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_dtglo"]
+font = ExtResource("2_624o6")
+font_size = 14
+outline_size = 2
+outline_color = Color(0.051970907, 0.05197099, 0.051970936, 1)
+
+[node name="LoreViewer" type="CanvasLayer" unique_id=420172110]
+layer = 10
+script = ExtResource("1_25dda")
+
+[node name="DimBackground" type="ColorRect" parent="." unique_id=1470391213]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.76862746)
+
+[node name="DrawingImage" type="TextureRect" parent="." unique_id=623074075]
+custom_minimum_size = Vector2(450, 600)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CloseHint" type="Label" parent="." unique_id=318099947]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -65.5
+offset_top = -58.0
+offset_right = 66.5
+offset_bottom = -35.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "[Click] Close"
+label_settings = SubResource("LabelSettings_u0ya7")
+
+[node name="CaptionLabel" type="Label" parent="." unique_id=1225581846]
+offset_left = 211.0
+offset_top = 528.0
+offset_right = 927.0
+offset_bottom = 551.0
+label_settings = SubResource("LabelSettings_dtglo")
+autowrap_mode = 3
