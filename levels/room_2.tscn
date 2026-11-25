@@ -17,7 +17,6 @@
 [ext_resource type="Texture2D" uid="uid://cwg82bv4g5q3v" path="res://assets/props/props1_Armchair_05.png" id="12_y8xiq"]
 [ext_resource type="Texture2D" uid="uid://cpsau36n8xgp6" path="res://assets/props/textures/Fitment_02.png" id="13_084qh"]
 [ext_resource type="AudioStream" uid="uid://bnwjmv32vam6w" path="res://assets/sounds/rocking chair.mp3" id="13_jeksu"]
-[ext_resource type="Script" uid="uid://om6qlojv4f4y" path="res://levels/room2_slow_walk_trigger.gd" id="13_slow_walk_trigger"]
 [ext_resource type="AudioStream" uid="uid://dtc2vcnt05pof" path="res://assets/sounds/door_knocking.mp3" id="14_room2_response"]
 [ext_resource type="Script" uid="uid://d6qwl6fevdp0" path="res://levels/room2_door3_approach_cue.gd" id="15_door3_approach_cue"]
 [ext_resource type="Script" uid="uid://bjll5yxq1es6a" path="res://levels/room2_door3_peek_trigger.gd" id="16_door3_peek_trigger"]
@@ -641,9 +640,6 @@ size = Vector3(2.2, 2.1, 1.6)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_Door3PeekTrigger"]
 size = Vector3(1.4, 2.1, 0.4)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_Room2SlowWalkTrigger"]
-size = Vector3(7.8, 2.1, 9.2)
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_x1lf4"]
 _surfaces = [{
@@ -1638,19 +1634,6 @@ script = ExtResource("16_door3_peek_trigger")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Door3PeekTutorialTrigger" unique_id=2088219299]
 shape = SubResource("BoxShape3D_Door3PeekTrigger")
-
-[node name="Room2SlowWalkTutorialTrigger" type="Area3D" parent="." unique_id=406046181]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.44, 2.45, -2.7)
-collision_layer = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Room2SlowWalkTutorialTrigger" unique_id=2144876510]
-shape = SubResource("BoxShape3D_Room2SlowWalkTrigger")
-
-[node name="ResponseDelay" type="Timer" parent="Room2SlowWalkTutorialTrigger" unique_id=517630916]
-process_mode = 3
-wait_time = 0.55
-one_shot = true
-ignore_time_scale = true
 
 [node name="Basket_D_003" type="MeshInstance3D" parent="." unique_id=1729284352]
 transform = Transform3D(0.93618995, 0, 0.35149476, 0, 1, 0, -0.35149476, 0, 0.93618995, -15.727856, 1.5945984, -1.8309944)
