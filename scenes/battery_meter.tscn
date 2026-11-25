@@ -1,9 +1,13 @@
-[gd_scene load_steps=4 format=3 uid="uid://54lwnfm5iyca"]
+[gd_scene format=3 uid="uid://54lwnfm5iyca"]
 
 [ext_resource type="Script" uid="uid://di1gghoi8g5xm" path="res://scenes/BatteryMeter.gd" id="1_r68ev"]
 [ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://assets/UI/font/bulletinV1.ttf" id="2_80msu"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_Battery"]
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
 bg_color = Color(0.025, 0.04, 0.055, 0.78)
 border_width_left = 1
 border_width_top = 1
@@ -14,15 +18,11 @@ corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
-content_margin_left = 3.0
-content_margin_top = 3.0
-content_margin_right = 3.0
-content_margin_bottom = 3.0
 
 [node name="BatteryMeter" type="CanvasLayer" unique_id=646872269]
 script = ExtResource("1_r68ev")
 
-[node name="HudRoot" type="Control" parent="."]
+[node name="HudRoot" type="Control" parent="." unique_id=1088354996]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,7 +30,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-[node name="HudStack" type="VBoxContainer" parent="HudRoot"]
+
+[node name="HudStack" type="VBoxContainer" parent="HudRoot" unique_id=1397392692]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -42,49 +43,87 @@ offset_bottom = 156.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_constants/separation = 14
-alignment = 0
 
-[node name="BatteryPanel" type="PanelContainer" parent="HudRoot/HudStack"]
+[node name="BatteryPanel" type="PanelContainer" parent="HudRoot/HudStack" unique_id=1461233194]
 custom_minimum_size = Vector2(65, 22)
 layout_mode = 2
 size_flags_horizontal = 12
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_Battery")
 
-[node name="BatteryRow" type="HBoxContainer" parent="HudRoot/HudStack/BatteryPanel"]
+[node name="BatteryRow" type="HBoxContainer" parent="HudRoot/HudStack/BatteryPanel" unique_id=1023884099]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="SegmentRow" type="HBoxContainer" parent="HudRoot/HudStack/BatteryPanel/BatteryRow"]
+[node name="SegmentRow" type="HBoxContainer" parent="HudRoot/HudStack/BatteryPanel/BatteryRow" unique_id=1802204994]
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="Segment1" type="ColorRect" parent="HudRoot/HudStack/BatteryPanel/BatteryRow/SegmentRow"]
+[node name="Segment1" type="ColorRect" parent="HudRoot/HudStack/BatteryPanel/BatteryRow/SegmentRow" unique_id=756429106]
 custom_minimum_size = Vector2(9, 14)
 layout_mode = 2
 color = Color(0.27058825, 0.76862746, 0.41568628, 1)
 
-[node name="Segment2" type="ColorRect" parent="HudRoot/HudStack/BatteryPanel/BatteryRow/SegmentRow"]
+[node name="Segment2" type="ColorRect" parent="HudRoot/HudStack/BatteryPanel/BatteryRow/SegmentRow" unique_id=1857563827]
 custom_minimum_size = Vector2(9, 14)
 layout_mode = 2
 color = Color(0.27058825, 0.76862746, 0.41568628, 1)
 
-[node name="Segment3" type="ColorRect" parent="HudRoot/HudStack/BatteryPanel/BatteryRow/SegmentRow"]
+[node name="Segment3" type="ColorRect" parent="HudRoot/HudStack/BatteryPanel/BatteryRow/SegmentRow" unique_id=2047055859]
 custom_minimum_size = Vector2(9, 14)
 layout_mode = 2
 color = Color(0.27058825, 0.76862746, 0.41568628, 1)
 
-[node name="Segment4" type="ColorRect" parent="HudRoot/HudStack/BatteryPanel/BatteryRow/SegmentRow"]
+[node name="Segment4" type="ColorRect" parent="HudRoot/HudStack/BatteryPanel/BatteryRow/SegmentRow" unique_id=147641608]
 custom_minimum_size = Vector2(9, 14)
 layout_mode = 2
 color = Color(0.27058825, 0.76862746, 0.41568628, 1)
 
-[node name="Segment5" type="ColorRect" parent="HudRoot/HudStack/BatteryPanel/BatteryRow/SegmentRow"]
+[node name="Segment5" type="ColorRect" parent="HudRoot/HudStack/BatteryPanel/BatteryRow/SegmentRow" unique_id=84098385]
 custom_minimum_size = Vector2(9, 14)
 layout_mode = 2
 color = Color(0.27058825, 0.76862746, 0.41568628, 1)
 
-[node name="BatteryStateLabel" type="Label" parent="HudRoot"]
+[node name="BatteryStatus" type="Label" parent="HudRoot/HudStack" unique_id=544166361]
+custom_minimum_size = Vector2(236, 18)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.71, 0.75, 1)
+theme_override_fonts/font = ExtResource("2_80msu")
+theme_override_font_sizes/font_size = 11
+text = "SPARE 0/6"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="NoSpareAlert" type="Control" parent="HudRoot/HudStack" unique_id=960650888]
+visible = false
+custom_minimum_size = Vector2(236, 20)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Text" type="Label" parent="HudRoot/HudStack/NoSpareAlert" unique_id=462219565]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+offset_right = 236.0
+offset_bottom = 20.0
+theme_override_colors/font_color = Color(0.9, 0.325, 0.325, 1)
+theme_override_fonts/font = ExtResource("2_80msu")
+theme_override_font_sizes/font_size = 11
+text = "NO SPARE BATTERY, GET ONE!"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="BatteryNotice" type="Label" parent="HudRoot/HudStack" unique_id=2045014682]
+visible = false
+custom_minimum_size = Vector2(236, 18)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.325, 0.325, 1)
+theme_override_fonts/font = ExtResource("2_80msu")
+theme_override_font_sizes/font_size = 11
+text = "BATTERY IS LOW · PRESS R TO RELOAD"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="BatteryStateLabel" type="Label" parent="HudRoot" unique_id=732336714]
 custom_minimum_size = Vector2(112, 22)
 layout_mode = 1
 anchors_preset = 1
@@ -95,51 +134,9 @@ offset_top = 36.0
 offset_right = -112.0
 offset_bottom = 58.0
 grow_horizontal = 0
-theme_override_fonts/font = ExtResource("2_80msu")
 theme_override_colors/font_color = Color(0.27058825, 0.76862746, 0.41568628, 1)
+theme_override_fonts/font = ExtResource("2_80msu")
 theme_override_font_sizes/font_size = 10
 text = "FULL - GREEN"
 horizontal_alignment = 2
 vertical_alignment = 1
-mouse_filter = 2
-
-[node name="BatteryStatus" type="Label" parent="HudRoot/HudStack"]
-custom_minimum_size = Vector2(236, 18)
-layout_mode = 2
-theme_override_fonts/font = ExtResource("2_80msu")
-theme_override_colors/font_color = Color(0.64, 0.71, 0.75, 1)
-theme_override_font_sizes/font_size = 11
-text = "SPARE 0/6"
-horizontal_alignment = 2
-vertical_alignment = 1
-mouse_filter = 2
-
-[node name="NoSpareAlert" type="Control" parent="HudRoot/HudStack"]
-visible = false
-custom_minimum_size = Vector2(236, 20)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Text" type="Label" parent="HudRoot/HudStack/NoSpareAlert"]
-offset_right = 236.0
-offset_bottom = 20.0
-theme_override_fonts/font = ExtResource("2_80msu")
-theme_override_colors/font_color = Color(0.9, 0.325, 0.325, 1)
-theme_override_font_sizes/font_size = 11
-text = "NO SPARE BATTERY, GET ONE!"
-horizontal_alignment = 2
-vertical_alignment = 1
-mouse_filter = 2
-modulate = Color(1, 1, 1, 0)
-
-[node name="BatteryNotice" type="Label" parent="HudRoot/HudStack"]
-visible = false
-custom_minimum_size = Vector2(236, 18)
-layout_mode = 2
-theme_override_fonts/font = ExtResource("2_80msu")
-theme_override_colors/font_color = Color(0.9, 0.325, 0.325, 1)
-theme_override_font_sizes/font_size = 11
-text = "BATTERY IS LOW · PRESS R TO RELOAD"
-horizontal_alignment = 2
-vertical_alignment = 1
-mouse_filter = 2
