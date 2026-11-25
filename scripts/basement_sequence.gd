@@ -3,7 +3,7 @@ extends Node
 @onready var basement_cam: Camera3D = get_tree().current_scene.find_child("BasementCam", true, false)
 @onready var basement_door: Node = get_tree().current_scene.find_child("BasementDoor", true, false)
 @onready var door_slam_sfx: AudioStreamPlayer3D = get_node_or_null("../BasementTrigger/DoorThud")
-@onready var basement_light: OmniLight3D = _get_basement_light()
+
 @onready var switch_sfx: AudioStreamPlayer3D = get_tree().current_scene.find_child("SwitchClick", true, false) as AudioStreamPlayer3D
 
 var _triggered := false
@@ -11,31 +11,22 @@ var _player: Node
 var _prev_cam: Camera3D
 var _switch_flipped := false
 
-func _get_basement_light() -> OmniLight3D:
-	var light := get_tree().current_scene.find_child("OmniLight3D", true, false)
-	return light as OmniLight3D
-
-func _ready() -> void:
-	if basement_light:
-		basement_light.visible = false
-		basement_light.light_energy = 0.0
 
 func on_basement_switch_used() -> void:
+	print("basement switch used")
 	if _switch_flipped:
 		return
 	_switch_flipped = true
+	var bulbs := get_tree().get_nodes_in_group("basement_bulb")
+	print("bulbs found: ", bulbs.size())
 
-	if switch_sfx:
-		switch_sfx.play()
-
-	if basement_light == null:
-		basement_light = _get_basement_light()
-
-	if basement_light:
-		basement_light.visible = true
-		basement_light.light_energy = 1.5
-	else:
-		push_warning("basement_light is null; check ceilingLight2/OmniLight3D.")
+	if bulbs.is_empty():
+		push_warning("No nodes in group 'basement_bulb'.")
+	for bulb in bulbs:
+		bulb.base_energy = 0.6      
+		bulb.emission_energy = 1.0
+		bulb.set_on(true)
+		bulb.flicker()               
 
 	await Captions.clear_task()
 
@@ -89,3 +80,20 @@ func _release_focus() -> void:
 	if _player:
 		_player.set_physics_process(true)
 		_player.set_process_unhandled_input(true)
+	
+var _battery_task_done := false
+
+func on_battery_found() -> void:
+	if _battery_task_done:
+		return
+	_battery_task_done = true
+
+	await Captions.clear_task()
+	await Captions.show_caption("Got a spare. This should keep me going.", 2.0)
+
+	# unlock the Room 2 door here (use whatever method your door script has)
+	var door := get_tree().current_scene.find_child("Room2Door", true, false)
+	if door and door.has_method("unlock_door"):
+		door.unlock_door()
+
+	Captions.show_task("Task: Find the way forward")  # swap for your next task text

@@ -211,11 +211,11 @@ alignment = 1
 [node name="Narrative" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack" unique_id=2011425804]
 layout_mode = 2
 size_flags_horizontal = 3
+theme = ExtResource("15_player_font_theme")
 theme_override_colors/font_color = Color(0.831, 0.761, 0.604, 1)
 theme_override_colors/font_outline_color = Color(0.035, 0.035, 0.04, 1)
 theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 16
-theme = ExtResource("15_player_font_theme")
 text = "SOMEONE CAN HEAR YOU..."
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -228,9 +228,9 @@ alignment = 1
 
 [node name="Hold" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow" unique_id=2011425799]
 layout_mode = 2
+theme = ExtResource("15_player_font_theme")
 theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
 theme_override_font_sizes/font_size = 17
-theme = ExtResource("15_player_font_theme")
 text = "HOLD"
 vertical_alignment = 1
 
@@ -280,9 +280,9 @@ vertical_alignment = 1
 
 [node name="Action" type="Label" parent="FirstChaseSprintTutorial/VisualRoot/TutorialLayout/TutorialStack/InstructionRow" unique_id=2011425802]
 layout_mode = 2
+theme = ExtResource("15_player_font_theme")
 theme_override_colors/font_color = Color(0.898, 0.875, 0.824, 1)
 theme_override_font_sizes/font_size = 17
-theme = ExtResource("15_player_font_theme")
 text = "TO WALK QUIETLY"
 vertical_alignment = 1
 
@@ -358,8 +358,8 @@ script = ExtResource("2_rkbax")
 transform = Transform3D(0.8, 1.7496029e-11, 1.4007091e-07, -1.749606e-11, 0.8, 1.8551762e-10, -1.4007091e-07, -1.8551762e-10, 0.8, 0.19708467, -0.2456139, -1.0133784)
 
 [node name="Light" type="SpotLight3D" parent="Head/CameraEffectsPivot/Camera/FlashlightMotionPivot/FlashlightLocomotionPivot/FlashlightStrafePivot/FlashlightCollisionPivot/FlashlightPhysicalPivot/Flashlight" unique_id=443039253]
-visible = false
 transform = Transform3D(1.2317599, -3.8143325e-18, 0.2127619, -4.135903e-25, 1.25, -6.6860616e-19, -0.2127619, 6.5884967e-19, 1.2317599, 0.016882539, -0.006542921, -0.17254877)
+visible = false
 light_energy = 1.2
 light_indirect_energy = 0.35
 light_volumetric_fog_energy = 0.0
