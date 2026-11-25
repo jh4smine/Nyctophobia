@@ -38,10 +38,11 @@ enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 @export_range(0.1, 1.5, 0.05) var flashlight_stagger_duration: float = 0.45
 @export_range(0.5, 5.0, 0.1) var flashlight_stagger_cooldown: float = 3.0
 @export_range(0.5, 5.0, 0.1) var flashlight_retreat_duration: float = 2.4
-@export_range(4.0, 30.0, 0.5) var flashlight_retreat_cooldown: float = 12.0
+@export_range(4.0, 30.0, 0.5) var flashlight_retreat_cooldown: float = 22.0
 @export_range(1.0, 6.0, 0.5) var flashlight_retreat_distance: float = 3.0
-@export_range(2.0, 12.0, 0.5) var flashlight_retreat_max_player_distance: float = 7.0
-@export_range(2.0, 6.0, 0.25) var flashlight_retreat_close_pressure_distance: float = 3.5
+@export_range(2.0, 12.0, 0.5) var flashlight_retreat_max_player_distance: float = 6.0
+@export_range(2.0, 6.0, 0.25) var flashlight_retreat_close_pressure_distance: float = 2.75
+@export_range(1.0, 8.0, 0.5) var flashlight_defensive_max_player_distance: float = 5.0
 @export_group("Stalking")
 @export_range(0.0, 1.0, 0.05) var stalking_glimpse_probability: float = 0.50
 @export_range(0.0, 1.0, 0.05) var stalking_trail_follow_probability: float = 0.35
@@ -430,27 +431,40 @@ func is_flashlight_exposure_available() -> bool:
 	)
 
 
-func begin_flashlight_stagger() -> void:
+func set_flashlight_discomfort(active: bool) -> void:
 	if _enemy == null or not is_instance_valid(_enemy):
-		print("[AI] FLASHLIGHT: Strong reaction suppressed - enemy unavailable")
+		return
+	_enemy.call(&"set_flashlight_discomfort", active)
+
+
+func begin_flashlight_stagger(source_position: Vector3) -> void:
+	if _enemy == null or not is_instance_valid(_enemy):
+		print("[AI] FLASHLIGHT: Defensive reaction rejected - enemy unavailable")
 		return
 	if _flashlight_reaction_active or _is_flashlight_retreat_in_progress():
-		print("[AI] FLASHLIGHT: Strong reaction suppressed - another reaction is active")
+		print("[AI] FLASHLIGHT: Defensive reaction rejected - another reaction is active")
 		return
 	if _is_phase6b_stalk_mode():
-		print("[AI] FLASHLIGHT: Strong reaction suppressed - Phase 6 reposition is resolving")
+		print("[AI] FLASHLIGHT: Defensive reaction rejected - Phase 6 reposition is resolving")
 		return
 	if _flashlight_stagger_cooldown_remaining > 0.0:
-		print("[AI] FLASHLIGHT: Strong reaction resisted - stagger cooldown active")
+		print("[AI] FLASHLIGHT: Defensive reaction rejected - recovery cooldown active")
+		return
+	var player_distance: float = _horizontal_distance(_enemy.global_position, source_position)
+	if player_distance > flashlight_defensive_max_player_distance:
+		print("[AI] FLASHLIGHT: Defensive reaction rejected - player is outside immediate danger distance")
+		return
+	if _state != BehaviorState.CHASE and player_distance > flashlight_retreat_close_pressure_distance:
+		print("[AI] FLASHLIGHT: Defensive reaction rejected - enemy is not under immediate pressure")
 		return
 	if _stalk_mode != StalkMode.NONE:
-		print("[AI] PHASE 6: Stalking interrupted by strong flashlight exposure")
-		_cancel_stalking()
+		print("[AI] FLASHLIGHT: Defensive reaction rejected - stalking priority retained")
+		return
 	_flashlight_reaction_active = true
 	_flashlight_stagger_remaining = flashlight_stagger_duration
 	_flashlight_stagger_cooldown_remaining = flashlight_stagger_cooldown
 	_enemy.call(&"stop_moving")
-	print("[AI] FLASHLIGHT: Brief hesitation started")
+	print("[AI] FLASHLIGHT: Defensive hesitation started")
 	_log("The flashlight catches the enemy — it recoils!")
 
 

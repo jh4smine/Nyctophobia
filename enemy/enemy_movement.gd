@@ -4,6 +4,7 @@ extends CharacterBody3D
 @export_range(0.0, 10.0, 0.1) var move_speed: float = 2.0
 @export_range(0.0, 10.0, 0.1) var alert_investigate_speed: float = 2.6
 @export_range(0.0, 10.0, 0.1) var chase_move_speed: float = 3.2
+@export_range(0.5, 1.0, 0.05) var flashlight_discomfort_chase_speed_scale: float = 0.82
 @export_range(0.1, 10.0, 0.1) var horizontal_acceleration: float = 3.0
 @export_range(0.1, 20.0, 0.1) var horizontal_deceleration: float = 5.0
 @export_range(30.0, 360.0, 5.0) var turn_speed_degrees: float = 180.0
@@ -34,6 +35,7 @@ var _destination_reached: bool = false
 var _destination_failed: bool = false
 var _destination_arrival_pending: bool = false
 var _chase_mode: bool = false
+var _flashlight_discomfort_active: bool = false
 var _urgent_investigate_mode: bool = false
 var _path_update_frames_remaining: int = 0
 var _door_waiting: bool = false
@@ -536,6 +538,11 @@ func set_chase_mode(enabled: bool) -> void:
 	_chase_mode = enabled
 
 
+## Sustained flashlight discomfort eases forward pressure without stopping pursuit.
+func set_flashlight_discomfort(active: bool) -> void:
+	_flashlight_discomfort_active = active
+
+
 ## Milestone 3.2: Selects an elevated speed cap when urgently investigating loud sounds.
 func set_urgent_investigate_mode(enabled: bool) -> void:
 	_urgent_investigate_mode = enabled
@@ -544,7 +551,7 @@ func set_urgent_investigate_mode(enabled: bool) -> void:
 ## Returns the speed ceiling currently used by navigation and braking calculations.
 func get_active_move_speed() -> float:
 	if _chase_mode:
-		return chase_move_speed
+		return chase_move_speed * flashlight_discomfort_chase_speed_scale if _flashlight_discomfort_active else chase_move_speed
 	if _urgent_investigate_mode:
 		return alert_investigate_speed
 	return move_speed
