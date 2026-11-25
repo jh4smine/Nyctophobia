@@ -9,6 +9,10 @@ extends Node
 const MOONLIGHT_COLOR := Color(0.16, 0.22, 0.37, 1.0)
 const MOONLIGHT_ENERGY: float = 0.61
 const MOONLIGHT_VISUAL_LAYER: int = 2
+const FLICKER_SCENE_POWER: float = 0.12
+const FLICKER_DARK_POWER: float = 0.02
+const FLICKER_PEAK_POWER: float = 0.35
+const FLICKER_DIM_TRANSITION_SECONDS: float = 0.8
 
 var _lights: Array = []
 var _light_base := {}
@@ -162,9 +166,12 @@ func _set_power(level: float) -> void:
 		e["mat"].emission_energy_multiplier = e["base"] * level
 
 func flicker_lights() -> void:
+	var dim_tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	dim_tween.tween_method(_set_power, 1.0, FLICKER_SCENE_POWER, FLICKER_DIM_TRANSITION_SECONDS)
+	await dim_tween.finished
 	for i in 6:
-		_set_power(0.0)
+		_set_power(FLICKER_DARK_POWER)
 		await get_tree().create_timer(randf_range(0.05, 0.2)).timeout
-		_set_power(1.0)
+		_set_power(FLICKER_PEAK_POWER)
 		await get_tree().create_timer(randf_range(0.05, 0.3)).timeout
-	_set_power(0.3)
+	_set_power(FLICKER_SCENE_POWER)
