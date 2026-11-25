@@ -1,0 +1,70 @@
+[gd_scene format=3 uid="uid://54lwnfm5iyca"]
+
+[ext_resource type="Script" uid="uid://di1gghoi8g5xm" path="res://scenes/BatteryMeter.gd" id="1_r68ev"]
+[ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://assets/UI/font/bulletinV1.ttf" id="2_80msu"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dtglo"]
+bg_color = Color(0.6, 0.6, 0.6, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="LabelSettings" id="LabelSettings_r68ev"]
+font = ExtResource("2_80msu")
+
+[node name="BatteryMeter" type="CanvasLayer" unique_id=646872269]
+script = ExtResource("1_r68ev")
+
+[node name="TextureProgressBar" type="TextureProgressBar" parent="." unique_id=1150002659]
+offset_right = 1150.0
+offset_bottom = 648.0
+
+[node name="Panel" type="Panel" parent="TextureProgressBar" unique_id=2050396977]
+layout_mode = 0
+offset_left = 941.0
+offset_top = 14.0
+offset_right = 1100.0
+offset_bottom = 68.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dtglo")
+
+[node name="Panel2" type="Panel" parent="TextureProgressBar" unique_id=1898324070]
+layout_mode = 0
+offset_left = 1103.0
+offset_top = 24.0
+offset_right = 1115.0
+offset_bottom = 53.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dtglo")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="TextureProgressBar" unique_id=1905750482]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 21.0
+offset_right = -60.0
+offset_bottom = 61.0
+grow_horizontal = 0
+theme_override_constants/separation = 8
+
+[node name="ColorRect" type="ColorRect" parent="TextureProgressBar/HBoxContainer" unique_id=1504590361]
+custom_minimum_size = Vector2(40, 1)
+layout_mode = 2
+
+[node name="ColorRect2" type="ColorRect" parent="TextureProgressBar/HBoxContainer" unique_id=132787760]
+custom_minimum_size = Vector2(40, 14)
+layout_mode = 2
+
+[node name="ColorRect3" type="ColorRect" parent="TextureProgressBar/HBoxContainer" unique_id=1593814849]
+custom_minimum_size = Vector2(40, 14)
+layout_mode = 2
+
+[node name="SpareLabel" type="Label" parent="." unique_id=1579269017]
+offset_right = 40.0
+offset_bottom = 23.0
+label_settings = SubResource("LabelSettings_r68ev")
