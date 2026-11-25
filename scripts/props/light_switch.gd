@@ -14,9 +14,12 @@ var _wall4_switch_body: StaticBody3D
 func _ready() -> void:
 	body_entered.connect(_on_enter)
 	body_exited.connect(_on_exit)
-	if not is_basement_switch:
-		add_to_group(WALL_SWITCH_GROUP)
+	add_to_group(WALL_SWITCH_GROUP)
+	if is_basement_switch:
+		_register_basement_target()
+	else:
 		_register_wall4_switch_target()
+	print("switch ready | basement=", is_basement_switch, " groups=", get_groups())
 
 func _on_enter(body: Node3D) -> void:
 	print("_on_enter: ", body.name, " groups=", body.get_groups())
@@ -37,6 +40,7 @@ func get_wall4_interaction_point() -> Vector3:
 	return _wall4_switch_body.global_position if is_instance_valid(_wall4_switch_body) else global_position
 
 func interact() -> void:
+	print("switch interact called | near=", _near, " used=", _used)
 	if _used or (is_basement_switch and not _near):
 		return
 	_used = true
@@ -64,3 +68,21 @@ func _register_wall4_switch_target() -> void:
 		set_meta("switch_controller", self)
 		body.add_to_group(SWITCH_TARGET_GROUP)
 		body.set_meta("switch_controller", self)
+
+func _register_basement_target() -> void:
+	var shape_node := find_child("CollisionShape3D", true, false) as CollisionShape3D
+	if shape_node == null or shape_node.shape == null:
+		push_warning("Basement switch has no CollisionShape3D.")
+		return
+	var body := StaticBody3D.new()
+	body.name = "SwitchHitBody"
+	add_child(body)
+	body.global_transform = shape_node.global_transform
+	var hit_shape := CollisionShape3D.new()
+	hit_shape.shape = shape_node.shape
+	body.add_child(hit_shape)
+	_wall4_switch_body = body
+	body.add_to_group(SWITCH_TARGET_GROUP)
+	body.set_meta("switch_controller", self)
+	add_to_group(SWITCH_TARGET_GROUP)
+	set_meta("switch_controller", self)
