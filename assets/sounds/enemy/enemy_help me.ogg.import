@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bjdpjfv0bs3hi"
+path="res://.godot/imported/enemy_help me.ogg-551f1bf10f255c1d7908a7353435e69a.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sounds/enemy/enemy_help me.ogg"
+dest_files=["res://.godot/imported/enemy_help me.ogg-551f1bf10f255c1d7908a7353435e69a.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
