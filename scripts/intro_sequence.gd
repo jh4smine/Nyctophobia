@@ -118,6 +118,10 @@ func on_flashlight_found() -> void:
 
 	Captions.show_task("Task: Find basement entrance", "clue: explore the room")
 
+
+func has_completed_required_tasks() -> bool:
+	return _started and _flashlight_found
+
 func _focus_radio() -> void:
 	_player = get_tree().get_first_node_in_group("player")
 	_prev_cam = get_viewport().get_camera_3d()

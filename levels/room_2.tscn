@@ -21,6 +21,7 @@
 [ext_resource type="AudioStream" uid="uid://dtc2vcnt05pof" path="res://assets/sounds/door_knocking.mp3" id="14_room2_response"]
 [ext_resource type="Script" uid="uid://d6qwl6fevdp0" path="res://levels/room2_door3_approach_cue.gd" id="15_door3_approach_cue"]
 [ext_resource type="Script" uid="uid://bjll5yxq1es6a" path="res://levels/room2_door3_peek_trigger.gd" id="16_door3_peek_trigger"]
+[ext_resource type="Script" path="res://levels/room2_door3.gd" id="37_door3_interaction"]
 [ext_resource type="Texture2D" uid="uid://pmvu16men1bu" path="res://assets/props/props1_albedo.png" id="17_yylag"]
 [ext_resource type="Texture2D" uid="uid://cyh2d54th1fj4" path="res://assets/props/props1_roughness.png" id="18_8va7u"]
 [ext_resource type="Texture2D" uid="uid://bry66amqanlpf" path="res://assets/props/props1_albedo_4.png" id="19_iaojn"]
@@ -1610,6 +1611,11 @@ shape = SubResource("BoxShape3D_yex4w")
 [node name="Door3" parent="." unique_id=603949697 instance=ExtResource("3_uev6a")]
 transform = Transform3D(2.167686, 0, 0.03858297, 0, 2.2437248, 0, -0.054204606, 0, 1.8727422, -9.438961, 2.351933, -5.6999907)
 
+[node name="StaticBody3D" parent="Door3/Hinge" index="0"]
+script = ExtResource("37_door3_interaction")
+interaction_prompt_enabled = true
+requires_flashlight_for_player = true
+
 [node name="Door3ApproachCue" type="Area3D" parent="." unique_id=1036555675]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.44, 2.45, -2.7)
 collision_layer = 0
@@ -1634,9 +1640,8 @@ script = ExtResource("16_door3_peek_trigger")
 shape = SubResource("BoxShape3D_Door3PeekTrigger")
 
 [node name="Room2SlowWalkTutorialTrigger" type="Area3D" parent="." unique_id=406046181]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.4, 2.45, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.44, 2.45, -2.7)
 collision_layer = 0
-script = ExtResource("13_slow_walk_trigger")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Room2SlowWalkTutorialTrigger" unique_id=2144876510]
 shape = SubResource("BoxShape3D_Room2SlowWalkTrigger")
