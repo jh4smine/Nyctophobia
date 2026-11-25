@@ -308,7 +308,7 @@ roughness_texture_channel = 1
 texture_filter = 2
 metadata/_gltf_primary_texture_coord = 0
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_qgkj4"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_os065"]
 _surfaces = [{
 "aabb": AABB(-3.9126608e-06, -0.09373875, -0.09373875, 0.034728736, 0.1874775, 0.1874775),
 "format": 34896613377,
@@ -340,9 +340,9 @@ _surfaces = [{
 "vertex_data": PackedByteArray("dq0AAP//AIAAAP////8AgHat/////wCAAAAAAP//AIAAAAAAAAD/v3atAAD///+/dq0AAAAA/78AAAAA////v3at//8AAP//AAD///////8AAP//AAD//3at////////AAAAAAAA//92rf//AAD//wAA//8AAP//dq0AAAAA//8AAAAA//9U1QAA//8AAFTVAAD/////VNUAAAAAAABU1f///3+8VobBdq0AAAAAcMDn6cc0vFZwwHatAAD//3DAdq3//wAAcMDn6cc0QqlxwOfpN8u8VnDA////f0KpqL7n6TfLQqlwwHat/////3DAAAD/f///VNUAAP9/AABU1QAA/38AAP//////fwAA//////9///8AgAAA/3///wCA////f7xWhcF2rQAAAACFwefpxzS8VoTB////fwAAhsHn6cc0Qqmnvv///3///6e+////f0Kpp752rQAA//+ovufpN8u8VoXB////fwAAhcF2rf//AACFwXat/////6i+5+k3y0Kpqb7///9///+nvv9/////f////3////9///8AAP9/AAD/fwAA/38AAP9//3//v/9//7//f/+//3//v/9/////f////3////9///9U1VTVVNVU1VTVVNVU1VTV8YqRBeZ0MhbndDIW6HQyFjGWGwvrdDIWMZYeC06LdgUxlhkLMZYZC1TVVNVU1VTV/3////9/////f////3///1Z68wpUevMKMnr0Cmx68gqCek4LgXpOC3F6TguOek4L8oqiBfKKoQXyiq4FTot0BU+LUgVNi4wF")
 }]
 blend_shape_mode = 0
-shadow_mesh = SubResource("ArrayMesh_qgkj4")
+shadow_mesh = SubResource("ArrayMesh_os065")
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_fkyom"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_7otau"]
 _surfaces = [{
 "aabb": AABB(0.020575268, -0.05508596, -0.030218909, 0.031630076, 0.11017192, 0.060437806),
 "format": 34896613377,
@@ -374,7 +374,7 @@ _surfaces = [{
 "vertex_data": PackedByteArray("AAAAAAAA//+ahv//AAD//wAA//8AAP////8AAAAA//+ahv7///9L1JqG//8AAEvU//8AAP7/RtD//wAAAABG0AAA//8AAP+/mob+/////78AAP7/////v5qG//8AAP+/AAAAAP7//////wAAAAD//wAAAAAAAP////8AAP7///8AAP7///8AgP//AAD+/wCAAAAAAP7/AICahv7///8AgAAAAAD+////AAD//wAA//8AAP7//////wAAAAAAAP//AAD/fwAA//9wmv9/AAD//3Ca/38AAEvUcJr/f/7/S9Rwmv9//v9G0HCa/38AAEbQAAD/f/7/AIBwmv9//v8AgAAA/3/+////AAD/fwAA//////9/////f////3////9/76v3Ve+r91VPsadYT7GnWP///3////9/////f////3//f/8//3//P/9//z//f/8//3////9/////f////3////8//3//P/9//z//f/8//3////9/////f++r91Xvq/dVT7GnWE+xp1j/f////3////8//3//P/9/")
 }]
 blend_shape_mode = 0
-shadow_mesh = SubResource("ArrayMesh_fkyom")
+shadow_mesh = SubResource("ArrayMesh_7otau")
 
 [sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_wt3xf"]
 data = PackedVector3Array(0, 0, 0.0937, 0, 0.0937, -0.0937, 0, 0.0937, 0.0937, 0, 0, 0.0937, 0, 0, -0.0937, 0, 0.0937, -0.0937, 0, -0.0937, 0.0937, 0, 0, -0.0937, 0, 0, 0.0937, 0, -0.0937, 0.0937, 0, -0.0937, -0.0937, 0, 0, -0.0937, 0, 0, -0.0937, 0.0235, 0.0937, -0.0937, 0, 0.0937, -0.0937, 0, 0, -0.0937, 0.0347, 0, -0.0937, 0.0235, 0.0937, -0.0937, 0, -0.0937, -0.0937, 0.0347, 0, -0.0937, 0, 0, -0.0937, 0, -0.0937, -0.0937, 0.0235, -0.0937, -0.0937, 0.0347, 0, -0.0937, 0.0347, 0, 0.0937, 0, 0.0937, 0.0937, 0.0235, 0.0937, 0.0937, 0.0347, 0, 0.0937, 0, 0, 0.0937, 0, 0.0937, 0.0937, 0.0235, -0.0937, 0.0937, 0, 0, 0.0937, 0.0347, 0, 0.0937, 0.0235, -0.0937, 0.0937, 0, -0.0937, 0.0937, 0, 0, 0.0937, 0, -0.0937, -0.0937, 0.0235, -0.0937, 0.0937, 0.0235, -0.0937, -0.0937, 0, -0.0937, -0.0937, 0, -0.0937, 0.0937, 0.0235, -0.0937, 0.0937, 0.0235, 0.0937, -0.0937, 0, 0.0937, 0.0937, 0, 0.0937, -0.0937, 0.0235, 0.0937, -0.0937, 0.0235, 0.0937, 0.0937, 0, 0.0937, 0.0937, 0.0347, 0, -0.030199999, 0.0235, -0.0937, -0.0937, 0.0317, -0.055099998, -0.030199999, 0.0347, 0, -0.030199999, 0.0347, 0, -0.0937, 0.0235, -0.0937, -0.0937, 0.0317, -0.055099998, -0.030199999, 0.0235, -0.0937, 0.0937, 0.0317, -0.055099998, 0.030199999, 0.0317, -0.055099998, -0.030199999, 0.0235, -0.0937, -0.0937, 0.0235, -0.0937, 0.0937, 0.0317, 0.055099998, 0.030199999, 0.0235, 0.0937, -0.0937, 0.0317, 0.055099998, -0.030199999, 0.0317, 0.055099998, 0.030199999, 0.0235, 0.0937, 0.0937, 0.0235, 0.0937, -0.0937, 0.0317, -0.055099998, 0.030199999, 0.0347, 0, 0.0937, 0.0347, 0, 0.030199999, 0.0317, -0.055099998, 0.030199999, 0.0235, -0.0937, 0.0937, 0.0347, 0, 0.0937, 0.0317, 0.055099998, -0.030199999, 0.0347, 0, -0.0937, 0.0347, 0, -0.030199999, 0.0317, 0.055099998, -0.030199999, 0.0235, 0.0937, -0.0937, 0.0347, 0, -0.0937, 0.0347, 0, 0.030199999, 0.0235, 0.0937, 0.0937, 0.0317, 0.055099998, 0.030199999, 0.0347, 0, 0.030199999, 0.0347, 0, 0.0937, 0.0235, 0.0937, 0.0937)
@@ -483,7 +483,6 @@ blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_q7oox")
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_copq6"]
-load_path = "res://.godot/imported/props1_Electronics.jpg.jpg-d60446ff3d8f53e5183427d0b55a669c.s3tc.ctex"
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qb7mj"]
 resource_name = "Electronics.001"
@@ -802,7 +801,6 @@ blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_wgy1h")
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_cuwug"]
-load_path = "res://.godot/imported/props1_WoodMetalBasket_Trim_A_Diffuse_1K_F.png.png-abd3544e1b242e2b554687bf7c9edbf8.s3tc.ctex"
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_slsxy"]
 resource_name = "WoodMetalBaskets_A.001"
@@ -1328,7 +1326,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 21.126553)
 [node name="living_room" parent="." unique_id=246972804 instance=ExtResource("2_n6uym")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 23.7811)
 
-[node name="Alarm_clock_01_002" parent="living_room" index="0" unique_id=1901365530]
+[node name="Alarm_clock_01_002" parent="living_room" index="0" unique_id=404130339]
 transform = Transform3D(0.24571244, 0, 0.13011265, 0, 0.2780358, 0, -0.13011265, 0, 0.24571244, 6.7926197, 0.7418824, -0.31130412)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Alarm_clock_01_002" index="0" unique_id=2104008114]
@@ -1336,17 +1334,17 @@ transform = Transform3D(0.24571244, 0, 0.13011265, 0, 0.2780358, 0, -0.13011265,
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Alarm_clock_01_002/StaticBody3D" unique_id=2078208439]
 shape = SubResource("ConcavePolygonShape3D_os065")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Armchair_002" parent_id_path=PackedInt32Array(246972804, 1131675640) index="0" unique_id=2117229717]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Armchair_002" parent_id_path=PackedInt32Array(246972804, 1870011400) index="0" unique_id=2117229717]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Armchair_002/StaticBody3D" unique_id=14745887]
 shape = SubResource("ConcavePolygonShape3D_7otau")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Books_001" parent_id_path=PackedInt32Array(246972804, 577113688) index="0" unique_id=2042108773]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Books_001" parent_id_path=PackedInt32Array(246972804, 1910539816) index="0" unique_id=2042108773]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Books_001/StaticBody3D" unique_id=824707135]
 shape = SubResource("ConcavePolygonShape3D_yuwsy")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Books_001_001" parent_id_path=PackedInt32Array(246972804, 100043205) index="0" unique_id=1366544612]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Books_001_001" parent_id_path=PackedInt32Array(246972804, 321522234) index="0" unique_id=1366544612]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Books_001_001/StaticBody3D" unique_id=2034987977]
 shape = SubResource("ConcavePolygonShape3D_wjdjm")
@@ -1354,10 +1352,10 @@ shape = SubResource("ConcavePolygonShape3D_wjdjm")
 [node name="CollisionShape3D2" type="CollisionShape3D" parent="living_room/Books_001_001/StaticBody3D" unique_id=1391429970]
 shape = SubResource("ConcavePolygonShape3D_wjdjm")
 
-[node name="Books_007_001" parent="living_room" index="11" unique_id=1008001648]
+[node name="Books_007_001" parent="living_room" index="11" unique_id=1080746194]
 transform = Transform3D(0.20930913, 0, 0.07793315, 0, 0.22334701, 0, -0.07793315, 0, 0.20930913, 1.7373223, 0.7454119, 10.384146)
 
-[node name="Ceiling3" parent="living_room" index="12" unique_id=479354373]
+[node name="Ceiling3" parent="living_room" index="12" unique_id=154002977]
 transform = Transform3D(-4.045318e-05, -4.4312663, 3.9814627e-09, -0.05306008, 0.003378412, -3.9844985e-09, -5.0319332e-11, 4.2055808e-09, 4.198322, 5.02824, 2.4598694, 3.3258514)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Ceiling3" index="0" unique_id=685302143]
@@ -1365,19 +1363,19 @@ transform = Transform3D(-4.045318e-05, -4.4312663, 3.9814627e-09, -0.05306008, 0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Ceiling3/StaticBody3D" unique_id=1641560208]
 shape = SubResource("ConcavePolygonShape3D_h2o3k")
 
-[node name="OmniLight3D" type="OmniLight3D" parent="living_room/Ceiling5" parent_id_path=PackedInt32Array(246972804, 1685530501) index="0" unique_id=1172943850]
+[node name="OmniLight3D" type="OmniLight3D" parent="living_room/Ceiling5" parent_id_path=PackedInt32Array(246972804, 1210393060) index="0" unique_id=1172943850]
 transform = Transform3D(18.905827, -2.4089667e-17, 2.4868996e-14, 2.910383e-11, 0.54667884, -1.3877788e-15, -8.3266727e-16, 1.4988011e-15, 0.57800895, 0.90631485, 0.40861177, 0.45510292)
 light_color = Color(0.41141725, 0.2457307, 1.4439226e-07, 1)
 light_energy = 1.592
 shadow_enabled = true
 omni_attenuation = 0.259
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Ceiling5" parent_id_path=PackedInt32Array(246972804, 1685530501) index="1" unique_id=238910918]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Ceiling5" parent_id_path=PackedInt32Array(246972804, 1210393060) index="1" unique_id=238910918]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Ceiling5/StaticBody3D" unique_id=778752424]
 shape = SubResource("ConcavePolygonShape3D_dvikc")
 
-[node name="Chest_drawers_001" parent="living_room" index="15" unique_id=50839429]
+[node name="Chest_drawers_001" parent="living_room" index="15" unique_id=621257086]
 transform = Transform3D(-0.0046262434, 0, 0.35199597, 0, 0.35202634, 0, -0.35199597, 0, -0.0046262434, 4.8382335, 0.41207165, 10.353415)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Chest_drawers_001" index="0" unique_id=988571103]
@@ -1388,7 +1386,7 @@ shape = SubResource("ConcavePolygonShape3D_rsu3g")
 [node name="CollisionShape3D2" type="CollisionShape3D" parent="living_room/Chest_drawers_001/StaticBody3D" unique_id=699050681]
 shape = SubResource("ConcavePolygonShape3D_rsu3g")
 
-[node name="Chest_drawers_002" parent="living_room" index="16" unique_id=2041574650]
+[node name="Chest_drawers_002" parent="living_room" index="16" unique_id=885197190]
 transform = Transform3D(-0.0046262434, 0, 0.35199597, 0, 0.35202634, 0, -0.35199597, 0, -0.0046262434, 1.6961241, 0.41207165, 10.353415)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Chest_drawers_002" index="0" unique_id=647948146]
@@ -1396,7 +1394,7 @@ transform = Transform3D(-0.0046262434, 0, 0.35199597, 0, 0.35202634, 0, -0.35199
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Chest_drawers_002/StaticBody3D" unique_id=646998684]
 shape = SubResource("ConcavePolygonShape3D_wqxv5")
 
-[node name="Cube" parent="living_room" index="18" unique_id=784373394]
+[node name="Cube" parent="living_room" index="18" unique_id=975586204]
 transform = Transform3D(0.9071696, 0, 0, 0, 0.90716916, 0, 0, 0, 0.9071773, 5.0011425, 0.44290507, -0.48168808)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube" index="0" unique_id=2119244874]
@@ -1404,19 +1402,19 @@ transform = Transform3D(0.9071696, 0, 0, 0, 0.90716916, 0, 0, 0, 0.9071773, 5.00
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube/StaticBody3D" unique_id=783788994]
 shape = SubResource("ConcavePolygonShape3D_fknio")
 
-[node name="Cube_001" parent="living_room" index="19" unique_id=356530386]
+[node name="Cube_001" parent="living_room" index="19" unique_id=1093751534]
 transform = Transform3D(-3.5420635e-05, -2.1761286, 0.00028141786, 0.074468546, -0.0010379421, -0.00040760098, 0.00010308611, 0.002077713, 0.29454422, 3.5712652, 1.3184593, -0.84191304)
 
-[node name="Cube_002" parent="living_room" index="20" unique_id=47782749]
+[node name="Cube_002" parent="living_room" index="20" unique_id=92144261]
 transform = Transform3D(-3.5420635e-05, -2.1761286, 0.00028141786, 0.074468546, -0.0010379421, -0.00040760098, 0.00010308611, 0.002077713, 0.29454422, 2.8484383, 1.3184593, -0.84191304)
 
-[node name="Cube_003" parent="living_room" index="21" unique_id=1471920532]
+[node name="Cube_003" parent="living_room" index="21" unique_id=1304471559]
 transform = Transform3D(-3.5420635e-05, -2.1761286, 0.00028141786, 0.074468546, -0.0010379421, -0.00040760098, 0.00010308611, 0.002077713, 0.29454422, 6.5498066, 1.3184593, -0.84191304)
 
-[node name="Cube_004" parent="living_room" index="22" unique_id=732928932]
+[node name="Cube_004" parent="living_room" index="22" unique_id=181068359]
 transform = Transform3D(-3.5420635e-05, -2.1761286, 0.00028141786, 0.074468546, -0.0010379421, -0.00040760098, 0.00010308611, 0.002077713, 0.29454422, 7.240128, 1.3184593, -0.84191304)
 
-[node name="Cube_005" parent="living_room" index="23" unique_id=1800653580]
+[node name="Cube_005" parent="living_room" index="23" unique_id=506715657]
 transform = Transform3D(2.493213, 0, 0, 0, 2.1776636, 0, 0, 0, 0.12970583, 5.0066237, 0.40696484, -0.46275064)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_005" index="0" unique_id=515912878]
@@ -1424,48 +1422,48 @@ transform = Transform3D(2.493213, 0, 0, 0, 2.1776636, 0, 0, 0, 0.12970583, 5.006
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_005/StaticBody3D" unique_id=643411398]
 shape = SubResource("ConcavePolygonShape3D_vtup2")
 
-[node name="Cube_006" parent="living_room" index="24" unique_id=1023106496]
+[node name="Cube_006" parent="living_room" index="24" unique_id=1556713138]
 transform = Transform3D(-0.07000005, 0, 0, 0, -0.00074029755, 0.019999968, 0, -0.40999937, -3.6112073e-05, 0.7649889, 0.1184206, 7.3087234)
 
-[node name="Cube_007" parent="living_room" index="25" unique_id=911518443]
+[node name="Cube_007" parent="living_room" index="25" unique_id=1372517841]
 transform = Transform3D(3.0487685, 0, 0, 0, 0.07877481, 0, 0, 0, 1.240817, 5.0051045, 0.009399742, -0.24143893)
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_010" parent_id_path=PackedInt32Array(246972804, 1414390503) index="0" unique_id=605826156]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_010" parent_id_path=PackedInt32Array(246972804, 1385603573) index="0" unique_id=605826156]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_010/StaticBody3D" unique_id=811865125]
 shape = SubResource("ConcavePolygonShape3D_2qnnm")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_011" parent_id_path=PackedInt32Array(246972804, 2025738605) index="0" unique_id=1210201853]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_011" parent_id_path=PackedInt32Array(246972804, 2136172733) index="0" unique_id=1210201853]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_011/StaticBody3D" unique_id=952452455]
 shape = SubResource("ConcavePolygonShape3D_g0usj")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_013" parent_id_path=PackedInt32Array(246972804, 1035163847) index="0" unique_id=606673850]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_013" parent_id_path=PackedInt32Array(246972804, 891240450) index="0" unique_id=606673850]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_013/StaticBody3D" unique_id=29012631]
 shape = SubResource("ConcavePolygonShape3D_0sntx")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_015" parent_id_path=PackedInt32Array(246972804, 1582677111) index="0" unique_id=56579217]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_015" parent_id_path=PackedInt32Array(246972804, 483099386) index="0" unique_id=56579217]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_015/StaticBody3D" unique_id=963072434]
 shape = SubResource("ConcavePolygonShape3D_lt2a2")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_022" parent_id_path=PackedInt32Array(246972804, 456887850) index="0" unique_id=681446274]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_022" parent_id_path=PackedInt32Array(246972804, 1481485754) index="0" unique_id=681446274]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_022/StaticBody3D" unique_id=1554706592]
 shape = SubResource("ConcavePolygonShape3D_w7idj")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_047" parent_id_path=PackedInt32Array(246972804, 1314418350) index="0" unique_id=1729730100]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_047" parent_id_path=PackedInt32Array(246972804, 670317864) index="0" unique_id=1729730100]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_047/StaticBody3D" unique_id=1850511288]
 shape = SubResource("ConcavePolygonShape3D_pmpet")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_048" parent_id_path=PackedInt32Array(246972804, 1378583605) index="0" unique_id=190798993]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_048" parent_id_path=PackedInt32Array(246972804, 1144356534) index="0" unique_id=190798993]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_048/StaticBody3D" unique_id=1113866049]
 shape = SubResource("ConcavePolygonShape3D_vktvg")
 
-[node name="Cube_055" parent="living_room" index="41" unique_id=1077783516]
+[node name="Cube_055" parent="living_room" index="41" unique_id=900074032]
 transform = Transform3D(0.6151253, 0, -0.007752571, 0, 0.506634, 0, 0.007752571, 0, 0.6151253, 9.240916, 1.089398, 1.8613796)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_055" index="0" unique_id=1205184348]
@@ -1473,14 +1471,14 @@ transform = Transform3D(0.6151253, 0, -0.007752571, 0, 0.506634, 0, 0.007752571,
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_055/StaticBody3D" unique_id=40781087]
 shape = SubResource("ConcavePolygonShape3D_rf36t")
 
-[node name="Cube_190" parent="living_room" index="42" unique_id=1014605754]
+[node name="Cube_190" parent="living_room" index="42" unique_id=1646052261]
 transform = Transform3D(-0.49420106, 0, 0.01126682, 0, 0.49432948, 0, -0.011266821, 0, -0.49420106, 6.873867, 0.37482756, -0.40679932)
 
-[node name="Cube_188" parent="living_room/Cube_190" index="0" unique_id=1911020865]
+[node name="Cube_188" parent="living_room/Cube_190" index="0" unique_id=504296050]
 transform = Transform3D(1, 0, 0, 0, -1, 3.8941437e-07, 0, -3.8941437e-07, -1, 0, -0.48241404, -0.17152923)
 visible = false
 
-[node name="Cube_189" parent="living_room/Cube_190" index="1" unique_id=257036416]
+[node name="Cube_189" parent="living_room/Cube_190" index="1" unique_id=408650331]
 transform = Transform3D(1, 0, 0, 0, -1, 3.8941437e-07, 0, -3.8941437e-07, -1, -1.1641532e-10, 0.11905581, -0.1674636)
 visible = false
 
@@ -1489,90 +1487,90 @@ visible = false
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_190/StaticBody3D" unique_id=1379310293]
 shape = SubResource("ConcavePolygonShape3D_aswrp")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_236" parent_id_path=PackedInt32Array(246972804, 1332064243) index="0" unique_id=2121610922]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_236" parent_id_path=PackedInt32Array(246972804, 1602841267) index="0" unique_id=2121610922]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cube_236/StaticBody3D" unique_id=457199443]
 shape = SubResource("ConcavePolygonShape3D_47o16")
 
-[node name="Cube_240" parent="living_room" index="44" unique_id=1045316670]
+[node name="Cube_240" parent="living_room" index="44" unique_id=1930691762]
 transform = Transform3D(0.6446845, 0, 0, 0, 0.6446845, 0, 0, 0, 0.6446845, 5.029969, 3.65542, 2.2029552)
 visible = false
 
-[node name="Cube_242" parent="living_room" index="45" unique_id=1565682768]
+[node name="Cube_242" parent="living_room" index="45" unique_id=1421661614]
 transform = Transform3D(0.39632028, 0, 0, 0, 0.22594939, 0, 0, 0, 0.39632028, 5.029969, 3.3363762, 2.2029533)
 visible = false
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cylinder_001" parent_id_path=PackedInt32Array(246972804, 80789794) index="0" unique_id=72703063]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cylinder_001" parent_id_path=PackedInt32Array(246972804, 1066452167) index="0" unique_id=72703063]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cylinder_001/StaticBody3D" unique_id=1393786516]
 shape = SubResource("ConcavePolygonShape3D_k035i")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cylinder_002" parent_id_path=PackedInt32Array(246972804, 2084359837) index="0" unique_id=727418519]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cylinder_002" parent_id_path=PackedInt32Array(246972804, 872667930) index="0" unique_id=727418519]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cylinder_002/StaticBody3D" unique_id=1870712596]
 shape = SubResource("ConcavePolygonShape3D_ksowt")
 
-[node name="StaticBody3D2" type="StaticBody3D" parent="living_room/Cylinder_002" parent_id_path=PackedInt32Array(246972804, 2084359837) index="1" unique_id=131975553]
+[node name="StaticBody3D2" type="StaticBody3D" parent="living_room/Cylinder_002" parent_id_path=PackedInt32Array(246972804, 872667930) index="1" unique_id=131975553]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cylinder_002/StaticBody3D2" unique_id=870254064]
 shape = SubResource("ConcavePolygonShape3D_c6124")
 
-[node name="StaticBody3D3" type="StaticBody3D" parent="living_room/Cylinder_002" parent_id_path=PackedInt32Array(246972804, 2084359837) index="2" unique_id=1517111437]
+[node name="StaticBody3D3" type="StaticBody3D" parent="living_room/Cylinder_002" parent_id_path=PackedInt32Array(246972804, 872667930) index="2" unique_id=1517111437]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cylinder_002/StaticBody3D3" unique_id=1125925193]
 shape = SubResource("ConcavePolygonShape3D_r47gn")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cylinder_003" parent_id_path=PackedInt32Array(246972804, 1688433612) index="0" unique_id=1073632396]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cylinder_003" parent_id_path=PackedInt32Array(246972804, 710710382) index="0" unique_id=1073632396]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cylinder_003/StaticBody3D" unique_id=1342169102]
 shape = SubResource("ConcavePolygonShape3D_3fesb")
 
-[node name="StaticBody3D2" type="StaticBody3D" parent="living_room/Cylinder_003" parent_id_path=PackedInt32Array(246972804, 1688433612) index="1" unique_id=2139003843]
+[node name="StaticBody3D2" type="StaticBody3D" parent="living_room/Cylinder_003" parent_id_path=PackedInt32Array(246972804, 710710382) index="1" unique_id=2139003843]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cylinder_003/StaticBody3D2" unique_id=461169044]
 shape = SubResource("ConcavePolygonShape3D_l7bre")
 
-[node name="StaticBody3D3" type="StaticBody3D" parent="living_room/Cylinder_003" parent_id_path=PackedInt32Array(246972804, 1688433612) index="2" unique_id=1125866214]
+[node name="StaticBody3D3" type="StaticBody3D" parent="living_room/Cylinder_003" parent_id_path=PackedInt32Array(246972804, 710710382) index="2" unique_id=1125866214]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cylinder_003/StaticBody3D3" unique_id=1370342062]
 shape = SubResource("ConcavePolygonShape3D_bg2a0")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cylinder_030" parent_id_path=PackedInt32Array(246972804, 88791918) index="0" unique_id=5175357]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cylinder_030" parent_id_path=PackedInt32Array(246972804, 1034393612) index="0" unique_id=5175357]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Cylinder_030/StaticBody3D" unique_id=960353246]
 shape = SubResource("ConcavePolygonShape3D_saqqc")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Desk_lamp_01_002" parent_id_path=PackedInt32Array(246972804, 506573469) index="0" unique_id=1231206280]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Desk_lamp_01_002" parent_id_path=PackedInt32Array(246972804, 565990122) index="0" unique_id=1231206280]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Desk_lamp_01_002/StaticBody3D" unique_id=476243076]
 shape = SubResource("ConcavePolygonShape3D_2ei1t")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Floor2" parent_id_path=PackedInt32Array(246972804, 2053725074) index="0" unique_id=680600743]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Floor2" parent_id_path=PackedInt32Array(246972804, 1831370619) index="0" unique_id=680600743]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Floor2/StaticBody3D" unique_id=741857817]
 shape = SubResource("ConcavePolygonShape3D_k0nn3")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Librero" parent_id_path=PackedInt32Array(246972804, 1695644083) index="0" unique_id=2025320789]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Librero" parent_id_path=PackedInt32Array(246972804, 1114186076) index="0" unique_id=2025320789]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Librero/StaticBody3D" unique_id=168028574]
 shape = SubResource("ConcavePolygonShape3D_11d07")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Librero_005" parent_id_path=PackedInt32Array(246972804, 1449853191) index="0" unique_id=1531669690]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Librero_005" parent_id_path=PackedInt32Array(246972804, 1368793997) index="0" unique_id=1531669690]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Librero_005/StaticBody3D" unique_id=745186688]
 shape = SubResource("ConcavePolygonShape3D_ahyp2")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/lightSwitch_005" parent_id_path=PackedInt32Array(246972804, 105788720) index="1" unique_id=1642439387]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/lightSwitch_005" parent_id_path=PackedInt32Array(246972804, 986705876) index="1" unique_id=1642439387]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/lightSwitch_005/StaticBody3D" unique_id=281717690]
 shape = SubResource("ConcavePolygonShape3D_5nx0g")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Mesa_008" parent_id_path=PackedInt32Array(246972804, 762011037) index="0" unique_id=1509110770]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Mesa_008" parent_id_path=PackedInt32Array(246972804, 1775501850) index="0" unique_id=1509110770]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Mesa_008/StaticBody3D" unique_id=1775881449]
 shape = SubResource("ConcavePolygonShape3D_0ovvi")
 
-[node name="MeshInstance3D" parent="living_room" index="57" unique_id=2107360425]
+[node name="MeshInstance3D" parent="living_room" index="57" unique_id=587724351]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75168926, 1.0578072, 7.2972107)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/MeshInstance3D" index="0" unique_id=165068555]
@@ -1580,18 +1578,18 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75168926, 1.0578072, 7.2972
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/MeshInstance3D/StaticBody3D" unique_id=796071970]
 shape = SubResource("ConcavePolygonShape3D_2opoa")
 
-[node name="MeshInstance3D3" parent="living_room" index="58" unique_id=143663489]
+[node name="MeshInstance3D3" parent="living_room" index="58" unique_id=1449533167]
 transform = Transform3D(0.022834534, 0, -0.105076104, 0, 2.046715, 0, 1.0012425, 0, 0.0023963863, 7.976759, 4.2712736, 6.321083)
 visible = false
 
-[node name="MeshInstance3D22" parent="living_room" index="59" unique_id=856013505]
+[node name="MeshInstance3D22" parent="living_room" index="59" unique_id=1380127095]
 transform = Transform3D(0.0019409399, 1.561758e-08, 0.2884339, -7.642026e-09, 0.17397076, -2.5315874e-08, 0.08510559, 1.5265462e-08, -0.0065780976, 7.983026, 4.071763, 6.6252785)
 visible = false
 
-[node name="Painting_03_002" parent="living_room" index="63" unique_id=180862718]
-transform = Transform3D(0.40317816, 0, 0, 0, 0.40317816, 0, 0, 0, 0.40317816, 5.29296, 1.7678955, -0.7140107)
+[node name="Painting_03_002" parent="living_room" index="63" unique_id=777057609]
+transform = Transform3D(0.40317816, 0, 0, 0, 0.40317816, 0, 0, 0, 0.40317816, 5.0424004, 1.7678955, -0.71401215)
 
-[node name="Painting_04_002" parent="living_room" index="64" unique_id=1149259527]
+[node name="Painting_04_002" parent="living_room" index="64" unique_id=674306866]
 transform = Transform3D(-0.023418898, 0, -0.46102965, 0, 0.46162412, 0, 0.46102965, 0, -0.023418898, 9.2354765, 1.4458702, 3.0963268)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Painting_04_002" index="0" unique_id=57484483]
@@ -1599,7 +1597,7 @@ transform = Transform3D(-0.023418898, 0, -0.46102965, 0, 0.46162412, 0, 0.461029
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Painting_04_002/StaticBody3D" unique_id=965651824]
 shape = SubResource("ConcavePolygonShape3D_7m8ti")
 
-[node name="Phone_002" parent="living_room" index="66" unique_id=1021551254]
+[node name="Phone_002" parent="living_room" index="66" unique_id=1082920216]
 transform = Transform3D(0.32615197, 0, -0.11220323, 0, 0.34491256, 0, 0.11220323, 0, 0.32615197, 6.9559298, 0.7414662, -0.23763275)
 visible = false
 
@@ -1608,96 +1606,96 @@ visible = false
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Phone_002/StaticBody3D" unique_id=1492840843]
 shape = SubResource("ConcavePolygonShape3D_6muow")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall2" parent_id_path=PackedInt32Array(246972804, 583644552) index="0" unique_id=439380768]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall2" parent_id_path=PackedInt32Array(246972804, 86664331) index="0" unique_id=439380768]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall2/StaticBody3D" unique_id=1865262549]
 shape = SubResource("ConcavePolygonShape3D_n6uym")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall7" parent_id_path=PackedInt32Array(246972804, 1600276379) index="0" unique_id=2076202436]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall7" parent_id_path=PackedInt32Array(246972804, 1001696380) index="0" unique_id=2076202436]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall7/StaticBody3D" unique_id=1846237191]
 shape = SubResource("ConcavePolygonShape3D_yb6gp")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall9" parent_id_path=PackedInt32Array(246972804, 559979853) index="0" unique_id=102719601]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall9" parent_id_path=PackedInt32Array(246972804, 669532013) index="0" unique_id=102719601]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall9/StaticBody3D" unique_id=913213050]
 shape = SubResource("ConcavePolygonShape3D_t36id")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall10" parent_id_path=PackedInt32Array(246972804, 1666387425) index="0" unique_id=1611814822]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall10" parent_id_path=PackedInt32Array(246972804, 297254892) index="0" unique_id=1611814822]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall10/StaticBody3D" unique_id=1293064586]
 shape = SubResource("ConcavePolygonShape3D_dy12g")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall11" parent_id_path=PackedInt32Array(246972804, 403699183) index="0" unique_id=2021332005]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall11" parent_id_path=PackedInt32Array(246972804, 1401918940) index="0" unique_id=2021332005]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall11/StaticBody3D" unique_id=1913739253]
 shape = SubResource("ConcavePolygonShape3D_1tk2a")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall24" parent_id_path=PackedInt32Array(246972804, 1275192798) index="0" unique_id=609306515]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall24" parent_id_path=PackedInt32Array(246972804, 1756558962) index="0" unique_id=609306515]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall24/StaticBody3D" unique_id=1637896251]
 shape = SubResource("ConcavePolygonShape3D_a73re")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall25" parent_id_path=PackedInt32Array(246972804, 16359162) index="0" unique_id=304714547]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall25" parent_id_path=PackedInt32Array(246972804, 938381333) index="0" unique_id=304714547]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall25/StaticBody3D" unique_id=914776534]
 shape = SubResource("ConcavePolygonShape3D_8kdo7")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall_003" parent_id_path=PackedInt32Array(246972804, 880698924) index="0" unique_id=1003973229]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall_003" parent_id_path=PackedInt32Array(246972804, 834985020) index="0" unique_id=1003973229]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall_003/StaticBody3D" unique_id=474154550]
 shape = SubResource("ConcavePolygonShape3D_4itog")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall_004" parent_id_path=PackedInt32Array(246972804, 1770960779) index="0" unique_id=579870557]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall_004" parent_id_path=PackedInt32Array(246972804, 2034816736) index="0" unique_id=579870557]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall_004/StaticBody3D" unique_id=1943116066]
 shape = SubResource("ConcavePolygonShape3D_5nvtg")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall_005" parent_id_path=PackedInt32Array(246972804, 408784774) index="0" unique_id=1642855323]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/PlainWall_005" parent_id_path=PackedInt32Array(246972804, 824289933) index="0" unique_id=1642855323]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/PlainWall_005/StaticBody3D" unique_id=1725377417]
 shape = SubResource("ConcavePolygonShape3D_alyfl")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Radio_03_002" parent_id_path=PackedInt32Array(246972804, 2002501166) index="0" unique_id=1826731017]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Radio_03_002" parent_id_path=PackedInt32Array(246972804, 253813128) index="0" unique_id=1826731017]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Radio_03_002/StaticBody3D" unique_id=2018704496]
 shape = SubResource("ConcavePolygonShape3D_5tufc")
 
-[node name="Sphere" parent="living_room" index="83" unique_id=427329592]
+[node name="Sphere" parent="living_room" index="83" unique_id=2124356309]
 transform = Transform3D(0.053264134, 0, 0, 0, 0.06658098, 0, 0, 0, 0.06658066, 0.8644717, 1.0905313, 6.957752)
 
-[node name="Sphere_001" parent="living_room" index="84" unique_id=912531239]
+[node name="Sphere_001" parent="living_room" index="84" unique_id=1716522481]
 transform = Transform3D(0.053264134, 0, 0, 0, 0.06658098, 0, 0, 0, 0.06658066, 9.113824, 1.0905313, 2.2500095)
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Stairs2" parent_id_path=PackedInt32Array(246972804, 1533593180) index="0" unique_id=896886399]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Stairs2" parent_id_path=PackedInt32Array(246972804, 847427877) index="0" unique_id=896886399]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Stairs2/StaticBody3D" unique_id=1933073549]
 shape = SubResource("ConcavePolygonShape3D_o28bs")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Stairs2_002" parent_id_path=PackedInt32Array(246972804, 371915059) index="0" unique_id=1642323063]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Stairs2_002" parent_id_path=PackedInt32Array(246972804, 1853812867) index="0" unique_id=1642323063]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Stairs2_002/StaticBody3D" unique_id=1967559500]
 shape = SubResource("ConcavePolygonShape3D_sifur")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Stairs2_003" parent_id_path=PackedInt32Array(246972804, 2087386116) index="0" unique_id=2102927078]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Stairs2_003" parent_id_path=PackedInt32Array(246972804, 1044416198) index="0" unique_id=2102927078]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Stairs2_003/StaticBody3D" unique_id=853659916]
 shape = SubResource("ConcavePolygonShape3D_iyfjq")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Stairs2_004" parent_id_path=PackedInt32Array(246972804, 1994405898) index="0" unique_id=365216871]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Stairs2_004" parent_id_path=PackedInt32Array(246972804, 637657450) index="0" unique_id=365216871]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Stairs2_004/StaticBody3D" unique_id=1057281950]
 shape = SubResource("ConcavePolygonShape3D_qrlfb")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Stairs3" parent_id_path=PackedInt32Array(246972804, 248365037) index="0" unique_id=262518610]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Stairs3" parent_id_path=PackedInt32Array(246972804, 203882939) index="0" unique_id=262518610]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Stairs3/StaticBody3D" unique_id=383552600]
 shape = SubResource("ConcavePolygonShape3D_ndn83")
 
-[node name="stairsGuardMetal2" parent="living_room" index="90" unique_id=2040233585]
+[node name="stairsGuardMetal2" parent="living_room" index="90" unique_id=1978239937]
 transform = Transform3D(0.017398734, 0.16973595, -0.8111134, 0.03588767, 0.9639868, 0.14334722, 0.8127789, -0.04619759, 0.011033688, 9.487566, 0.042994425, 5.9802303)
 
-[node name="stairsRailCornerWood" parent="living_room" index="91" unique_id=892287135]
+[node name="stairsRailCornerWood" parent="living_room" index="91" unique_id=2070419797]
 transform = Transform3D(0.8779409, 0, 0, 0, 0.8779409, 0, 0, 0, 0.8779409, 8.275995, -0.04625973, 7.3686485)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/stairsRailCornerWood" index="0" unique_id=183337916]
@@ -1705,7 +1703,7 @@ transform = Transform3D(0.8779409, 0, 0, 0, 0.8779409, 0, 0, 0, 0.8779409, 8.275
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/stairsRailCornerWood/StaticBody3D" unique_id=2009374405]
 shape = SubResource("ConcavePolygonShape3D_hgvng")
 
-[node name="stairsRailCornerWood_001" parent="living_room" index="92" unique_id=827664535]
+[node name="stairsRailCornerWood_001" parent="living_room" index="92" unique_id=1836061952]
 transform = Transform3D(0.8779409, 0, 0, 0, 0.8779409, 0, 0, 0, 0.8779409, 9.80883, 1.0888726, 9.2558155)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/stairsRailCornerWood_001" index="0" unique_id=1662799398]
@@ -1723,47 +1721,47 @@ shape = SubResource("ConcavePolygonShape3D_mgpva")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/stairsRailCornerWood_001/StaticBody3D3" unique_id=1783295471]
 shape = SubResource("ConcavePolygonShape3D_x56gu")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall4" parent_id_path=PackedInt32Array(246972804, 612860750) index="0" unique_id=1854585120]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall4" parent_id_path=PackedInt32Array(246972804, 147993236) index="0" unique_id=1854585120]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall4/StaticBody3D" unique_id=1096371078]
 shape = SubResource("ConcavePolygonShape3D_wci2e")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall5" parent_id_path=PackedInt32Array(246972804, 463789146) index="0" unique_id=416257826]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall5" parent_id_path=PackedInt32Array(246972804, 21700077) index="0" unique_id=416257826]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall5/StaticBody3D" unique_id=1148780609]
 shape = SubResource("ConcavePolygonShape3D_fx3kc")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall7" parent_id_path=PackedInt32Array(246972804, 1854056047) index="0" unique_id=283395852]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall7" parent_id_path=PackedInt32Array(246972804, 984648652) index="0" unique_id=283395852]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall7/StaticBody3D" unique_id=180343256]
 shape = SubResource("ConcavePolygonShape3D_ao43s")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall12" parent_id_path=PackedInt32Array(246972804, 455442588) index="0" unique_id=1778356495]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall12" parent_id_path=PackedInt32Array(246972804, 1595826974) index="0" unique_id=1778356495]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall12/StaticBody3D" unique_id=831096143]
 shape = SubResource("ConcavePolygonShape3D_copq6")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall13" parent_id_path=PackedInt32Array(246972804, 1172495849) index="0" unique_id=1063677109]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall13" parent_id_path=PackedInt32Array(246972804, 1904086025) index="0" unique_id=1063677109]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall13/StaticBody3D" unique_id=902608157]
 shape = SubResource("ConcavePolygonShape3D_cuwug")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall14" parent_id_path=PackedInt32Array(246972804, 1707117813) index="0" unique_id=606292274]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall14" parent_id_path=PackedInt32Array(246972804, 2025278942) index="0" unique_id=606292274]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall14/StaticBody3D" unique_id=1931735313]
 shape = SubResource("ConcavePolygonShape3D_0em5k")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall15" parent_id_path=PackedInt32Array(246972804, 1526589080) index="0" unique_id=17951496]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall15" parent_id_path=PackedInt32Array(246972804, 1744978694) index="0" unique_id=17951496]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall15/StaticBody3D" unique_id=2129293522]
 shape = SubResource("ConcavePolygonShape3D_4jr8h")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall16" parent_id_path=PackedInt32Array(246972804, 17875121) index="0" unique_id=88959]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall16" parent_id_path=PackedInt32Array(246972804, 1172129771) index="0" unique_id=88959]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall16/StaticBody3D" unique_id=1697553099]
 shape = SubResource("ConcavePolygonShape3D_brvyb")
 
-[node name="Wall16_001" parent="living_room" index="102" unique_id=176444502]
+[node name="Wall16_001" parent="living_room" index="102" unique_id=372708007]
 transform = Transform3D(-0.0015331279, -8.393303e-05, -0.8666051, 1.5510692e-05, 0.6501875, -0.000113811264, 0.103700675, -9.849055e-05, -0.012812016, 5.048216, 0.63511384, -0.60615414)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall16_001" index="0" unique_id=1668498074]
@@ -1771,12 +1769,12 @@ transform = Transform3D(-0.0015331279, -8.393303e-05, -0.8666051, 1.5510692e-05,
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall16_001/StaticBody3D" unique_id=851385288]
 shape = SubResource("ConcavePolygonShape3D_snomf")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall17" parent_id_path=PackedInt32Array(246972804, 1705421459) index="0" unique_id=1567532037]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall17" parent_id_path=PackedInt32Array(246972804, 196145883) index="0" unique_id=1567532037]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall17/StaticBody3D" unique_id=122528498]
 shape = SubResource("ConcavePolygonShape3D_b7rwi")
 
-[node name="Wall18" parent="living_room" index="104" unique_id=86541335]
+[node name="Wall18" parent="living_room" index="104" unique_id=1543423739]
 transform = Transform3D(-0.00021335315, 0, -0.8082295, 0, 1.2, 0, 0.09990131, 0, -0.0017260867, 1.3852878, 1.194438, -0.8106635)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall18" index="0" unique_id=722723103]
@@ -1784,37 +1782,37 @@ transform = Transform3D(-0.00021335315, 0, -0.8082295, 0, 1.2, 0, 0.09990131, 0,
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall18/StaticBody3D" unique_id=1722200833]
 shape = SubResource("ConcavePolygonShape3D_38v8a")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall19" parent_id_path=PackedInt32Array(246972804, 28800046) index="0" unique_id=304443400]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall19" parent_id_path=PackedInt32Array(246972804, 1499495447) index="0" unique_id=304443400]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall19/StaticBody3D" unique_id=352827669]
 shape = SubResource("ConcavePolygonShape3D_pb46f")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall20" parent_id_path=PackedInt32Array(246972804, 272382939) index="0" unique_id=1742021831]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall20" parent_id_path=PackedInt32Array(246972804, 2018828824) index="0" unique_id=1742021831]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall20/StaticBody3D" unique_id=1072630622]
 shape = SubResource("ConcavePolygonShape3D_u40y8")
 
-[node name="StaticBody3D2" type="StaticBody3D" parent="living_room/Wall20" parent_id_path=PackedInt32Array(246972804, 272382939) index="1" unique_id=1945898005]
+[node name="StaticBody3D2" type="StaticBody3D" parent="living_room/Wall20" parent_id_path=PackedInt32Array(246972804, 2018828824) index="1" unique_id=1945898005]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall20/StaticBody3D2" unique_id=730913444]
 shape = SubResource("ConcavePolygonShape3D_1smni")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall21" parent_id_path=PackedInt32Array(246972804, 1801105680) index="0" unique_id=653199909]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall21" parent_id_path=PackedInt32Array(246972804, 1178473247) index="0" unique_id=653199909]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall21/StaticBody3D" unique_id=1346091917]
 shape = SubResource("ConcavePolygonShape3D_ttpkm")
 
-[node name="StaticBody3D2" type="StaticBody3D" parent="living_room/Wall21" parent_id_path=PackedInt32Array(246972804, 1801105680) index="1" unique_id=373246659]
+[node name="StaticBody3D2" type="StaticBody3D" parent="living_room/Wall21" parent_id_path=PackedInt32Array(246972804, 1178473247) index="1" unique_id=373246659]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall21/StaticBody3D2" unique_id=1563644388]
 shape = SubResource("ConcavePolygonShape3D_i6hnp")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall_004" parent_id_path=PackedInt32Array(246972804, 2145569173) index="0" unique_id=179897834]
+[node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall_004" parent_id_path=PackedInt32Array(246972804, 137071279) index="0" unique_id=179897834]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall_004/StaticBody3D" unique_id=814257163]
 shape = SubResource("ConcavePolygonShape3D_3kcmy")
 
-[node name="Wall_005" parent="living_room" index="109" unique_id=1414479802]
+[node name="Wall_005" parent="living_room" index="109" unique_id=265203440]
 transform = Transform3D(0.0017558103, 0, -1.499769, 0, 1.2, 0, 0.09998459, 0, 0.026337147, 3.1560314, 1.1982495, -0.83475256)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Wall_005" index="0" unique_id=1107730707]
@@ -1822,10 +1820,10 @@ transform = Transform3D(0.0017558103, 0, -1.499769, 0, 1.2, 0, 0.09998459, 0, 0.
 [node name="CollisionShape3D" type="CollisionShape3D" parent="living_room/Wall_005/StaticBody3D" unique_id=674028567]
 shape = SubResource("ConcavePolygonShape3D_clei5")
 
-[node name="wallLight_002" parent="living_room" index="110" unique_id=2057666109]
+[node name="wallLight_002" parent="living_room" index="110" unique_id=262661222]
 visible = false
 
-[node name="wallLight_003" parent="living_room" index="111" unique_id=2023018286]
+[node name="wallLight_003" parent="living_room" index="111" unique_id=157099962]
 visible = false
 
 [node name="Drawers" type="Node" parent="living_room" unique_id=370315927]
@@ -1868,6 +1866,7 @@ shape = SubResource("ConcavePolygonShape3D_wt3xf")
 
 [node name="lightSwitch_007" type="MeshInstance3D" parent="living_room" unique_id=1484386029]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.097514, 1.0526818, 5.697855)
+visible = false
 mesh = SubResource("ArrayMesh_hjlsu")
 skeleton = NodePath("")
 
@@ -2082,244 +2081,244 @@ shape = SubResource("ConcavePolygonShape3D_sj0up")
 [node name="exterior" parent="." unique_id=814223542 instance=ExtResource("21_cuwug")]
 transform = Transform3D(-0.007057904, 0, -0.9323981, 0, 0.91369224, 0, 0.8964401, 0, -0.0073410105, 3.9161816, -0.8883463, 6.162147)
 
-[node name="Ar6" parent="exterior" index="0" unique_id=1730658515]
+[node name="Ar6" parent="exterior" index="0" unique_id=1610938451]
 visible = false
 
-[node name="Ar6_001" parent="exterior" index="1" unique_id=1077942885]
+[node name="Ar6_001" parent="exterior" index="1" unique_id=919642306]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8411502, -0.6727407, -4.2275314)
 
-[node name="Ar6_002" parent="exterior" index="2" unique_id=1260957037]
+[node name="Ar6_002" parent="exterior" index="2" unique_id=547103281]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.945651, -0.6727407, 6.257642)
 
-[node name="Ar6_003" parent="exterior" index="3" unique_id=1909862027]
+[node name="Ar6_003" parent="exterior" index="3" unique_id=1261041956]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0348468, -0.6727407, 3.74796)
 
-[node name="Ar6_004" parent="exterior" index="4" unique_id=1452221195]
+[node name="Ar6_004" parent="exterior" index="4" unique_id=928688743]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0348468, -0.6727407, -7.341687)
 
-[node name="Ar6_005" parent="exterior" index="5" unique_id=731982714]
+[node name="Ar6_005" parent="exterior" index="5" unique_id=1926173953]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0348468, -0.6727407, 7.2595177)
 
-[node name="Ar6_006" parent="exterior" index="6" unique_id=189325583]
+[node name="Ar6_006" parent="exterior" index="6" unique_id=1850769373]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4364768, -0.6727407, 7.2595177)
 
-[node name="Ar6_007" parent="exterior" index="7" unique_id=1954252075]
+[node name="Ar6_007" parent="exterior" index="7" unique_id=1451023206]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4364768, -0.6727407, 8.867209)
 
-[node name="Ar6_008" parent="exterior" index="8" unique_id=1088617589]
+[node name="Ar6_008" parent="exterior" index="8" unique_id=2095490152]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4364768, -0.6727407, 3.8367736)
 
-[node name="Ar8" parent="exterior" index="9" unique_id=955742366]
+[node name="Ar8" parent="exterior" index="9" unique_id=953284105]
 visible = false
 
-[node name="Ar8_001" parent="exterior" index="10" unique_id=1928440573]
+[node name="Ar8_001" parent="exterior" index="10" unique_id=1270949970]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.000506, -0.76759934, -4.2275314)
 
-[node name="Ar8_002" parent="exterior" index="11" unique_id=1738013661]
+[node name="Ar8_002" parent="exterior" index="11" unique_id=1528197558]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.000506, -0.76759934, 6.257642)
 
-[node name="Ar8_003" parent="exterior" index="12" unique_id=1323043027]
+[node name="Ar8_003" parent="exterior" index="12" unique_id=696179023]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.089702, -0.76759934, 3.74796)
 
-[node name="Ar8_004" parent="exterior" index="13" unique_id=720753681]
+[node name="Ar8_004" parent="exterior" index="13" unique_id=1620898104]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.089702, -0.76759934, -4.47456)
 
-[node name="Ar8_005" parent="exterior" index="14" unique_id=1650906579]
+[node name="Ar8_005" parent="exterior" index="14" unique_id=2117834979]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.28873, -0.76759934, 0.8157954)
 
-[node name="Ar8_006" parent="exterior" index="15" unique_id=841904390]
+[node name="Ar8_006" parent="exterior" index="15" unique_id=921447903]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.237968, -0.76759934, 1.9312121)
 
-[node name="Ar9" parent="exterior" index="16" unique_id=2015712550]
+[node name="Ar9" parent="exterior" index="16" unique_id=1540715507]
 visible = false
 
-[node name="Ar10" parent="exterior" index="17" unique_id=1329202484]
+[node name="Ar10" parent="exterior" index="17" unique_id=749249824]
 visible = false
 
-[node name="Ar10_001" parent="exterior" index="18" unique_id=24185273]
+[node name="Ar10_001" parent="exterior" index="18" unique_id=563829025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.340781, -0.81853557, -2.7032173)
 
-[node name="Ar10_002" parent="exterior" index="19" unique_id=1245455407]
+[node name="Ar10_002" parent="exterior" index="19" unique_id=1632201966]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.340781, -0.81853557, 11.081192)
 
-[node name="Ar10_003" parent="exterior" index="20" unique_id=1211781708]
+[node name="Ar10_003" parent="exterior" index="20" unique_id=1997993949]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.48880017, -0.81853557, -4.523876)
 
-[node name="Ar10_005" parent="exterior" index="22" unique_id=1122566338]
+[node name="Ar10_005" parent="exterior" index="22" unique_id=796092599]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.340781, -0.81853557, 4.822523)
 
-[node name="Ar10_006" parent="exterior" index="23" unique_id=586973299]
+[node name="Ar10_006" parent="exterior" index="23" unique_id=2133922480]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.236679, -0.52626324, -7.1573763)
 
-[node name="Ar11" parent="exterior" index="24" unique_id=324719422]
+[node name="Ar11" parent="exterior" index="24" unique_id=553857618]
 visible = false
 
-[node name="Ar11_001" parent="exterior" index="25" unique_id=268593590]
+[node name="Ar11_001" parent="exterior" index="25" unique_id=812753548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, -2.8661964)
 
-[node name="Ar11_002" parent="exterior" index="26" unique_id=1076756094]
+[node name="Ar11_002" parent="exterior" index="26" unique_id=559710875]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, 10.918213)
 
-[node name="Ar11_004" parent="exterior" index="28" unique_id=64766191]
+[node name="Ar11_004" parent="exterior" index="28" unique_id=2052055628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, 4.659544)
 
-[node name="Ar11_005" parent="exterior" index="29" unique_id=1148250792]
+[node name="Ar11_005" parent="exterior" index="29" unique_id=1705880856]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, 3.3236816)
 
-[node name="Ar21" parent="exterior" index="30" unique_id=1480762733]
+[node name="Ar21" parent="exterior" index="30" unique_id=1381667257]
 transform = Transform3D(1.9263172, 0, 0, 0, -0.062996075, -0.16050917, 0, 4.281877, -0.0023614522, 6.2445483, -0.57000566, 7.231109)
 
-[node name="Ar21_003" parent="exterior" index="33" unique_id=1176848394]
+[node name="Ar21_003" parent="exterior" index="33" unique_id=2057983935]
 visible = false
 
-[node name="Arbol7" parent="exterior" index="36" unique_id=157487681]
+[node name="Arbol7" parent="exterior" index="36" unique_id=1293808611]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.488047, -0.41452503, -5.547781)
 
-[node name="Arbol8" parent="exterior" index="37" unique_id=867926041]
+[node name="Arbol8" parent="exterior" index="37" unique_id=559014286]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.548575, -0.1490494, -9.031277)
 
-[node name="Arbol11" parent="exterior" index="39" unique_id=1956703441]
+[node name="Arbol11" parent="exterior" index="39" unique_id=185564988]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.269103, -0.0941664, -5.3969154)
 
-[node name="Arbol11_001" parent="exterior" index="40" unique_id=30629336]
+[node name="Arbol11_001" parent="exterior" index="40" unique_id=341400944]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2496872, -0.0941664, -5.3969154)
 
-[node name="Arbol13" parent="exterior" index="41" unique_id=718600518]
+[node name="Arbol13" parent="exterior" index="41" unique_id=1134464556]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.359366, -0.061727524, -0.41493416)
 
-[node name="Arbol13_001" parent="exterior" index="42" unique_id=464074184]
+[node name="Arbol13_001" parent="exterior" index="42" unique_id=1207789170]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.649848, -0.4471983, -8.948754)
 
-[node name="Ceiling8_001" parent="exterior" index="43" unique_id=1534046677]
+[node name="Ceiling8_001" parent="exterior" index="43" unique_id=74080550]
 visible = false
 
-[node name="Ceiling8_002" parent="exterior" index="44" unique_id=1056937397]
+[node name="Ceiling8_002" parent="exterior" index="44" unique_id=1966474354]
 visible = false
 
-[node name="Plane" parent="exterior" index="46" unique_id=1725036141]
+[node name="Plane" parent="exterior" index="46" unique_id=1781745558]
 visible = false
 
-[node name="R2" parent="exterior" index="47" unique_id=37596326]
+[node name="R2" parent="exterior" index="47" unique_id=76418442]
 visible = false
 
 [node name="exterior2" parent="." unique_id=605285206 instance=ExtResource("21_cuwug")]
 transform = Transform3D(-0.007057904, 0, -0.9323981, 0, 0.91369224, 0, 0.8964401, 0, -0.0073410105, 4.0600066, -0.8883463, -12.105387)
 
-[node name="Ar6" parent="exterior2" index="0" unique_id=1730658515]
+[node name="Ar6" parent="exterior2" index="0" unique_id=1610938451]
 visible = false
 
-[node name="Ar6_001" parent="exterior2" index="1" unique_id=1077942885]
+[node name="Ar6_001" parent="exterior2" index="1" unique_id=919642306]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8411502, -0.6727407, -4.2275314)
 
-[node name="Ar6_002" parent="exterior2" index="2" unique_id=1260957037]
+[node name="Ar6_002" parent="exterior2" index="2" unique_id=547103281]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.945651, -0.6727407, 6.257642)
 
-[node name="Ar6_003" parent="exterior2" index="3" unique_id=1909862027]
+[node name="Ar6_003" parent="exterior2" index="3" unique_id=1261041956]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0348468, -0.6727407, 3.74796)
 
-[node name="Ar6_004" parent="exterior2" index="4" unique_id=1452221195]
+[node name="Ar6_004" parent="exterior2" index="4" unique_id=928688743]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0348468, -0.6727407, -7.341687)
 
-[node name="Ar6_005" parent="exterior2" index="5" unique_id=731982714]
+[node name="Ar6_005" parent="exterior2" index="5" unique_id=1926173953]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0348468, -0.6727407, 7.2595177)
 
-[node name="Ar6_006" parent="exterior2" index="6" unique_id=189325583]
+[node name="Ar6_006" parent="exterior2" index="6" unique_id=1850769373]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4364768, -0.6727407, 7.2595177)
 
-[node name="Ar6_007" parent="exterior2" index="7" unique_id=1954252075]
+[node name="Ar6_007" parent="exterior2" index="7" unique_id=1451023206]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4364768, -0.6727407, 8.867209)
 
-[node name="Ar6_008" parent="exterior2" index="8" unique_id=1088617589]
+[node name="Ar6_008" parent="exterior2" index="8" unique_id=2095490152]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4364768, -0.6727407, 3.8367736)
 
-[node name="Ar8" parent="exterior2" index="9" unique_id=955742366]
+[node name="Ar8" parent="exterior2" index="9" unique_id=953284105]
 visible = false
 
-[node name="Ar8_001" parent="exterior2" index="10" unique_id=1928440573]
+[node name="Ar8_001" parent="exterior2" index="10" unique_id=1270949970]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.000506, -0.76759934, -4.2275314)
 
-[node name="Ar8_002" parent="exterior2" index="11" unique_id=1738013661]
+[node name="Ar8_002" parent="exterior2" index="11" unique_id=1528197558]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.000506, -0.76759934, 6.257642)
 
-[node name="Ar8_003" parent="exterior2" index="12" unique_id=1323043027]
+[node name="Ar8_003" parent="exterior2" index="12" unique_id=696179023]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.089702, -0.76759934, 3.74796)
 
-[node name="Ar8_004" parent="exterior2" index="13" unique_id=720753681]
+[node name="Ar8_004" parent="exterior2" index="13" unique_id=1620898104]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.089702, -0.76759934, -4.47456)
 
-[node name="Ar8_005" parent="exterior2" index="14" unique_id=1650906579]
+[node name="Ar8_005" parent="exterior2" index="14" unique_id=2117834979]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.28873, -0.76759934, 0.8157954)
 
-[node name="Ar8_006" parent="exterior2" index="15" unique_id=841904390]
+[node name="Ar8_006" parent="exterior2" index="15" unique_id=921447903]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.237968, -0.76759934, 1.9312121)
 
-[node name="Ar9" parent="exterior2" index="16" unique_id=2015712550]
+[node name="Ar9" parent="exterior2" index="16" unique_id=1540715507]
 visible = false
 
-[node name="Ar10" parent="exterior2" index="17" unique_id=1329202484]
+[node name="Ar10" parent="exterior2" index="17" unique_id=749249824]
 visible = false
 
-[node name="Ar10_001" parent="exterior2" index="18" unique_id=24185273]
+[node name="Ar10_001" parent="exterior2" index="18" unique_id=563829025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.340781, -0.81853557, -2.7032173)
 
-[node name="Ar10_002" parent="exterior2" index="19" unique_id=1245455407]
+[node name="Ar10_002" parent="exterior2" index="19" unique_id=1632201966]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.340781, -0.81853557, 11.081192)
 
-[node name="Ar10_003" parent="exterior2" index="20" unique_id=1211781708]
+[node name="Ar10_003" parent="exterior2" index="20" unique_id=1997993949]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.48880017, -0.81853557, -4.523876)
 
-[node name="Ar10_005" parent="exterior2" index="22" unique_id=1122566338]
+[node name="Ar10_005" parent="exterior2" index="22" unique_id=796092599]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.340781, -0.81853557, 4.822523)
 
-[node name="Ar10_006" parent="exterior2" index="23" unique_id=586973299]
+[node name="Ar10_006" parent="exterior2" index="23" unique_id=2133922480]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.236679, -0.52626324, -7.1573763)
 
-[node name="Ar11" parent="exterior2" index="24" unique_id=324719422]
+[node name="Ar11" parent="exterior2" index="24" unique_id=553857618]
 visible = false
 
-[node name="Ar11_001" parent="exterior2" index="25" unique_id=268593590]
+[node name="Ar11_001" parent="exterior2" index="25" unique_id=812753548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, -2.8661964)
 
-[node name="Ar11_002" parent="exterior2" index="26" unique_id=1076756094]
+[node name="Ar11_002" parent="exterior2" index="26" unique_id=559710875]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, 10.918213)
 
-[node name="Ar11_004" parent="exterior2" index="28" unique_id=64766191]
+[node name="Ar11_004" parent="exterior2" index="28" unique_id=2052055628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, 4.659544)
 
-[node name="Ar11_005" parent="exterior2" index="29" unique_id=1148250792]
+[node name="Ar11_005" parent="exterior2" index="29" unique_id=1705880856]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.006756, -0.5694516, 3.3236816)
 
-[node name="Ar21" parent="exterior2" index="30" unique_id=1480762733]
+[node name="Ar21" parent="exterior2" index="30" unique_id=1381667257]
 transform = Transform3D(1.9263172, 0, 0, 0, -0.062996075, -0.16050917, 0, 4.281877, -0.0023614522, 6.2445483, -0.57000566, 7.231109)
 
-[node name="Ar21_003" parent="exterior2" index="33" unique_id=1176848394]
+[node name="Ar21_003" parent="exterior2" index="33" unique_id=2057983935]
 visible = false
 
-[node name="Arbol7" parent="exterior2" index="36" unique_id=157487681]
+[node name="Arbol7" parent="exterior2" index="36" unique_id=1293808611]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.488047, -0.41452503, -5.547781)
 
-[node name="Arbol8" parent="exterior2" index="37" unique_id=867926041]
+[node name="Arbol8" parent="exterior2" index="37" unique_id=559014286]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.548575, -0.1490494, -9.031277)
 
-[node name="Arbol11" parent="exterior2" index="39" unique_id=1956703441]
+[node name="Arbol11" parent="exterior2" index="39" unique_id=185564988]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.269103, -0.0941664, -5.3969154)
 
-[node name="Arbol11_001" parent="exterior2" index="40" unique_id=30629336]
+[node name="Arbol11_001" parent="exterior2" index="40" unique_id=341400944]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2496872, -0.0941664, -5.3969154)
 
-[node name="Arbol13" parent="exterior2" index="41" unique_id=718600518]
+[node name="Arbol13" parent="exterior2" index="41" unique_id=1134464556]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.359366, -0.061727524, -0.41493416)
 
-[node name="Ceiling8_001" parent="exterior2" index="43" unique_id=1534046677]
+[node name="Ceiling8_001" parent="exterior2" index="43" unique_id=74080550]
 visible = false
 
-[node name="Ceiling8_002" parent="exterior2" index="44" unique_id=1056937397]
+[node name="Ceiling8_002" parent="exterior2" index="44" unique_id=1966474354]
 visible = false
 
-[node name="Plane" parent="exterior2" index="46" unique_id=1725036141]
+[node name="Plane" parent="exterior2" index="46" unique_id=1781745558]
 visible = false
 
-[node name="R2" parent="exterior2" index="47" unique_id=37596326]
+[node name="R2" parent="exterior2" index="47" unique_id=76418442]
 visible = false
 
 [node name="Lightning" type="OmniLight3D" parent="." unique_id=1120734641]

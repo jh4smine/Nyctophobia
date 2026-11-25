@@ -37,48 +37,10 @@
 [ext_resource type="Texture2D" uid="uid://3kq7snx3y8r0" path="res://assets/props/props1_Lamp_03.png" id="31_x0rjc"]
 [ext_resource type="Texture2D" uid="uid://corbm5v1xj36w" path="res://assets/props/props1_albedo_16.png" id="32_4oq2x"]
 [ext_resource type="Texture2D" uid="uid://bcpvt5o1s2cdk" path="res://assets/props/props1_roughness_17.png" id="33_084qh"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5u08c"]
-resource_name = "ceilingLight2"
-albedo_texture = ExtResource("1_r2qb4")
-metallic_texture = ExtResource("2_i7xcn")
-metallic_texture_channel = 2
-roughness_texture = ExtResource("2_i7xcn")
-roughness_texture_channel = 1
-texture_filter = 2
-metadata/_gltf_primary_texture_coord = 0
-
-[sub_resource type="ArrayMesh" id="ArrayMesh_r2qb4"]
-_surfaces = [{
-"aabb": AABB(-0.11277968, -0.89685327, -0.13022678, 0.22555935, 0.89685327, 0.26045355),
-"format": 34896613377,
-"index_count": 324,
-"index_data": PackedByteArray("AAABAAIAAgABAAMAAQAEAAMAAgADAAUAAQAGAAQABwADAAQABgAHAAQAAwAIAAUABwAIAAMACQACAAUACQAFAAgACAAHAAoACwACAAkACwAAAAIADAAJAAgADAAIAAoADQAKAAcADQAMAAoABgANAAcADgAJAAwADgALAAkADwAMAA0ADwAOAAwAEAANAAYAEAAPAA0AEQAQAAYAEQAGAAEAAAARAAEAEgAQABEAEwARAAAAEwASABEAFAAPABAAEgAUABAAFAAVAA8AFQAOAA8AFAASABYAFQAXAA4AFwALAA4AFQAUABgAFAAWABgAFwAVABkAFQAYABkAFwAaAAsAGgAAAAsAGgATAAAAGwAZABgAGgAXABwAFwAZABwAEwAaAB0AGgAcAB0AHgAbABgAHgAYABYAGwAfABkAHgAfABsAHwAcABkAIAAdABwAHwAgABwAHwAhACAAIAAhAB0AIQAfAB4AIgAeABYAIQAeACIAIgAWACMAIQAiACMAIQAjAB0AEwAdACMAEgAjABYAEgATACMAJAAlACYAJgAlACcAJAAoACUAKQAkACYAKQAmACoAKgAmACsAJgAnACsAKQAqACwAKgArACwAKwAnAC0AKwAtAC4ALAArAC4AJwAvAC0ALAAuADAAJwAxAC8AJQAxACcAJQAoADEAMQAyAC8AMwAsADAAKQAsADMAMwAwADQAMQA1ADIAKAA1ADEANQA2ADIAKAA3ADUANQA4ADYANwA4ADUAOAA5ADYAOgA3ACgANwA6ADgAOgAoACQAOAA7ADkAOgA7ADgAOwA0ADkAOwAzADQAOgA8ADsAPAAzADsAPAA6ACQAPAApADMAPAAkACkA"),
-"name": "ceilingLight2",
-"primitive": 3,
-"uv_scale": Vector4(0, 0, 0, 0),
-"vertex_count": 61,
-"vertex_data": PackedByteArray("/3+fMMmMAAA3nZ8wm44AAP9/nzA3nQAAnKb5JE6TAACcpvkksGwAAP9/+SScpgAAN52fMGNxAAD/f/kkYlkAAGJZ+SROkwAAx2KfMJuOAABiWfkksGwAADVznzBkhgAAx2KfMGNxAAD/f58wx2IAADVznzCaeQAA/3+fMDVzAADJjJ8wmnkAAMmMnzBkhgAAyYxI92SGAAD/f0j3yYwAAMmMSPeaeQAA/39I9zVzAAD//0j3/78AADVzSPeaeQAA//9I9/8/AAD/f0j3AAAAADVzSPdkhgAA//////8/AAAAAEj3/z8AAAAASPf/vwAA//////+/AAD/f///AAAAAAAA////PwAAAAD///+/AAD/f/////8AAP9/SPf//wAAAIAAAP9/AADZrogE3ooAAFGpowNWawAAx8P7DriPAADbl6MDx6MAACVoowM2XAAAjYyIBGxXAADIu/sOG2IAACmS+w5MRQAAyJRfJdCEAABUkl8l1HYAAJaKXyXcjwAAk4VfJf9tAACEovsOw7MAAHB6XyX7kQAAfV37DjlMAABtdV8lH3AAANdt+w6wugAAr21fJSeJAAByc4gEkagAADlE+w7inQAAO2tfJSt7AACuVqMDqJQAADo8+w5EcAAAJ1GIBCB1AAA=")
-}]
-blend_shape_mode = 0
-
-[sub_resource type="ArrayMesh" id="ArrayMesh_5sfiw"]
-resource_name = "lights_Circle_003"
-_surfaces = [{
-"aabb": AABB(-0.11277968, -0.89685327, -0.13022678, 0.22555935, 0.89685327, 0.26045355),
-"attribute_data": PackedByteArray("w+yKDAToixME6M0Jw+zOEHTwaRh08GkKdPDvEnTw7wQl9IoM4/jNCSX0zhDj+IsTdPBpGMt54CvYVM8ay3l5BRp2Ai58fQIu2FR5Rb6ezxp8fUUyvp55RRp2RTLLec5ay3lnNHx9RTILRQAACjuqKgo7AAALRaoqC0WqKgo7VVUKO6oqC0VVVQtF/38KO6qqCjv/fwtFqqoLRVTVCjv+/wo7VNULRf//C0VVVQo7/38KO1VVC0X/fwtFqqoKO1TVCjuqqgtFVNXvAfsMMgYB8e8BAfEyBvsMMgb7DHUKAfEyBgHxdQr7DLkO+wz8EgHxuQ4B8fwS+ww/F/sMghsB8T8XAfGCG/sMdQr7DLkOAfF1CgHxuQ77DPwS+ww/FwHx/BIB8T8X+wyp9xxQ7un7XO7pHFCp9/tcqfddNu7pPEPu6V02qfc8Q6n3+1zu6dpp7un7XKn32mmp9zxD7ukcUO7pPEOp9xxQqfd+Ke7pXTbu6X4pqfddNqn3nxzu6X4p7umfHKn3fimuwYMg1MzSM67BYi3614Mg1MwUGvrXYi2R4oDbQec20KbsVtdm3mvR857u5gur/c/znv3PC6vu5sSG7ubckv3PxIb9z9yS7ubzngTn3JL9z/Oe/c/ckgTnIrcE5wur/c8it/3PC6sE5wurBOfznv3PC6v9z/OeBOfcku7m8579z9yS/c/znu7me9ir32bea9GR4oDbRtfQ1uDdy+aR4oDbu+aW5XvYq98Lq+7mIrf9zwur/c8it+7m3JIE58SG/c/ckv3PxIYE57vmluWm7FbX2+0x4JHigNvb7THgOftR0Tn7vuWm7FbXRtfQ1unJr+XpyULRe9ir30HnNtBi2NnCz+zZwmbea9Hg3cvmwOwo9FPYKPS75pble9ir31PYKPTpya/l4N3L5rvmluU5+77lwOwo9NvtMeCm7FbXz+zZwjn7UdFB5zbQZt5r0enJQtFi2NnCRtfQ1uaKA4DMfVJp5oricLNwA4DMfZOHs3DicA=="),
-"format": 34896613399,
-"index_count": 324,
-"index_data": PackedByteArray("AAABAAIAAAADAAEAAwAEAAEABQAAAAIAAwAGAAQABQACAAcACAAFAAcACAAHAAkACgAIAAkACgAJAAsABgAKAAsABgALAAwADQAOAA8ADQAQAA4AEQANAA8AEAASAA4AEQAPABMAFAARABMAFAATABUAEAAWABIAFgAXABIAFgAYABcAGAAVABcAGAAZABUAGgAbABwAGgAdABsAHgAfACAAHgAhAB8AIgAjACQAIgAlACMAJgAnACgAJgApACcAKgArACwAKgAtACsALgAvADAALgAxAC8AMgAzADQAMgA1ADMANgA3ADgANgA5ADcAOgA7ADwAOgA9ADsAPgA/AEAAPgBBAD8AQgBDAEQAQgBFAEMARgBHAEgARgBJAEcASgBLAEwASgBNAEsATgBPAFAATgBRAE8AUgBTAFQAUgBVAFMAVgBXAFgAVgBZAFcAWgBbAFwAWgBdAFsAXgBfAGAAXgBhAF8AYgBjAGQAYwBiAGUAZQBiAGYAYwBlAGcAaABpAGoAaABrAGkAbABtAG4AbABvAG0AcABxAHIAcABzAHEAdAB1AHYAdAB3AHUAeAB5AHoAeAB7AHkAfAB9AH4AfAB/AH0AgACBAIIAgACDAIEAhACFAIYAhACHAIUAiACJAIoAiACLAIkAjACNAI4AjACPAI0AkACRAJIAkACTAJEAlACVAJYAlACXAJUAmACZAJoAmACbAJkAnACdAJ4AnACfAJ0AoAChAKIAoACjAKEApAClAKYApACnAKUAqACpAKoAqACrAKkArACtAK4ArACvAK0AsACxALIAsACzALEAtAC1ALYAtAC3ALUAuAC5ALoAuQC4ALsAuwC4ALwAuQC7AL0A"),
-"material": SubResource("StandardMaterial3D_5u08c"),
-"name": "ceilingLight2",
-"primitive": 3,
-"uv_scale": Vector4(0, 0, 0, 0),
-"vertex_count": 190,
-"vertex_data": PackedByteArray("/3+fMMmMjOI3nZ8wm46M4v9/nzA3nYziyYyfMGSGjOI3nZ8wY3GM4jVznzBkhoziyYyfMJp5jOLHYp8wm46M4jVznzCaeYzix2KfMGNxjOL/f58wNXOM4v9/nzDHYoziN52fMGNxjOL/f0j3yYz/vwAASPf/v/+//39I9////781c0j3ZIb/v8mMSPdkhv+/AABI9/8//7///0j3/7//v8mMSPeaef+///9I9/8//781c0j3mnn/v/9/SPcAAP+//39I9zVz/7/JjEj3mnn/v///////P//w/39I9wAA//D//0j3/z//8P9///8AAP/w/3///wAA//AAAEj3/z//8P9/SPcAAP/wAAD///8///AAAP///7+6wv9/SPf//7rCAABI9/+/usL/f/////+6wv//////v1TV//9I9/8/VNX//0j3/79U1f//////P1TVAAD///8/VNUAAEj3/79U1QAASPf/P1TVAAD///+/VNX/f/////+6wv//SPf/v7rC/39I9///usL//////7+6wsmMSPeaeanq/3+fMDVzqerJjJ8wmnmp6v9/SPc1c6nq/39I9zVzqeo1c58wmnmp6v9/nzA1c6nqNXNI95p5qeo1c0j3ZIZUlf9/nzDJjFSVNXOfMGSGVJX/f0j3yYxUlcmMSPdkhv+/yYyfMJp5/7/JjJ8wZIb/v8mMSPeaef+/NXNI95p5/781c58wZIb/vzVznzCaef+/NXNI92SG/7//f0j3yYxUlcmMnzBkhlSV/3+fMMmMVJXJjEj3ZIZUlf9/nzA3nU3FnKb5JE6TN8T/f/kknKbNwDednzCbjnbJx2KfMGNx5dBiWfkkTpNG0GJZ+SSwbF3Ox2KfMJuOV9M3nZ8wm45O2pym+SSwbJjZnKb5JE6TYNc3nZ8wY3ET3cdinzCbjj3B/3/5JJymKcBiWfkkTpPGvP9/nzA3nV7F/3+fMMdiZutiWfkksGxE6/9/+SRiWd3qx2KfMGNx9es3nZ8wY3G/9v9/+SRiWXT2nKb5JLBsivX/f58wx2Li92JZ+SROk/+//3/5JGJZ/79iWfkksGz/v5ym+SROk/+//3/5JJym/7+cpvkksGz/vwCAAAD/fzvA2a6IBN6KO8BRqaMDVmsKv9uXowPHo5zBhKL7DsOzaQFwel8l+5FpAZaKXyXcj2kB1237DrC6aQHIu/sOG2JJDsiUXyXQhEkOVJJfJdR2SQ7Hw/sOuI9JDn1d+w45TAX6k4VfJf9tBfptdV8lH3AF+imS+w5MRQX6OUT7DuKdW7w7a18lK3tbvK9tXyUniVu8Ojz7DkRwW7w6PPsORHCE3G11XyUfcITcO2tfJSt7hNx9XfsOOUyE3MfD+w64jyMIlopfJdyPIwjIlF8l0IQjCISi+w7DsyMIrlajA6iUUL7bl6MDx6NQvgCAAAD/f1a/cnOIBJGoYbwnUYgEIHWi0QCAAAD/f6LRJWijAzZcsdOuVqMDqJSuz9dt+w6wujUGr21fJSeJNQZwel8l+5E1BjlE+w7inTUGKZL7DkxFSeVUkl8l1HZJ5ZOFXyX/bUnlyLv7DhtiSeUlaKMDNlxI0lGpowNWa0jSjYyIBGxXZNEAgAAA/3/F0o2MiARsV0HhyLv7DhtiUeEpkvsOTEUO4lGpowNWa9DgcnOIBJGobsM5RPsO4p2nwtdt+w6wuva7rlajA6iUusvZrogE3oruqISi+w7Ds+qox8P7DriP2Kjbl6MDx6MHqSdRiAQgdWDwfV37DjlMXPA6PPsORHAu8CVoowM2XJbwrlajA6iUhNw6PPsORHDz2zlE+w7inSDXJ1GIBCB1ZuMlaKMDNlwo8imS+w5MRSjyfV37DjlMK/KNjIgEbFck8lGpowNWa+PFx8P7DriPA8bIu/sOG2Jix9muiATeivrE25ejA8ejAafXbfsOsLoDp4Si+w7DsxOncnOIBJGo66b/f///AACM4gAA////v4ziAAD///8/jOL//////7+M4v//////P4zi/3//////jOJVzqwcVc6sHFXOrBxVzqwcVc6sHFXOrBxVzqwcVc6sHFXOrBxVzqwcVc6sHFXOrBxVzqwcAAD/fwAA/38AAP9/AAD/fwAA/38AAP9/AAD/fwAA/38AAP9/AAD/fwAA/38AAP9/AAD/f3A4cDhwOHA4cDhwOHA4cDiOx47HjseOx47HjseOx47Hqumq6arpqumq6arpqumq6aoqqiqqKqoqqiqqKqoqqipU1VTVVNVU1VTVVNVU1VTVVBZUFlQWVBZUFlQWVBZUFv9/AAD/fwAA/38AAP9/AAD/f////3////9/////f////3////9/////f////3////9/AAD/fwAA/38AAP9/AAD/f////3////9/////f////38AAP9/AAD/fwAA/38AABQexQ2aHnwNWCCIDCwczw5v2FzPj9e2z73U2tC12wnOTC03JRAuwSSKMEEjcSryJuHxwuBR8bfgeu+U4PLz6eCzxjzDtsXuw43CKcZyypjAWze3NC84/TPSOq4xNjR4NwAA/38AAP9/AAD/fwAA/38AAP9/AAD/f7tEWVO7RFlTFkDKVAtJA1Jchw+XXIcPl1yHD5dchw+XDL6ajAy+mowMvpqMDL6ajNGBDebRgQ3m0YEN5tGBDeZKl6/USpev1EqXr9RKl6/UxorP3saKz97Gis/exorP3tejnZHXo52R16OdkdejnZEaRCRnGkQkZ9ZFUmZ2QNpoIjztaiI87Wq/P2JoOTitbe3sRRzt7EUc7exFHO3sRRz4ngkI+J4JCPieCQj4ngkIXjruWl467lqdNv1cMTzuWQQ7+D4rOnQ/3TKkQ0hEqDnSU7+Hv1NFiPNSC42vVHqCBl4GM/NdCDNvXdYypl46MxQwR3cMMFN3ui+vd3Qw2HZnQyGKkEO+iu9EAZB9QcWC2zAHXNwwBVztMPdbxDAaXNlE+C7aQ1EvyjsfMvtRZirUYTJm1mEyZuVhM2bAYTFmVc6sHFXOrBxVzqwcVc6sHFXOrBxVzqwc")
-}]
-blend_shape_mode = 0
-shadow_mesh = SubResource("ArrayMesh_r2qb4")
+[ext_resource type="Script" uid="uid://c28yc2wg1q6uy" path="res://scripts/props/light_switch.gd" id="38_4oq2x"]
+[ext_resource type="Texture2D" uid="uid://vemyfisq4fbb" path="res://blender/living_room_albedo.png" id="38_c32s5"]
+[ext_resource type="AudioStream" uid="uid://dx70orfwdnas2" path="res://assets/sounds/switch .mp3" id="39_084qh"]
+[ext_resource type="Texture2D" uid="uid://u57atyl5vvrh" path="res://blender/living_room_roughness.png" id="39_x0rjc"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_r61al"]
 points = PackedVector3Array(-0.32999998, 0.96574, -0.25586328, -0.32999998, 0.96574, 0.25586274, -0.32999998, 1, -0.25586328, -0.30002347, 0, -0.25586328, 0.32999998, 0.96574, 0.25586274, -0.32999998, 1, 0.25586274, -0.30002347, 0, 0.2275615, -0.23968284, 0.23316367, 0.23507512, 0.32999998, 1, -0.25586328, 0.29995888, 0, -0.25586328, 0.32999998, 0.96574, -0.25586328, 0.32999998, 1, 0.25586274, 0.20104933, 0.5074393, 0.24273899, 0.29995888, 0, 0.2275615)
@@ -1249,21 +1211,130 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_ejtn2")
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f6fbp"]
+resource_name = "lightSwitch.002"
+albedo_texture = ExtResource("38_c32s5")
+metallic_texture = ExtResource("39_x0rjc")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("39_x0rjc")
+roughness_texture_channel = 1
+texture_filter = 2
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_qgkj4"]
+_surfaces = [{
+"aabb": AABB(-3.9126608e-06, -0.09373875, -0.09373875, 0.034728736, 0.1874775, 0.1874775),
+"format": 34896613377,
+"index_count": 84,
+"index_data": PackedByteArray("DgAMAAEABgABAAwADgAPAAwADwAGAAwACwAPAA4AAAALAA4ACwANAA8ADQALAAAADQAQAA8ADwAQAAYADQAKABAADQAAAAoABwAGABAABwAQAAgACAAQAAoABAAGAAcACAAKAAkACQAKAAAACQAAAAUABAACAAYABgACAAEAAwACAAQABQAAABEABQARAAMAAwARAAIAEQABAAIAAAAOABEAEQAOAAEA"),
+"lods": [0.0189224, PackedByteArray("AAABAAIAAwAAAAIAAwACAAQABQAAAAMABAACAAYABgACAAEABAAGAAcABwAGAAgACQAAAAUACAAKAAkACQAKAAAACAAGAAoAAAALAAEABgABAAwACwAMAAEADQAKAAYADQAAAAoADQAGAAwADQALAAAACwANAAwA")],
+"name": "lightSwitch.002",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 18,
+"vertex_data": PackedByteArray("dq0AAP//AAAAAP////8AAHat/////wAA////f0KpAADn6TfLQqkAAOfpxzRCqQAAdq3//wAAAADn6TfLvFYAAP///3+8VgAA5+nHNLxWAAB2rQAAAAAAAAAAAAD//wAAAAD//wAAAAAAAAAAAAAAAAAA/3///wAAAAD/fwAAAAD///9/AAAAAP///3///wAA")
+}]
+blend_shape_mode = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_4oq2x"]
+resource_name = "living_room_Cube_035"
+_surfaces = [{
+"aabb": AABB(-3.9126608e-06, -0.09373875, -0.09373875, 0.034728736, 0.1874775, 0.1874775),
+"attribute_data": PackedByteArray("pPITvCnrfYCk8n2AKesTvIT4/////2jE/////4T4aMSE+BO8//99gP//E7yE+H2AM/b//7juaMQz9mjEuO7//zmthrvP6PB/z+iGuzmt8H+i1O3h0+j//6DUcfM8rf//1ujcw3DBc/Oh1GfQb8Ht4XHBadA+rdzDBMuGuwTL8H8z9jPiKesz4jP2SJ4p60ieotTt4dPo//+g1HHz2Ojt4XDBc/M5re3hb8Ht4Tyt//+h1GfQ2Ojt4dbo3MM+rdzDccFp0Dmt7eE="),
+"format": 34896613399,
+"index_count": 84,
+"index_data": PackedByteArray("HgARABIAHgAfABEAEAAfAB4AEAATAB8AIAANAA4AIAAhAA0ADAAhACAADAAPACEAIgABAAIAIgAjAAEAAAAjACIAAAADACMABAAFAAYABAAHAAUACAAJAAoACAALAAkAJAAlACYAJAAnACUAFgAXABkAFgAVABcAHAAYABoAHAAdABgAKAApACoAKAArACkALAAtABQALAAuAC0AGwAvADAAGwAxAC8A"),
+"lods": [0.0189224, PackedByteArray("AAABAAIAAAADAAEABAAFAAYABAAHAAUACAAJAAoACAALAAkADAANAA4ADAAPAA0AEAARABIAEAATABEAFAAVABYAFgAVABcAFAAYABUAFgAXABkAGgAYABQAGQAXABsAHAAYABoAGwAXAB0AHAAdABgAGwAdABwA")],
+"material": SubResource("StandardMaterial3D_f6fbp"),
+"name": "lightSwitch.002",
+"primitive": 3,
+"uv_scale": Vector4(1.9820614, 1.9820614, 0, 0),
+"vertex_count": 50,
+"vertex_data": PackedByteArray("dq0AAP//AIAAAP////8AgHat/////wCAAAAAAP//AIAAAAAAAAD/v3atAAD///+/dq0AAAAA/78AAAAA////v3at//8AAP//AAD///////8AAP//AAD//3at////////AAAAAAAA//92rf//AAD//wAA//8AAP//dq0AAAAA//8AAAAA//9U1QAA//8AAFTVAAD/////VNUAAAAAAABU1f///3+8VobBdq0AAAAAcMDn6cc0vFZwwHatAAD//3DAdq3//wAAcMDn6cc0QqlxwOfpN8u8VnDA////f0KpqL7n6TfLQqlwwHat/////3DAAAD/f///VNUAAP9/AABU1QAA/38AAP//////fwAA//////9///8AgAAA/3///wCA////f7xWhcF2rQAAAACFwefpxzS8VoTB////fwAAhsHn6cc0Qqmnvv///3///6e+////f0Kpp752rQAA//+ovufpN8u8VoXB////fwAAhcF2rf//AACFwXat/////6i+5+k3y0Kpqb7///9///+nvv9/////f////3////9///8AAP9/AAD/fwAA/38AAP9//3//v/9//7//f/+//3//v/9/////f////3////9///9U1VTVVNVU1VTVVNVU1VTV8YqRBeZ0MhbndDIW6HQyFjGWGwvrdDIWMZYeC06LdgUxlhkLMZYZC1TVVNVU1VTV/3////9/////f////3///1Z68wpUevMKMnr0Cmx68gqCek4LgXpOC3F6TguOek4L8oqiBfKKoQXyiq4FTot0BU+LUgVNi4wF")
+}]
+blend_shape_mode = 0
+shadow_mesh = SubResource("ArrayMesh_qgkj4")
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_fkyom"]
+_surfaces = [{
+"aabb": AABB(0.020575268, -0.05508596, -0.030218909, 0.031630076, 0.11017192, 0.060437806),
+"format": 34896613377,
+"index_count": 60,
+"index_data": PackedByteArray("CAABAAIAAgABAAQAAgAEAAcABAABAAkACAAJAAEABwAEAAoABAAJAAoACwACAAcACwAIAAIABwAKAAsAAAAJAAgACwAKAAYACgAJAAMAAAADAAkACgADAAYACAAFAAAACAALAAUABQADAAAACwAGAAUABQAGAAMA"),
+"lods": [0.009215101, PackedByteArray("AAABAAIAAAADAAEAAgABAAQABQADAAAAAgAFAAAABgABAAMABAABAAYABQAGAAMAAgAEAAcABQACAAcABwAEAAYABwAGAAUA")],
+"name": "lightSwitch.002",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 12,
+"vertex_data": PackedByteArray("AAAAAAAAAACahv//AAAAAAAA//8AAAAA//8AAAAAAACahv7///8AAAAAAAD+/wAA//8AAP7/AAAAAP7///8AAAAA/38AAAAAcJr/fwAAAABwmv9//v8AAAAA/3/+/wAA")
+}]
+blend_shape_mode = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_084qh"]
+resource_name = "living_room_Cube_034"
+_surfaces = [{
+"aabb": AABB(0.020575268, -0.05508596, -0.030218909, 0.031630076, 0.11017192, 0.060437806),
+"attribute_data": PackedByteArray("SwJibOcKZqVLAmalqhJibOcKrsTnCmalrkSuxK5EZqVLAmal5wquxEsCrsTnCmalDVWuxK5EZqUNVWalrkSuxEsCrsSqErP9SwKz/ecKrsRLAsUukyHKZ0sCymeTIcUuSwLkiCsM5IhwJ2alcCeuxHAnrsRwJ2alSwIw4SsMMOFLAkdLkyFHSw=="),
+"format": 34896613399,
+"index_count": 60,
+"index_data": PackedByteArray("GAABAAIAGAAZAAEAAAAZABgAAAADABkABAAaABsABAAFABoAHAAHAAYAHAAdAAcACAAJAAoACAALAAkAHgARABIAHgAfABEAEAAfAB4AEAATAB8ADAANAA4ADAAPAA0AIAAVABYAIAAhABUAIQAgABQAIQAUABcA"),
+"lods": [0.009215101, PackedByteArray("AAABAAIAAAADAAEABAAFAAYABgAFAAcACAAJAAoACAALAAkADAANAA4ADAAPAA0AEAARABIAEAATABEAFAAVABYAFQAUABcA")],
+"material": SubResource("StandardMaterial3D_f6fbp"),
+"name": "lightSwitch.002",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 34,
+"vertex_data": PackedByteArray("AAAAAAAA//+ahv//AAD//wAA//8AAP////8AAAAA//+ahv7///9L1JqG//8AAEvU//8AAP7/RtD//wAAAABG0AAA//8AAP+/mob+/////78AAP7/////v5qG//8AAP+/AAAAAP7//////wAAAAD//wAAAAAAAP////8AAP7///8AAP7///8AgP//AAD+/wCAAAAAAP7/AICahv7///8AgAAAAAD+////AAD//wAA//8AAP7//////wAAAAAAAP//AAD/fwAA//9wmv9/AAD//3Ca/38AAEvUcJr/f/7/S9Rwmv9//v9G0HCa/38AAEbQAAD/f/7/AIBwmv9//v8AgAAA/3/+////AAD/fwAA//////9/////f////3////9/76v3Ve+r91VPsadYT7GnWP///3////9/////f////3//f/8//3//P/9//z//f/8//3////9/////f////3////8//3//P/9//z//f/8//3////9/////f++r91Xvq/dVT7GnWE+xp1j/f////3////8//3//P/9/")
+}]
+blend_shape_mode = 0
+shadow_mesh = SubResource("ArrayMesh_fkyom")
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4oq2x"]
+size = Vector3(1.2104492, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5u08c"]
+resource_name = "ceilingLight2"
+albedo_texture = ExtResource("1_r2qb4")
+metallic_texture = ExtResource("2_i7xcn")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_i7xcn")
+roughness_texture_channel = 1
+texture_filter = 2
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_r2qb4"]
+_surfaces = [{
+"aabb": AABB(-0.11277968, -0.89685327, -0.13022678, 0.22555935, 0.89685327, 0.26045355),
+"format": 34896613377,
+"index_count": 324,
+"index_data": PackedByteArray("AAABAAIAAgABAAMAAQAEAAMAAgADAAUAAQAGAAQABwADAAQABgAHAAQAAwAIAAUABwAIAAMACQACAAUACQAFAAgACAAHAAoACwACAAkACwAAAAIADAAJAAgADAAIAAoADQAKAAcADQAMAAoABgANAAcADgAJAAwADgALAAkADwAMAA0ADwAOAAwAEAANAAYAEAAPAA0AEQAQAAYAEQAGAAEAAAARAAEAEgAQABEAEwARAAAAEwASABEAFAAPABAAEgAUABAAFAAVAA8AFQAOAA8AFAASABYAFQAXAA4AFwALAA4AFQAUABgAFAAWABgAFwAVABkAFQAYABkAFwAaAAsAGgAAAAsAGgATAAAAGwAZABgAGgAXABwAFwAZABwAEwAaAB0AGgAcAB0AHgAbABgAHgAYABYAGwAfABkAHgAfABsAHwAcABkAIAAdABwAHwAgABwAHwAhACAAIAAhAB0AIQAfAB4AIgAeABYAIQAeACIAIgAWACMAIQAiACMAIQAjAB0AEwAdACMAEgAjABYAEgATACMAJAAlACYAJgAlACcAJAAoACUAKQAkACYAKQAmACoAKgAmACsAJgAnACsAKQAqACwAKgArACwAKwAnAC0AKwAtAC4ALAArAC4AJwAvAC0ALAAuADAAJwAxAC8AJQAxACcAJQAoADEAMQAyAC8AMwAsADAAKQAsADMAMwAwADQAMQA1ADIAKAA1ADEANQA2ADIAKAA3ADUANQA4ADYANwA4ADUAOAA5ADYAOgA3ACgANwA6ADgAOgAoACQAOAA7ADkAOgA7ADgAOwA0ADkAOwAzADQAOgA8ADsAPAAzADsAPAA6ACQAPAApADMAPAAkACkA"),
+"name": "ceilingLight2",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 61,
+"vertex_data": PackedByteArray("/3+fMMmMAAA3nZ8wm44AAP9/nzA3nQAAnKb5JE6TAACcpvkksGwAAP9/+SScpgAAN52fMGNxAAD/f/kkYlkAAGJZ+SROkwAAx2KfMJuOAABiWfkksGwAADVznzBkhgAAx2KfMGNxAAD/f58wx2IAADVznzCaeQAA/3+fMDVzAADJjJ8wmnkAAMmMnzBkhgAAyYxI92SGAAD/f0j3yYwAAMmMSPeaeQAA/39I9zVzAAD//0j3/78AADVzSPeaeQAA//9I9/8/AAD/f0j3AAAAADVzSPdkhgAA//////8/AAAAAEj3/z8AAAAASPf/vwAA//////+/AAD/f///AAAAAAAA////PwAAAAD///+/AAD/f/////8AAP9/SPf//wAAAIAAAP9/AADZrogE3ooAAFGpowNWawAAx8P7DriPAADbl6MDx6MAACVoowM2XAAAjYyIBGxXAADIu/sOG2IAACmS+w5MRQAAyJRfJdCEAABUkl8l1HYAAJaKXyXcjwAAk4VfJf9tAACEovsOw7MAAHB6XyX7kQAAfV37DjlMAABtdV8lH3AAANdt+w6wugAAr21fJSeJAAByc4gEkagAADlE+w7inQAAO2tfJSt7AACuVqMDqJQAADo8+w5EcAAAJ1GIBCB1AAA=")
+}]
+blend_shape_mode = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_5sfiw"]
+resource_name = "lights_Circle_003"
+_surfaces = [{
+"aabb": AABB(-0.11277968, -0.89685327, -0.13022678, 0.22555935, 0.89685327, 0.26045355),
+"attribute_data": PackedByteArray("w+yKDAToixME6M0Jw+zOEHTwaRh08GkKdPDvEnTw7wQl9IoM4/jNCSX0zhDj+IsTdPBpGMt54CvYVM8ay3l5BRp2Ai58fQIu2FR5Rb6ezxp8fUUyvp55RRp2RTLLec5ay3lnNHx9RTILRQAACjuqKgo7AAALRaoqC0WqKgo7VVUKO6oqC0VVVQtF/38KO6qqCjv/fwtFqqoLRVTVCjv+/wo7VNULRf//C0VVVQo7/38KO1VVC0X/fwtFqqoKO1TVCjuqqgtFVNXvAfsMMgYB8e8BAfEyBvsMMgb7DHUKAfEyBgHxdQr7DLkO+wz8EgHxuQ4B8fwS+ww/F/sMghsB8T8XAfGCG/sMdQr7DLkOAfF1CgHxuQ77DPwS+ww/FwHx/BIB8T8X+wyp9xxQ7un7XO7pHFCp9/tcqfddNu7pPEPu6V02qfc8Q6n3+1zu6dpp7un7XKn32mmp9zxD7ukcUO7pPEOp9xxQqfd+Ke7pXTbu6X4pqfddNqn3nxzu6X4p7umfHKn3fimuwYMg1MzSM67BYi3614Mg1MwUGvrXYi2R4oDbQec20KbsVtdm3mvR857u5gur/c/znv3PC6vu5sSG7ubckv3PxIb9z9yS7ubzngTn3JL9z/Oe/c/ckgTnIrcE5wur/c8it/3PC6sE5wurBOfznv3PC6v9z/OeBOfcku7m8579z9yS/c/znu7me9ir32bea9GR4oDbRtfQ1uDdy+aR4oDbu+aW5XvYq98Lq+7mIrf9zwur/c8it+7m3JIE58SG/c/ckv3PxIYE57vmluWm7FbX2+0x4JHigNvb7THgOftR0Tn7vuWm7FbXRtfQ1unJr+XpyULRe9ir30HnNtBi2NnCz+zZwmbea9Hg3cvmwOwo9FPYKPS75pble9ir31PYKPTpya/l4N3L5rvmluU5+77lwOwo9NvtMeCm7FbXz+zZwjn7UdFB5zbQZt5r0enJQtFi2NnCRtfQ1uaKA4DMfVJp5oricLNwA4DMfZOHs3DicA=="),
+"format": 34896613399,
+"index_count": 324,
+"index_data": PackedByteArray("AAABAAIAAAADAAEAAwAEAAEABQAAAAIAAwAGAAQABQACAAcACAAFAAcACAAHAAkACgAIAAkACgAJAAsABgAKAAsABgALAAwADQAOAA8ADQAQAA4AEQANAA8AEAASAA4AEQAPABMAFAARABMAFAATABUAEAAWABIAFgAXABIAFgAYABcAGAAVABcAGAAZABUAGgAbABwAGgAdABsAHgAfACAAHgAhAB8AIgAjACQAIgAlACMAJgAnACgAJgApACcAKgArACwAKgAtACsALgAvADAALgAxAC8AMgAzADQAMgA1ADMANgA3ADgANgA5ADcAOgA7ADwAOgA9ADsAPgA/AEAAPgBBAD8AQgBDAEQAQgBFAEMARgBHAEgARgBJAEcASgBLAEwASgBNAEsATgBPAFAATgBRAE8AUgBTAFQAUgBVAFMAVgBXAFgAVgBZAFcAWgBbAFwAWgBdAFsAXgBfAGAAXgBhAF8AYgBjAGQAYwBiAGUAZQBiAGYAYwBlAGcAaABpAGoAaABrAGkAbABtAG4AbABvAG0AcABxAHIAcABzAHEAdAB1AHYAdAB3AHUAeAB5AHoAeAB7AHkAfAB9AH4AfAB/AH0AgACBAIIAgACDAIEAhACFAIYAhACHAIUAiACJAIoAiACLAIkAjACNAI4AjACPAI0AkACRAJIAkACTAJEAlACVAJYAlACXAJUAmACZAJoAmACbAJkAnACdAJ4AnACfAJ0AoAChAKIAoACjAKEApAClAKYApACnAKUAqACpAKoAqACrAKkArACtAK4ArACvAK0AsACxALIAsACzALEAtAC1ALYAtAC3ALUAuAC5ALoAuQC4ALsAuwC4ALwAuQC7AL0A"),
+"material": SubResource("StandardMaterial3D_5u08c"),
+"name": "ceilingLight2",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 190,
+"vertex_data": PackedByteArray("/3+fMMmMjOI3nZ8wm46M4v9/nzA3nYziyYyfMGSGjOI3nZ8wY3GM4jVznzBkhoziyYyfMJp5jOLHYp8wm46M4jVznzCaeYzix2KfMGNxjOL/f58wNXOM4v9/nzDHYoziN52fMGNxjOL/f0j3yYz/vwAASPf/v/+//39I9////781c0j3ZIb/v8mMSPdkhv+/AABI9/8//7///0j3/7//v8mMSPeaef+///9I9/8//781c0j3mnn/v/9/SPcAAP+//39I9zVz/7/JjEj3mnn/v///////P//w/39I9wAA//D//0j3/z//8P9///8AAP/w/3///wAA//AAAEj3/z//8P9/SPcAAP/wAAD///8///AAAP///7+6wv9/SPf//7rCAABI9/+/usL/f/////+6wv//////v1TV//9I9/8/VNX//0j3/79U1f//////P1TVAAD///8/VNUAAEj3/79U1QAASPf/P1TVAAD///+/VNX/f/////+6wv//SPf/v7rC/39I9///usL//////7+6wsmMSPeaeanq/3+fMDVzqerJjJ8wmnmp6v9/SPc1c6nq/39I9zVzqeo1c58wmnmp6v9/nzA1c6nqNXNI95p5qeo1c0j3ZIZUlf9/nzDJjFSVNXOfMGSGVJX/f0j3yYxUlcmMSPdkhv+/yYyfMJp5/7/JjJ8wZIb/v8mMSPeaef+/NXNI95p5/781c58wZIb/vzVznzCaef+/NXNI92SG/7//f0j3yYxUlcmMnzBkhlSV/3+fMMmMVJXJjEj3ZIZUlf9/nzA3nU3FnKb5JE6TN8T/f/kknKbNwDednzCbjnbJx2KfMGNx5dBiWfkkTpNG0GJZ+SSwbF3Ox2KfMJuOV9M3nZ8wm45O2pym+SSwbJjZnKb5JE6TYNc3nZ8wY3ET3cdinzCbjj3B/3/5JJymKcBiWfkkTpPGvP9/nzA3nV7F/3+fMMdiZutiWfkksGxE6/9/+SRiWd3qx2KfMGNx9es3nZ8wY3G/9v9/+SRiWXT2nKb5JLBsivX/f58wx2Li92JZ+SROk/+//3/5JGJZ/79iWfkksGz/v5ym+SROk/+//3/5JJym/7+cpvkksGz/vwCAAAD/fzvA2a6IBN6KO8BRqaMDVmsKv9uXowPHo5zBhKL7DsOzaQFwel8l+5FpAZaKXyXcj2kB1237DrC6aQHIu/sOG2JJDsiUXyXQhEkOVJJfJdR2SQ7Hw/sOuI9JDn1d+w45TAX6k4VfJf9tBfptdV8lH3AF+imS+w5MRQX6OUT7DuKdW7w7a18lK3tbvK9tXyUniVu8Ojz7DkRwW7w6PPsORHCE3G11XyUfcITcO2tfJSt7hNx9XfsOOUyE3MfD+w64jyMIlopfJdyPIwjIlF8l0IQjCISi+w7DsyMIrlajA6iUUL7bl6MDx6NQvgCAAAD/f1a/cnOIBJGoYbwnUYgEIHWi0QCAAAD/f6LRJWijAzZcsdOuVqMDqJSuz9dt+w6wujUGr21fJSeJNQZwel8l+5E1BjlE+w7inTUGKZL7DkxFSeVUkl8l1HZJ5ZOFXyX/bUnlyLv7DhtiSeUlaKMDNlxI0lGpowNWa0jSjYyIBGxXZNEAgAAA/3/F0o2MiARsV0HhyLv7DhtiUeEpkvsOTEUO4lGpowNWa9DgcnOIBJGobsM5RPsO4p2nwtdt+w6wuva7rlajA6iUusvZrogE3oruqISi+w7Ds+qox8P7DriP2Kjbl6MDx6MHqSdRiAQgdWDwfV37DjlMXPA6PPsORHAu8CVoowM2XJbwrlajA6iUhNw6PPsORHDz2zlE+w7inSDXJ1GIBCB1ZuMlaKMDNlwo8imS+w5MRSjyfV37DjlMK/KNjIgEbFck8lGpowNWa+PFx8P7DriPA8bIu/sOG2Jix9muiATeivrE25ejA8ejAafXbfsOsLoDp4Si+w7DsxOncnOIBJGo66b/f///AACM4gAA////v4ziAAD///8/jOL//////7+M4v//////P4zi/3//////jOJVzqwcVc6sHFXOrBxVzqwcVc6sHFXOrBxVzqwcVc6sHFXOrBxVzqwcVc6sHFXOrBxVzqwcAAD/fwAA/38AAP9/AAD/fwAA/38AAP9/AAD/fwAA/38AAP9/AAD/fwAA/38AAP9/AAD/f3A4cDhwOHA4cDhwOHA4cDiOx47HjseOx47HjseOx47Hqumq6arpqumq6arpqumq6aoqqiqqKqoqqiqqKqoqqipU1VTVVNVU1VTVVNVU1VTVVBZUFlQWVBZUFlQWVBZUFv9/AAD/fwAA/38AAP9/AAD/f////3////9/////f////3////9/////f////3////9/AAD/fwAA/38AAP9/AAD/f////3////9/////f////38AAP9/AAD/fwAA/38AABQexQ2aHnwNWCCIDCwczw5v2FzPj9e2z73U2tC12wnOTC03JRAuwSSKMEEjcSryJuHxwuBR8bfgeu+U4PLz6eCzxjzDtsXuw43CKcZyypjAWze3NC84/TPSOq4xNjR4NwAA/38AAP9/AAD/fwAA/38AAP9/AAD/f7tEWVO7RFlTFkDKVAtJA1Jchw+XXIcPl1yHD5dchw+XDL6ajAy+mowMvpqMDL6ajNGBDebRgQ3m0YEN5tGBDeZKl6/USpev1EqXr9RKl6/UxorP3saKz97Gis/exorP3tejnZHXo52R16OdkdejnZEaRCRnGkQkZ9ZFUmZ2QNpoIjztaiI87Wq/P2JoOTitbe3sRRzt7EUc7exFHO3sRRz4ngkI+J4JCPieCQj4ngkIXjruWl467lqdNv1cMTzuWQQ7+D4rOnQ/3TKkQ0hEqDnSU7+Hv1NFiPNSC42vVHqCBl4GM/NdCDNvXdYypl46MxQwR3cMMFN3ui+vd3Qw2HZnQyGKkEO+iu9EAZB9QcWC2zAHXNwwBVztMPdbxDAaXNlE+C7aQ1EvyjsfMvtRZirUYTJm1mEyZuVhM2bAYTFmVc6sHFXOrBxVzqwcVc6sHFXOrBxVzqwc")
+}]
+blend_shape_mode = 0
+shadow_mesh = SubResource("ArrayMesh_r2qb4")
+
 [node name="Room2" type="Node3D" unique_id=154445755]
-
-[node name="ceilingLight2" type="MeshInstance3D" parent="." unique_id=1447419744]
-transform = Transform3D(0.023204686, 0, -0.8522451, 0, 0.4163894, 0, 0.92389774, 0, 0.021405052, -13.149267, 3.5870328, -2.1247573)
-mesh = SubResource("ArrayMesh_5sfiw")
-skeleton = NodePath("")
-
-[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=1447421614]
-transform = Transform3D(1, -6.164367e-12, 1.5133729e-21, 6.164367e-12, 1, -2.4550337e-10, 0, 2.4550337e-10, 1, -13.136692, 3.1826284, -2.1655478)
-light_color = Color(0.59313357, 0.5931336, 0.5931334, 1)
-light_energy = 1.179
-light_indirect_energy = 0.0
-light_volumetric_fog_energy = 0.0
-shadow_enabled = true
-omni_range = 2.5862546
 
 [node name="room2_props" parent="." unique_id=318500755 instance=ExtResource("3_ncfng")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.0338173)
@@ -1845,6 +1916,41 @@ skeleton = NodePath("")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3426695, -0.591702, -1.5146103)
 mesh = SubResource("ArrayMesh_7yy1s")
 skeleton = NodePath("")
+
+[node name="lightSwitch_007" type="MeshInstance3D" parent="." unique_id=2138438269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.752865, 2.3792062, 1.7775657)
+mesh = SubResource("ArrayMesh_4oq2x")
+skeleton = NodePath("")
+
+[node name="lightSwitch_004" type="MeshInstance3D" parent="lightSwitch_007" unique_id=1394216578]
+mesh = SubResource("ArrayMesh_084qh")
+skeleton = NodePath("")
+
+[node name="LightSwitch" type="Area3D" parent="lightSwitch_007/lightSwitch_004" unique_id=169308018]
+transform = Transform3D(0.999997, -9.742398e-06, 0.0024261225, 1.0083619e-05, 1, -0.00013933834, -0.0024261202, 0.00013936251, 0.99999774, -1.6622353, -0.76616335, -30.69411)
+script = ExtResource("38_4oq2x")
+is_basement_switch = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="lightSwitch_007/lightSwitch_004/LightSwitch" unique_id=155971889]
+transform = Transform3D(1.0005541, -5.0590643e-12, -7.799827e-09, -9.322321e-11, 2.6523283, -8.076313e-10, 2.3283064e-10, 3.9872248e-09, 0.77686304, 2.1555653, 0.82899356, 30.508915)
+shape = SubResource("BoxShape3D_4oq2x")
+
+[node name="SwitchClick" type="AudioStreamPlayer" parent="lightSwitch_007/lightSwitch_004/LightSwitch" unique_id=1328553565]
+stream = ExtResource("39_084qh")
+
+[node name="ceilingLight2" type="MeshInstance3D" parent="." unique_id=1447419744]
+transform = Transform3D(0.023204686, 0, -0.8522451, 0, 0.4163894, 0, 0.92389774, 0, 0.021405052, -13.149266, 3.5870328, -2.1247573)
+mesh = SubResource("ArrayMesh_5sfiw")
+skeleton = NodePath("")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=1447421614]
+transform = Transform3D(1, -6.164367e-12, 1.5133729e-21, 6.164367e-12, 1, -2.4550337e-10, 0, 2.4550337e-10, 1, -13.136693, 3.1826284, -2.1655478)
+light_color = Color(0.59313357, 0.5931336, 0.5931334, 1)
+light_energy = 0.0
+light_indirect_energy = 0.0
+light_volumetric_fog_energy = 0.0
+shadow_enabled = true
+omni_range = 2.5862546
 
 [editable path="room2_props"]
 [editable path="room2_shell"]
