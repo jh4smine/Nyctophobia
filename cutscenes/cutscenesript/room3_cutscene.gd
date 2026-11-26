@@ -230,6 +230,8 @@ func _play_peek_cutscene(player: Node3D) -> void:
 	enemy.set_physics_process(enemy_was_physics_processing)
 	if chase_brain != null:
 		chase_brain.set_physics_process(chase_brain_was_physics_processing)
+		if chase_brain_was_physics_processing and chase_brain.has_method(&"resume_patrol_after_scripted_cutscene"):
+			chase_brain.call(&"resume_patrol_after_scripted_cutscene")
 	if perception != null:
 		perception.set_physics_process(perception_was_physics_processing)
 		perception.set_deferred(&"monitoring", perception_was_monitoring)
