@@ -5,6 +5,7 @@ extends Node3D
 
 var _blackout_started := false
 var _fuse_checked := false
+var _room4_entered := false
 
 
 func _ready() -> void:
@@ -13,7 +14,16 @@ func _ready() -> void:
 
 func _on_blackout_trigger_body_entered(body: Node3D) -> void:
 	if body.is_in_group(&"player"):
-		_start_blackout()
+		_enter_room4()
+
+
+func _enter_room4() -> void:
+	if _room4_entered:
+		return
+	_room4_entered = true
+	_start_blackout()
+	await Captions.show_caption("Sh*t, I have to fix the fuse quickly.", 2.2)
+	Captions.show_task("Find the fuse", "Watch out for the enemy")
 
 
 func on_fuse_checked() -> void:
@@ -32,7 +42,6 @@ func _start_blackout() -> void:
 	if is_instance_valid(blackout_sound):
 		blackout_sound.play()
 	_turn_off_house_lights()
-	Captions.show_task("Task: Check the fuse")
 
 
 func _turn_off_house_lights() -> void:

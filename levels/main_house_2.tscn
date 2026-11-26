@@ -155,6 +155,7 @@ start_position = Vector3(9, -0.524, -0.45)
 end_position = Vector3(16, -3.024, -0.45)
 
 [node name="Door3NavigationLink" type="NavigationLink3D" parent="." unique_id=1595352517]
+enabled = false
 start_position = Vector3(22.3, -3.024, -9.3)
 end_position = Vector3(22.3, -3.024, -8)
 
