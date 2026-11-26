@@ -15,6 +15,7 @@ var _room3_entered := false
 var _room3_peek_done := false
 var _door3_opened := false
 var _room3_battery_count := 0
+var _room3_batteries_completed := false
 
 
 func on_basement_switch_used() -> void:
@@ -85,6 +86,7 @@ func on_battery_found() -> void:
 		_room3_battery_count += 1
 		if _room3_battery_count >= 2:
 			_door3_opened = false
+			_room3_batteries_completed = true
 			await Captions.clear_task()
 			Captions.show_task("Task complete: Batteries found")
 			await Captions.show_caption_bottom_center(
@@ -107,7 +109,7 @@ func _finish_battery_task() -> void:
 
 
 func on_door3_opened() -> void:
-	if _door3_opened:
+	if _door3_opened or _room3_batteries_completed:
 		return
 	_door3_opened = true
 	_room3_battery_count = 0

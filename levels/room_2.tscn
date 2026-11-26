@@ -37,6 +37,7 @@
 [ext_resource type="Texture2D" uid="uid://u57atyl5vvrh" path="res://blender/living_room_roughness.png" id="39_x0rjc"]
 [ext_resource type="AudioStream" uid="uid://dx70orfwdnas2" path="res://assets/sounds/switch .mp3" id="40_ca38n"]
 [ext_resource type="Script" uid="uid://dco5575a3mojy" path="res://scripts/props/bulb.gd" id="41_4oq2x"]
+[ext_resource type="Script" uid="uid://xbg36kjxr0f1" path="res://levels/room2_door3.gd" id="42_door3_interaction"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_r61al"]
 points = PackedVector3Array(-0.32999998, 0.96574, -0.25586328, -0.32999998, 0.96574, 0.25586274, -0.32999998, 1, -0.25586328, -0.30002347, 0, -0.25586328, 0.32999998, 0.96574, 0.25586274, -0.32999998, 1, 0.25586274, -0.30002347, 0, 0.2275615, -0.23968284, 0.23316367, 0.23507512, 0.32999998, 1, -0.25586328, 0.29995888, 0, -0.25586328, 0.32999998, 0.96574, -0.25586328, 0.32999998, 1, 0.25586274, 0.20104933, 0.5074393, 0.24273899, 0.29995888, 0, 0.2275615)
@@ -1622,6 +1623,11 @@ shape = SubResource("BoxShape3D_yex4w")
 
 [node name="Door3" parent="." unique_id=603949697 instance=ExtResource("3_uev6a")]
 transform = Transform3D(2.167686, 0, 0.03858297, 0, 2.2437248, 0, -0.054204606, 0, 1.8727422, -9.438961, 2.351933, -5.6999907)
+
+[node name="StaticBody3D" parent="Door3/Hinge" index="0"]
+script = ExtResource("42_door3_interaction")
+interaction_prompt_enabled = true
+requires_flashlight_for_player = true
 
 [node name="Door3ApproachCue" type="Area3D" parent="." unique_id=1036555675]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.44, 2.45, -2.7)

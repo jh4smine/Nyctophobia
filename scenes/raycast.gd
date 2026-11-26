@@ -70,6 +70,9 @@ func _process(_delta: float) -> void:
 	var hit_object: Object = _resolve_interaction_target(get_collider())
 	if hit_object == null:
 		return
+	# Prompt-enabled doors use _get_targeted_prompt_door() with PROMPT_DOOR_INTERACTION_RANGE.
+	if hit_object is Node and (hit_object as Node).is_in_group(&"prompt_interactable_doors"):
+		return
 	if hit_object.has_method(&"can_player_interact"):
 		if not bool(hit_object.call(&"can_player_interact", player)):
 			_suppress_interaction_prompt(BLOCKED_PROMPT_SUPPRESSION_MSEC)
@@ -84,7 +87,7 @@ func _update_interaction_prompt() -> void:
 		requested_text = FLASHLIGHT_PICKUP_PROMPT_TEXT
 	elif _get_targeted_battery() != null:
 		requested_text = BATTERY_PICKUP_PROMPT_TEXT
-	elif _get_targeted_prompt_door() != null:
+	elif Time.get_ticks_msec() >= _prompt_suppressed_until_msec and _get_targeted_prompt_door() != null:
 		requested_text = DOOR_PROMPT_TEXT
 	elif _is_drawer_targeted():
 		requested_text = DOOR_PROMPT_TEXT
@@ -93,6 +96,8 @@ func _update_interaction_prompt() -> void:
 	elif Time.get_ticks_msec() >= _prompt_suppressed_until_msec and is_colliding():
 		if _resolve_wall_switch_hit(get_collider()) == null:
 			var hit_object: Object = _resolve_interaction_target(get_collider())
+			if hit_object is Node and (hit_object as Node).is_in_group(&"prompt_interactable_doors"):
+				hit_object = null
 			if hit_object != null and hit_object.has_method(&"should_show_interaction_prompt"):
 				if bool(hit_object.call(&"should_show_interaction_prompt")):
 					requested_text = str(hit_object.call(&"get_interaction_prompt_text")) if hit_object.has_method(&"get_interaction_prompt_text") else DOOR_PROMPT_TEXT
