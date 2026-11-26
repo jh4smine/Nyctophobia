@@ -16,6 +16,17 @@ var _room3_peek_done := false
 var _door3_opened := false
 var _room3_battery_count := 0
 var _room3_batteries_completed := false
+var _room3_hide_guide_active := false
+var _room3_hide_destination := Vector3.ZERO
+var _room3_guide_mesh: MeshInstance3D
+var _room3_guide_line: ImmediateMesh
+var _room3_guide_material: StandardMaterial3D
+var _room3_destination_marker: MeshInstance3D
+
+
+func _process(_delta: float) -> void:
+	if _room3_hide_guide_active:
+		_update_room3_hide_guide()
 
 
 func on_basement_switch_used() -> void:
@@ -84,15 +95,8 @@ func on_basement_switch_used() -> void:
 func on_battery_found() -> void:
 	if _door3_opened:
 		_room3_battery_count += 1
-		if _room3_battery_count >= 2:
-			_door3_opened = false
-			_room3_batteries_completed = true
-			await Captions.clear_task()
-			Captions.show_task("Task complete: Batteries found")
-			await Captions.show_caption_bottom_center(
-				"If it gets close, aim your flashlight at it. The beam makes it recoil.",
-				3.0
-			)
+		if _room3_battery_count >= 2 and _room3_peek_done:
+			await _complete_room3_battery_task()
 		return
 
 	if _battery_collected:
@@ -105,7 +109,6 @@ func _finish_battery_task() -> void:
 	_battery_task_active = false
 	await Captions.clear_task()
 	await Captions.show_caption("Got a spare. This should keep me going.", 2.0)
-	Captions.show_task("Task: Find the way forward")
 
 
 func on_door3_opened() -> void:
@@ -113,8 +116,19 @@ func on_door3_opened() -> void:
 		return
 	_door3_opened = true
 	_room3_battery_count = 0
-	Captions.clear_task()
-	Captions.show_task("Task: Find more batteries", "clue: Room 3")
+	await Captions.clear_task()
+
+
+func are_room3_batteries_complete() -> bool:
+	return _room3_batteries_completed
+
+
+func _complete_room3_battery_task() -> void:
+	if _room3_batteries_completed:
+		return
+	_room3_batteries_completed = true
+	_hide_room3_hide_guide()
+	await Captions.clear_task()
 
 
 func are_door3_tasks_complete() -> bool:
@@ -132,18 +146,105 @@ func on_room3_entered() -> void:
 		return
 	_room3_entered = true
 	await Captions.clear_task()
-	await Captions.show_caption("I hear footsteps nearby... I shouldn't stay out in the open.", 2.0)
 	Captions.show_task("Task: Hide behind the bed frame")
+	_start_room3_hide_guide()
+	await Captions.show_caption("I hear footsteps nearby... I shouldn't stay out in the open.", 2.0)
 
 
 func on_room3_peek_cutscene_done() -> void:
 	if _room3_peek_done:
 		return
 	_room3_peek_done = true
+	_hide_room3_hide_guide()
 	await Captions.clear_task()
 	await Captions.show_caption("What is that thing... My flashlight won't last long down here.", 2.0)
 	await Captions.show_caption("I need to find those batteries quietly before it spots me.", 2.2)
-	Captions.show_task("Task: Find scattered batteries")
+	if _room3_battery_count >= 2:
+		await _complete_room3_battery_task()
+	else:
+		Captions.show_task("Find batteries", "Get at least 2 batteries")
+
+
+func _start_room3_hide_guide() -> void:
+	var active_scene := get_tree().current_scene
+	if active_scene == null:
+		return
+	var hide_trigger := active_scene.find_child("ShelfHideTrigger", true, false) as Node3D
+	var room3_root := active_scene.find_child("Room3", true, false) as Node3D
+	if room3_root == null and active_scene.name == "Room3":
+		room3_root = active_scene as Node3D
+	if hide_trigger == null:
+		return
+	if room3_root != null:
+		var destination_local := hide_trigger.position
+		destination_local.y = 0.04
+		_room3_hide_destination = room3_root.to_global(destination_local)
+	else:
+		_room3_hide_destination = hide_trigger.global_position + Vector3.DOWN * 0.92
+
+	_room3_guide_material = StandardMaterial3D.new()
+	_room3_guide_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_room3_guide_material.albedo_color = Color(0.25, 0.9, 1.0, 1.0)
+	_room3_guide_material.emission_enabled = true
+	_room3_guide_material.emission = Color(0.12, 0.55, 0.8, 1.0)
+
+	_room3_guide_line = ImmediateMesh.new()
+	_room3_guide_mesh = MeshInstance3D.new()
+	_room3_guide_mesh.name = "Room3HideGuideLine"
+	_room3_guide_mesh.mesh = _room3_guide_line
+	_room3_guide_mesh.material_override = _room3_guide_material
+	_room3_guide_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	active_scene.add_child(_room3_guide_mesh)
+
+	var circle_mesh := TorusMesh.new()
+	circle_mesh.inner_radius = 0.30
+	circle_mesh.outer_radius = 0.38
+	circle_mesh.rings = 32
+	circle_mesh.ring_segments = 8
+	_room3_destination_marker = MeshInstance3D.new()
+	_room3_destination_marker.name = "Room3HideDestinationCircle"
+	_room3_destination_marker.mesh = circle_mesh
+	_room3_destination_marker.material_override = _room3_guide_material
+	_room3_destination_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	active_scene.add_child(_room3_destination_marker)
+	_room3_destination_marker.global_position = _room3_hide_destination
+	_room3_hide_guide_active = true
+	_update_room3_hide_guide()
+
+
+func _hide_room3_hide_guide() -> void:
+	_room3_hide_guide_active = false
+	if is_instance_valid(_room3_guide_mesh):
+		_room3_guide_mesh.visible = false
+	if is_instance_valid(_room3_destination_marker):
+		_room3_destination_marker.visible = false
+
+
+func _update_room3_hide_guide() -> void:
+	if not is_instance_valid(_room3_guide_mesh) or _room3_guide_line == null:
+		return
+	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	if player == null:
+		return
+	var line_start := player.global_position
+	line_start.y = _room3_hide_destination.y + 0.025
+	var line_end := _room3_hide_destination + Vector3.UP * 0.025
+	var direction := line_end - line_start
+	direction.y = 0.0
+	if direction.length_squared() < 0.01:
+		_room3_guide_line.clear_surfaces()
+		return
+	direction = direction.normalized()
+	var half_width := Vector3(-direction.z, 0.0, direction.x) * 0.045
+	var scene_root := get_tree().current_scene as Node3D
+	if scene_root == null:
+		return
+	_room3_guide_line.clear_surfaces()
+	_room3_guide_line.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _room3_guide_material)
+	for point: Vector3 in [line_start - half_width, line_start + half_width, line_end - half_width,
+		line_end - half_width, line_start + half_width, line_end + half_width]:
+		_room3_guide_line.surface_add_vertex(scene_root.to_local(point))
+	_room3_guide_line.surface_end()
 
 
 
