@@ -871,7 +871,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.816643, 0.3138194, -9.4094
 
 [node name="Ceiling2" parent="room2_shell" index="0" unique_id=591774227]
 transform = Transform3D(0.00076231826, 1.1618922, 0, 1.0001231, -0.000885761, 0, 0, 0, -0.983446, -13.092395, 3.7424583, 10.429009)
-visible = false
 material_override = SubResource("StandardMaterial3D_a83ch")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Ceiling2" index="0" unique_id=1155061425]
