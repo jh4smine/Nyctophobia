@@ -27,10 +27,16 @@ func _ready() -> void:
 func change_scene_with_fade(
 	scene_path: String,
 	play_basement_sound: bool = false,
-	flush_lights_before_change: bool = false
-) -> void:
+	flush_lights_before_change: bool = false,
+	resume_tree_after_change: bool = false,
+	on_failure: Callable = Callable()
+) -> bool:
 	if _transition_running:
-		return
+		if resume_tree_after_change:
+			get_tree().paused = false
+		if on_failure.is_valid():
+			on_failure.call_deferred()
+		return false
 	_transition_running = true
 	if play_basement_sound:
 		_transition_audio.play()
@@ -50,12 +56,19 @@ func change_scene_with_fade(
 		await _fade_to(0.0)
 		_transition_audio.stop()
 		_transition_running = false
-		return
+		if resume_tree_after_change:
+			get_tree().paused = false
+		if on_failure.is_valid():
+			on_failure.call_deferred()
+		return false
+	if resume_tree_after_change:
+		get_tree().paused = false
 	await get_tree().process_frame
 	await _fade_to(0.0)
 	if play_basement_sound:
 		_transition_audio.stop()
 	_transition_running = false
+	return true
 
 
 func _fade_to(target_alpha: float) -> void:

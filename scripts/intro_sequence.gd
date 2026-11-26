@@ -1,5 +1,7 @@
 extends Node
 
+const CUTSCENE_SKIP_PROMPT = preload("res://cutscenes/cutscene_skip_prompt.gd")
+
 @onready var radio_sfx: AudioStreamPlayer = $"../Radio/RadioStatic"
 @onready var living_room: Node = $"../NavigationRegion3D/LivingRoom"
 @onready var blackout_moonlight: OmniLight3D = get_node_or_null("../BlackoutMoonlight") as OmniLight3D
@@ -24,6 +26,9 @@ var _intro_done := false
 var _flashlight_found := false
 var _original_room_layers: Dictionary = {}
 var _moonlight_tween: Tween
+var _radio_focus_tween: Tween
+var _radio_skip_prompt: Node
+var _radio_skip_requested: bool = false
 
 func _ready() -> void:
 	_prepare_lights()
@@ -89,14 +94,27 @@ func _run_intro() -> void:
 	await Captions.show_caption("I should eat something before going to bed.", 1.5)
 	await get_tree().create_timer(1.0).timeout
 
+	_radio_skip_requested = false
 	_focus_radio()
 	radio_sfx.play()
-	await Captions.show_caption("[Radio] Severe storm warning for the area.", 1.8, 0.03)
-	await Captions.show_caption("[Radio] Heavy rain and thunderstorms expected through the night.", 1.6, 0.03)
-	await Captions.show_caption("[Radio] Stay indoors... and keep your flashlights ready.", 2.4, 0.03)
-	await Captions.show_caption("[Radio] ...stay inside.", 1.8, 0.06)
-	if radio_sfx.playing:
+	_radio_skip_prompt = CUTSCENE_SKIP_PROMPT.new()
+	add_child(_radio_skip_prompt)
+	_radio_skip_prompt.setup_for_callback(Callable(self, "_skip_radio_segment"))
+	var radio_lines: Array[Array] = [
+		["[Radio] Severe storm warning for the area.", 1.8, 0.03],
+		["[Radio] Heavy rain and thunderstorms expected through the night.", 1.6, 0.03],
+		["[Radio] Stay indoors... and keep your flashlights ready.", 2.4, 0.03],
+		["[Radio] ...stay inside.", 1.8, 0.06],
+	]
+	for radio_line: Array in radio_lines:
+		if _radio_skip_requested:
+			break
+		await Captions.show_caption(str(radio_line[0]), float(radio_line[1]), float(radio_line[2]))
+	if not _radio_skip_requested and radio_sfx.playing:
 		await radio_sfx.finished
+	if is_instance_valid(_radio_skip_prompt):
+		_radio_skip_prompt.queue_free()
+	_radio_skip_prompt = null
 	_release_focus()
 	await Captions.show_caption("Great. Just what I needed.", 1.2)
 
@@ -133,15 +151,28 @@ func _focus_radio() -> void:
 		_player.set_process_unhandled_input(false)
 	radio_cam.make_current()
 	var forward := -radio_cam.global_transform.basis.z
-	var tw := create_tween()
-	tw.tween_property(radio_cam, "global_position", radio_cam.global_position + forward * 0.4, 12.0)
+	_radio_focus_tween = create_tween()
+	_radio_focus_tween.tween_property(radio_cam, "global_position", radio_cam.global_position + forward * 0.4, 12.0)
 
 func _release_focus() -> void:
+	if _radio_focus_tween != null and _radio_focus_tween.is_running():
+		_radio_focus_tween.kill()
 	if _prev_cam:
 		_prev_cam.make_current()
 	if _player:
 		_player.set_physics_process(true)
 		_player.set_process_unhandled_input(true)
+
+
+func _skip_radio_segment() -> void:
+	_radio_skip_requested = true
+	if radio_sfx.playing:
+		radio_sfx.stop()
+	Captions.clear_caption()
+	_release_focus()
+	if is_instance_valid(_radio_skip_prompt):
+		_radio_skip_prompt.queue_free()
+	_radio_skip_prompt = null
 
 func _prepare_lights() -> void:
 	if living_room == null:

@@ -103,7 +103,6 @@ const UI_CLICK_SOUND_PATH:     String = "res://assets/sounds/click_button.mp3"
 const HORROR_SHADER_PATH:      String = "res://player/first_chase_sprint_tutorial.gdshader"
 const DEATH_FONT_PATH:         String = "res://assets/UI/font/bulletinV1.ttf"
 const MENU_FONT_PATH:          String = "res://assets/UI/font/Inter-Variable.ttf"
-const MAIN_MENU_SCENE_PATH:    String = "res://scenes/main_menu.tscn"
 const HEAD_BONE_CANDIDATES:    Array[String] = ["Bone.014_05", "Bone.013_04", "Head", "head"]
 
 # Death menu styling matching Nyctophobia's minimal horror UI (main_menu.gd)
@@ -925,6 +924,10 @@ func _reveal_death_menu() -> void:
 		button.disabled = false
 	_menu_ready = true
 	set_process_input(true)
+	# Keep the death UI and its controller interactive while the world is paused.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_death_canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	if is_instance_valid(_hovered_button):
 		var hover_idx: int = _menu_buttons.find(_hovered_button)
@@ -988,7 +991,7 @@ func _on_continue_pressed() -> void:
 
 func _finish_continue_transition() -> void:
 	await _prepare_scene_exit()
-	_transition_to_main_menu()
+	_transition_to_retry()
 
 
 func _prepare_scene_exit() -> void:
@@ -1018,8 +1021,8 @@ func _prepare_scene_exit() -> void:
 		_track_tween(out_tween)
 		await out_tween.finished
 
-	# The death HUD is parented to SceneTree.root so it survives level changes.
-	# Remove it before SceneTransition fades so its black overlay cannot cover the menu.
+	# Keep the opaque death screen over the paused world until the transition has
+	# faded fully to black. The old level's _exit_tree cleanup removes this HUD.
 	_sequence_running = false
 	_kill_active_tweens()
 	if _selection_tween != null and _selection_tween.is_running():
@@ -1034,22 +1037,40 @@ func _prepare_scene_exit() -> void:
 		_face_light.light_energy = 0.0
 		_face_light.light_cull_mask = 0
 		_face_light.queue_free()
-	if is_instance_valid(_death_canvas):
-		_death_canvas.visible = false
-		_death_canvas.queue_free()
 	Engine.time_scale = 1.0
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
-func _transition_to_main_menu() -> void:
+func _transition_to_retry() -> void:
 	var scene_transition: Node = get_node_or_null("/root/SceneTransition")
 	if scene_transition == null or not scene_transition.has_method(&"change_scene_with_fade"):
-		push_error("[EnemyCatchDeath] SceneTransition autoload is unavailable; cannot return to the Main Menu.")
+		get_tree().paused = false
+		push_error("[EnemyCatchDeath] SceneTransition autoload is unavailable; cannot retry.")
 		return
 
-	# Defer the handoff so this controller's signal coroutine finishes before
-	# SceneTree replaces the gameplay scene that owns this controller.
-	scene_transition.call_deferred(&"change_scene_with_fade", MAIN_MENU_SCENE_PATH, false, true)
+	# Retry starts at the key-jiggle cutscene, then returns to the dark living room.
+	# Avoid the renderer light-flush workaround during this scene replacement.
+	scene_transition.call_deferred(
+		&"change_scene_with_fade",
+		"res://cutscenes/second_cut_scene.tscn",
+		false,
+		false,
+		true,
+		Callable(self, "_on_retry_transition_failed")
+	)
+
+
+func _on_retry_transition_failed() -> void:
+	get_tree().paused = false
+	_action_taken = false
+	_menu_ready = true
+	set_process_input(true)
+	for button: Button in _menu_buttons:
+		if is_instance_valid(button):
+			button.disabled = false
+	if is_instance_valid(_menu_root):
+		_menu_root.modulate.a = 1.0
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
 # ---------------------------------------------------------------------------
@@ -1117,7 +1138,7 @@ func _build_death_hud() -> void:
 	_blackout_rect.visible         = false
 	_death_canvas.add_child(_blackout_rect)
 
-	# --- Centered Death Screen Composition ("You are dead" + Continue) ---
+	# --- Centered Death Screen Composition ("You are dead" + Retry) ---
 	var center_wrapper := CenterContainer.new()
 	center_wrapper.name            = "DeathCenterWrapper"
 	center_wrapper.anchors_preset  = Control.PRESET_FULL_RECT
@@ -1163,7 +1184,7 @@ func _build_death_hud() -> void:
 	_divider_rule.visible               = false
 	_menu_root.add_child(_divider_rule)
 
-	# Continue action matching Main Menu button language
+	# Retry action matching Main Menu button language
 	_actions_box              = VBoxContainer.new()
 	_actions_box.name         = "ActionsBox"
 	_actions_box.alignment    = BoxContainer.ALIGNMENT_CENTER
@@ -1176,7 +1197,12 @@ func _build_death_hud() -> void:
 	_menu_buttons.clear()
 	_menu_indicators.clear()
 
-	_add_death_menu_button("CONTINUE", 0, menu_font, _on_continue_pressed)
+	_add_death_menu_button(
+		"RETRY",
+		0,
+		death_font if death_font != null else menu_font,
+		_on_continue_pressed
+	)
 
 	# UI hover/click audio player matching main_menu.tscn
 	if ResourceLoader.exists(UI_CLICK_SOUND_PATH):
