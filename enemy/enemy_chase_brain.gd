@@ -309,6 +309,11 @@ var _memory_age: float = 0.0
 ## Milestone 3.3: Source of the stored memory (sight, urgent sound, faint sound, etc.).
 var _memory_source_type: String = ""
 
+## Scripted watching encounter — set by room4_fuse_panel when the fuse QTE is active.
+## While true: chase is blocked, flashlight reactions are suppressed, and the
+## enemy continuously faces the player without navigating.
+var _scripted_watching_active: bool = false
+
 
 func _ready() -> void:
 	if debug_chase_prediction:
@@ -338,6 +343,26 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not _navigation_ready:
+		return
+
+	# While the scripted watching encounter is active Matthias stays still and
+	# continuously faces the player — the rest of the AI tick is skipped.
+	if _scripted_watching_active:
+		var player: Node3D = _enemy.get_node_or_null(^"../../Player") as Node3D
+		if player == null:
+			# Fallback: search the group.
+			for p: Node in get_tree().get_nodes_in_group(&"player"):
+				if p is Node3D:
+					player = p as Node3D
+					break
+		if player != null and is_instance_valid(_enemy):
+			var to_player: Vector3 = player.global_position - _enemy.global_position
+			to_player.y = 0.0
+			if to_player.length_squared() > 0.001:
+				var target_basis: Basis = Basis.looking_at(to_player.normalized(), Vector3.UP)
+				_enemy.global_transform.basis = _enemy.global_transform.basis.slerp(
+					target_basis, clampf(delta * 6.0, 0.0, 1.0)
+				)
 		return
 	_flashlight_stagger_cooldown_remaining = maxf(0.0, _flashlight_stagger_cooldown_remaining - delta)
 	_flashlight_retreat_cooldown_remaining = maxf(0.0, _flashlight_retreat_cooldown_remaining - delta)
@@ -447,6 +472,28 @@ func reset_for_scripted_cutscene() -> void:
 	_enemy.call(&"stop_moving")
 
 
+## Called by room4_fuse_panel when the fuse QTE starts.
+## Matthias stops moving, faces the player, and blocks all chase/flashlight reactions.
+func begin_scripted_watching_encounter() -> void:
+	if _scripted_watching_active:
+		return
+	_scripted_watching_active = true
+	_cancel_stalking()
+	_enemy.call(&"stop_moving")
+	# Keep in PATROL so the normal CHASE transition path will be blocked below.
+	if _state == BehaviorState.CHASE:
+		_set_behavior_state(BehaviorState.PATROL, "scripted_watching_started")
+	print("[AI] SCRIPTED_WATCHING: Encounter started — Matthias is watching the player.")
+
+
+## Called by room4_fuse_panel when the QTE ends (success or end of escape window).
+func end_scripted_watching_encounter() -> void:
+	if not _scripted_watching_active:
+		return
+	_scripted_watching_active = false
+	print("[AI] SCRIPTED_WATCHING: Encounter ended — normal AI restored.")
+
+
 func is_flashlight_exposure_available() -> bool:
 	return (
 		_enemy != null
@@ -469,6 +516,9 @@ func get_flashlight_close_retreat_distance() -> float:
 func begin_flashlight_stagger(source_position: Vector3) -> void:
 	if _enemy == null or not is_instance_valid(_enemy):
 		print("[AI] FLASHLIGHT: Defensive reaction rejected - enemy unavailable")
+		return
+	if _scripted_watching_active:
+		print("[AI] FLASHLIGHT: Defensive reaction suppressed - scripted watching encounter active")
 		return
 	if _flashlight_reaction_active or _is_flashlight_retreat_in_progress():
 		print("[AI] FLASHLIGHT: Defensive reaction rejected - another reaction is active")
@@ -500,6 +550,9 @@ func begin_flashlight_stagger(source_position: Vector3) -> void:
 func begin_flashlight_retreat(source_position: Vector3, close_patrol_break: bool = false) -> bool:
 	if _enemy == null or not is_instance_valid(_enemy):
 		print("[AI] FLASHLIGHT: Retreat rejected - enemy unavailable")
+		return false
+	if _scripted_watching_active:
+		print("[AI] FLASHLIGHT: Retreat suppressed - scripted watching encounter active")
 		return false
 	if _is_flashlight_retreat_in_progress():
 		print("[AI] FLASHLIGHT: Retreat rejected - retreat already active")
@@ -3006,6 +3059,10 @@ func _on_target_detected(target: Node3D) -> void:
 
 func _start_chase_from_confirmed_target(target: Node3D, last_visible_position: Vector3) -> void:
 	if not chase_enabled or not is_instance_valid(target):
+		return
+	if _scripted_watching_active:
+		# Chase is locked during the fuse QTE — just remember the position quietly.
+		_set_last_known_memory(last_visible_position, 1.0, "scripted_watching_blocked")
 		return
 	if is_instance_valid(_current_target) and _current_target != target:
 		return

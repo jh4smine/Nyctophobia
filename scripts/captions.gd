@@ -106,3 +106,10 @@ func clear_task() -> void:
 	task_label.visible = false
 	clue_label.text = ""
 	clue_label.visible = false
+
+func clear_caption() -> void:
+	_id += 1
+	sfx.stop()
+	label.text = ""
+	label.visible_characters = 0
+	label.visible = false

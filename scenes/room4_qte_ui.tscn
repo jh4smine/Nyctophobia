@@ -1,0 +1,78 @@
+[gd_scene load_steps=6 format=3 uid="uid://room4_qte_ui"]
+
+[ext_resource type="Script" path="res://scripts/room4_qte_ui.gd" id="1_qteui"]
+[ext_resource type="FontFile" path="res://assets/UI/font/Inter-Variable.ttf" id="2_inter"]
+[ext_resource type="FontFile" path="res://assets/UI/font/bulletinV1.ttf" id="3_bulletin"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_trans"]
+bg_color = Color(0, 0, 0, 0)
+
+[node name="Room4QteUI" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_qteui")
+
+[node name="RootContainer" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = 140.0
+offset_right = 260.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+modulate = Color(1, 1, 1, 0)
+
+[node name="VBox" type="VBoxContainer" parent="RootContainer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 10
+
+[node name="StageLabel" type="Label" parent="RootContainer/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "STAGE  1 / 3"
+theme_override_fonts/font = ExtResource("2_inter")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.54, 0.62, 0.68, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+horizontal_alignment = 1
+
+[node name="InstructionLabel" type="Label" parent="RootContainer/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+text = ""
+theme_override_fonts/font = ExtResource("2_inter")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.86, 0.90, 0.92, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+horizontal_alignment = 1
+
+[node name="ProgressRow" type="HBoxContainer" parent="RootContainer/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+visible = false
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="FeedbackLabel" type="Label" parent="RootContainer/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "TRY AGAIN!"
+theme_override_fonts/font = ExtResource("3_bulletin")
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.76, 0.22, 0.22, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+horizontal_alignment = 1
+modulate = Color(1, 1, 1, 0)

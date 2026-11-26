@@ -109,6 +109,11 @@ var current_battery: float = 100.0
 var spare_batteries: int = 0
 var has_flashlight: bool = false
 var _flashlight_instruction_completed: bool = false
+var has_screwdriver: bool = false
+
+## Set true during a QTE to block movement. Mouse look is intentionally
+## kept active so the player can watch Matthias during the fuse repair.
+var _qte_active: bool = false
 
 # Flashlight settings
 var flashlight_offset := Vector3(0.28, -0.22, -0.45)
@@ -274,6 +279,16 @@ func on_enemy_active_chase_started() -> void:
 
 func set_room3_cutscene_active(active: bool) -> void:
 	_room3_cutscene_active = active
+
+
+func collect_screwdriver() -> void:
+	has_screwdriver = true
+
+
+func set_qte_active(active: bool) -> void:
+	_qte_active = active
+	if active:
+		velocity = Vector3.ZERO
 
 
 func request_door3_peek_tutorial() -> void:
@@ -652,6 +667,19 @@ func _physics_process(delta: float) -> void:
 		return
 	_apply_pending_mouse_look()
 	_check_first_enemy_sighting(delta)
+
+	# QTE active: freeze movement but allow mouse look so the player can
+	# watch Matthias. Gravity still acts so we don't float off the floor.
+	if _qte_active:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if is_on_floor():
+			velocity.y = 0.0
+		else:
+			velocity += get_gravity() * delta
+		move_and_slide()
+		_update_landing_camera_impact(delta)
+		return
 
 	# Flashlight toggle (disabled until flashlight is picked up)
 	if has_flashlight and Input.is_action_just_pressed("Light"):

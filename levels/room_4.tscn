@@ -16,6 +16,8 @@
 [ext_resource type="Script" uid="uid://do6fqo43h6osr" path="res://levels/room4_sequence.gd" id="14_room4_sequence"]
 [ext_resource type="Script" uid="uid://blnlm781tv14v" path="res://levels/room4_fuse_panel.gd" id="15_room4_fuse_panel"]
 [ext_resource type="AudioStream" uid="uid://ceqma7ectf8hx" path="res://assets/sounds/blackout_power_down.wav" id="16_blackout_sfx"]
+[ext_resource type="Script" path="res://levels/room4_door_blocker.gd" id="17_door_blocker"]
+[ext_resource type="PackedScene" path="res://scenes/room4_qte_ui.tscn" id="18_qte_ui"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_toyot"]
 albedo_texture = ExtResource("4_h2eug")
@@ -840,6 +842,9 @@ size = Vector3(0.9169922, 0.5936279, 1.0209961)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_Room4BlackoutTrigger"]
 size = Vector3(3.5, 3, 2.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_DoorBlocker"]
+size = Vector3(0.6, 1.8, 0.1)
 
 [node name="Room4" type="Node3D" unique_id=1343918982]
 script = ExtResource("14_room4_sequence")
@@ -2060,6 +2065,15 @@ shape = SubResource("BoxShape3D_Room4BlackoutTrigger")
 [node name="BlackoutSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("16_blackout_sfx")
 volume_db = -3.0
+
+[node name="Room4QteUI" parent="." instance=ExtResource("18_qte_ui")]
+
+[node name="DoorBlocker" type="StaticBody3D" parent="." unique_id=491827364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.871867, 2.9, -4.595587)
+script = ExtResource("17_door_blocker")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DoorBlocker"]
+shape = SubResource("BoxShape3D_DoorBlocker")
 
 [editable path="room2_shell"]
 [editable path="room4_props"]

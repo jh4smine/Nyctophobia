@@ -87,9 +87,6 @@ extends Node
 @export_range(0.2, 4.0, 0.1) var death_text_blood_fade_duration: float = 1.4
 ## Font size for the "You are dead" heading.
 @export_range(24, 200, 2) var death_label_font_size: int = 76
-## If true, EXIT returns to main_menu.tscn; if false, quits the application.
-@export var exit_returns_to_main_menu: bool = true
-
 # ---------------------------------------------------------------------------
 # Assets & Constants (all verified in res://)
 # ---------------------------------------------------------------------------
@@ -106,6 +103,7 @@ const UI_CLICK_SOUND_PATH:     String = "res://assets/sounds/click_button.mp3"
 const HORROR_SHADER_PATH:      String = "res://player/first_chase_sprint_tutorial.gdshader"
 const DEATH_FONT_PATH:         String = "res://assets/UI/font/bulletinV1.ttf"
 const MENU_FONT_PATH:          String = "res://assets/UI/font/Inter-Variable.ttf"
+const NEW_GAME_SCENE_PATH:     String = "res://cutscenes/first_cut_scene.tscn"
 const MAIN_MENU_SCENE_PATH:    String = "res://scenes/main_menu.tscn"
 const HEAD_BONE_CANDIDATES:    Array[String] = ["Bone.014_05", "Bone.013_04", "Head", "head"]
 
@@ -987,25 +985,21 @@ func _activate_menu_button(idx: int) -> void:
 func _on_continue_pressed() -> void:
 	if not _menu_ready or _action_taken:
 		return
-	var current_scene: Node = get_tree().current_scene
-	var scene_path: String  = current_scene.scene_file_path if current_scene != null else ""
 	await _prepare_scene_exit()
-	_transition_to_scene(scene_path, true)
+	_transition_to_scene(NEW_GAME_SCENE_PATH, true)
 
 
 func _on_exit_pressed() -> void:
 	if not _menu_ready or _action_taken:
 		return
 	await _prepare_scene_exit()
-	if exit_returns_to_main_menu:
-		_transition_to_scene(MAIN_MENU_SCENE_PATH, false)
-	else:
-		get_tree().quit()
+	_transition_to_scene(MAIN_MENU_SCENE_PATH)
 
 
 func _prepare_scene_exit() -> void:
 	_action_taken = true
 	_menu_ready   = false
+	_sequence_running = false
 	set_process_input(false)
 	for button: Button in _menu_buttons:
 		button.disabled = true
@@ -1015,8 +1009,11 @@ func _prepare_scene_exit() -> void:
 
 	# Clear any lingering task/caption banners carried in the autoload.
 	var captions: Node = get_node_or_null("/root/Captions")
-	if captions != null and captions.has_method(&"clear_task"):
-		captions.call(&"clear_task")
+	if captions != null:
+		if captions.has_method(&"clear_task"):
+			captions.call(&"clear_task")
+		if captions.has_method(&"clear_caption"):
+			captions.call(&"clear_caption")
 
 	# Fade the title and buttons cleanly into pure black before scene transition.
 	if is_instance_valid(_menu_root):
@@ -1025,19 +1022,34 @@ func _prepare_scene_exit() -> void:
 		_track_tween(out_tween)
 		await out_tween.finished
 
+	# The death HUD is parented to SceneTree.root so it survives level changes.
+	# Remove it before SceneTransition fades so its black overlay cannot cover the menu.
+	_sequence_running = false
+	_kill_active_tweens()
+	if _selection_tween != null and _selection_tween.is_running():
+		_selection_tween.kill()
+	for sfx: AudioStreamPlayer in _sfx_players:
+		if is_instance_valid(sfx):
+			sfx.stop()
+	if is_instance_valid(_hover_audio):
+		_hover_audio.stop()
+	if is_instance_valid(_face_light):
+		_face_light.queue_free()
+	if is_instance_valid(_death_canvas):
+		_death_canvas.visible = false
+		_death_canvas.queue_free()
+	Engine.time_scale = 1.0
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
-func _transition_to_scene(target_path: String, fallback_reload: bool) -> void:
+
+func _transition_to_scene(target_path: String, play_basement_sound: bool = false) -> void:
 	var scene_transition: Node = get_node_or_null("/root/SceneTransition")
 	if not target_path.is_empty():
 		if scene_transition != null and scene_transition.has_method(&"change_scene_with_fade"):
 			# SceneTransition outlives the freed level and smoothly fades back in after reload.
-			scene_transition.call(&"change_scene_with_fade", target_path, false)
+			scene_transition.call(&"change_scene_with_fade", target_path, play_basement_sound)
 			return
 		get_tree().change_scene_to_file(target_path)
-		return
-
-	if fallback_reload:
-		get_tree().reload_current_scene()
 
 
 # ---------------------------------------------------------------------------
