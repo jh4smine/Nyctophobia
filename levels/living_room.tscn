@@ -1440,6 +1440,7 @@ transform = Transform3D(-0.07000005, 0, 0, 0, -0.00074029755, 0.019999968, 0, -0
 
 [node name="Cube_007" parent="living_room" index="25" unique_id=911518443]
 transform = Transform3D(3.0487685, 0, 0, 0, 0.07877481, 0, 0, 0, 1.240817, 5.0051045, 0.009399742, -0.24143893)
+visible = false
 
 [node name="StaticBody3D" type="StaticBody3D" parent="living_room/Cube_010" parent_id_path=PackedInt32Array(246972804, 1414390503) index="0" unique_id=605826156]
 
