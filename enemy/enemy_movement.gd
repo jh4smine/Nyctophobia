@@ -9,11 +9,6 @@ extends CharacterBody3D
 @export_range(0.1, 20.0, 0.1) var horizontal_deceleration: float = 5.0
 @export_range(30.0, 360.0, 5.0) var turn_speed_degrees: float = 180.0
 @export_range(0.1, 1.0, 0.05) var step_up_height: float = 0.35
-## Lets pursuit finish before the enemy body collides with the player's body.
-@export_range(0.5, 2.0, 0.05) var chase_target_desired_distance: float = 0.85
-@export_group("Diagnostics")
-## Enables navigation, collision, door, and recovery traces for this enemy.
-@export var debug_navigation_trace: bool = false
 
 const TARGET_CHANGE_EPSILON: float = 0.1
 const SETTLED_SPEED_THRESHOLD: float = 0.05
@@ -35,7 +30,6 @@ enum DoorwayStage { NONE, BACK_OUT, ALIGN, FACE_TRAVERSE, TRAVERSE }
 @onready var navigation_agent: NavigationAgent3D = $NavigationAgent3D
 
 var _door_body_shape: CollisionShape3D
-var _default_target_desired_distance: float = 0.6
 var _has_destination: bool = false
 var _destination_reached: bool = false
 var _destination_failed: bool = false
@@ -83,7 +77,6 @@ var _trace_last_partial_block_snapshot_msec: int = 0
 
 func _ready() -> void:
 	floor_snap_length = maxf(floor_snap_length, step_up_height + 0.05)
-	_default_target_desired_distance = navigation_agent.target_desired_distance
 	_door_body_shape = get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if _door_body_shape == null or _door_body_shape.shape == null:
 		push_warning("Enemy door approach detection needs the existing CollisionShape3D.")
@@ -162,8 +155,7 @@ func _physics_process(delta: float) -> void:
 
 ## Starts moving toward a world-space position using the NavigationAgent3D path.
 func _trace(event: String) -> void:
-	if debug_navigation_trace:
-		print("[EnemyMovement] %s" % event)
+	pass
 
 
 func _trace_state_name() -> String:
@@ -541,16 +533,9 @@ func move_to(target_position: Vector3, reason: String = "unspecified") -> void:
 	navigation_agent.target_position = target_position
 
 
-## Selects pursuit speed and an arrival radius that clears the player's collision body.
+## Selects the higher speed cap used during pursuit without changing current velocity.
 func set_chase_mode(enabled: bool) -> void:
 	_chase_mode = enabled
-	if not is_instance_valid(navigation_agent):
-		return
-	navigation_agent.target_desired_distance = (
-		maxf(_default_target_desired_distance, chase_target_desired_distance)
-		if enabled
-		else _default_target_desired_distance
-	)
 
 
 ## Sustained flashlight discomfort eases forward pressure without stopping pursuit.

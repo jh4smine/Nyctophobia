@@ -29,9 +29,6 @@ enum SoundTier { NONE, FAINT, CLEAR, URGENT }
 @export_range(0.0, 100.0, 1.0) var hallway_territory_weight: float = 5.0
 @export_range(0.1, 2.0, 0.1) var chase_repath_distance: float = 0.6
 @export_range(0.0, 1.0, 0.05) var chase_sight_loss_grace: float = 0.35
-@export_group("Diagnostics")
-## Enables state, destination, stalking, and flashlight recovery traces for this enemy.
-@export var debug_ai_trace: bool = false
 @export_group("Visible Chase Prediction")
 @export_range(0.1, 0.8, 0.05) var chase_prediction_horizon: float = 0.35
 @export_range(0.0, 2.0, 0.1) var chase_prediction_max_distance: float = 1.2
@@ -858,8 +855,7 @@ func _play_flashlight_feedback_cue() -> void:
 
 
 func _trace(event: String) -> void:
-	if debug_ai_trace:
-		print("[EnemyAI] %s" % event)
+	pass
 
 
 ## Human-readable console output for key AI events. Always prints.
