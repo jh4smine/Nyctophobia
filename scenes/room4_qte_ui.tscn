@@ -1,78 +1,358 @@
 [gd_scene load_steps=6 format=3 uid="uid://room4_qte_ui"]
 
 [ext_resource type="Script" path="res://scripts/room4_qte_ui.gd" id="1_qteui"]
-[ext_resource type="FontFile" path="res://assets/UI/font/Inter-Variable.ttf" id="2_inter"]
-[ext_resource type="FontFile" path="res://assets/UI/font/bulletinV1.ttf" id="3_bulletin"]
+[ext_resource type="FontFile" uid="uid://m3hdoorn6vh8" path="res://assets/UI/font/bulletinV1.ttf" id="2_bulletin"]
+[ext_resource type="AudioStream" path="res://assets/sounds/click_button.mp3" id="3_click"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_trans"]
-bg_color = Color(0, 0, 0, 0)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_OuterPanel"]
+bg_color = Color(0.015, 0.02, 0.028, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.76, 0.1, 0.1, 0.88)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.78, 0.06, 0.06, 0.45)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_MeterTrack"]
+bg_color = Color(0.03, 0.04, 0.055, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.65, 0.1, 0.1, 0.7)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="Room4QteUI" type="CanvasLayer"]
 layer = 10
 script = ExtResource("1_qteui")
 
+[node name="ScreenFlash" type="ColorRect" parent="."]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
 [node name="RootContainer" type="Control" parent="."]
+modulate = Color(1, 1, 1, 0)
 layout_mode = 3
 anchors_preset = 8
 anchor_left = 0.5
-anchor_top = 0.5
+anchor_top = 0.72
 anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -260.0
-offset_top = 140.0
-offset_right = 260.0
-offset_bottom = 260.0
+anchor_bottom = 0.72
+offset_left = -208.0
+offset_top = -72.0
+offset_right = 208.0
+offset_bottom = 72.0
 grow_horizontal = 2
 grow_vertical = 2
-modulate = Color(1, 1, 1, 0)
+pivot_offset = Vector2(208, 72)
+mouse_filter = 2
 
-[node name="VBox" type="VBoxContainer" parent="RootContainer"]
+[node name="OuterPanel" type="Panel" parent="RootContainer"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_OuterPanel")
+
+[node name="VBox" type="VBoxContainer" parent="RootContainer/OuterPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 10.0
+offset_right = -14.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="MeterHeader" type="HBoxContainer" parent="RootContainer/OuterPanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="StageLabel" type="Label" parent="RootContainer/VBox"]
+[node name="MeterPromptLabel" type="Label" parent="RootContainer/OuterPanel/VBox/MeterHeader"]
 layout_mode = 2
-size_flags_horizontal = 4
-text = "STAGE  1 / 3"
-theme_override_fonts/font = ExtResource("2_inter")
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.54, 0.62, 0.68, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-horizontal_alignment = 1
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.9, 0.86, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("2_bulletin")
+theme_override_font_sizes/font_size = 13
+text = "LEFT CLICK ON RED"
 
-[node name="InstructionLabel" type="Label" parent="RootContainer/VBox"]
+[node name="HitPips" type="HBoxContainer" parent="RootContainer/OuterPanel/VBox/MeterHeader"]
 layout_mode = 2
-size_flags_horizontal = 4
-text = ""
-theme_override_fonts/font = ExtResource("2_inter")
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.86, 0.90, 0.92, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-horizontal_alignment = 1
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 5
+alignment = 1
 
-[node name="ProgressRow" type="HBoxContainer" parent="RootContainer/VBox"]
+[node name="HitsLabel" type="Label" parent="RootContainer/OuterPanel/VBox/MeterHeader"]
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.92, 0.24, 0.24, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("2_bulletin")
+theme_override_font_sizes/font_size = 16
+text = "HITS: 0/3"
+horizontal_alignment = 2
+
+[node name="MeterPanel" type="Panel" parent="RootContainer/OuterPanel/VBox"]
+custom_minimum_size = Vector2(388, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_MeterTrack")
+
+[node name="TrackArea" type="Control" parent="RootContainer/OuterPanel/VBox/MeterPanel"]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 1.0
+offset_top = 1.0
+offset_right = -1.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="QuarterTickLeft" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.25
+anchor_right = 0.25
+anchor_bottom = 1.0
+offset_left = -0.5
+offset_top = 6.0
+offset_right = 0.5
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.42, 0.52, 0.59, 0.16)
+
+[node name="CenterTick" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -0.5
+offset_top = 3.0
+offset_right = 0.5
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.48, 0.58, 0.64, 0.25)
+
+[node name="QuarterTickRight" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.75
+anchor_right = 0.75
+anchor_bottom = 1.0
+offset_left = -0.5
+offset_top = 6.0
+offset_right = 0.5
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.42, 0.52, 0.59, 0.16)
+
+[node name="TargetGlow" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
+layout_mode = 0
+offset_left = 112.0
+offset_top = -4.0
+offset_right = 180.0
+offset_bottom = 32.0
+mouse_filter = 2
+color = Color(0.9, 0.08, 0.08, 0.34)
+
+[node name="TargetZone" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
+layout_mode = 0
+offset_left = 120.0
+offset_right = 172.0
+offset_bottom = 28.0
+mouse_filter = 2
+color = Color(0.86, 0.1, 0.1, 0.95)
+
+[node name="TopAccent" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea/TargetZone"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 2.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(1, 0.62, 0.62, 0.9)
+
+[node name="BottomAccent" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea/TargetZone"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(1, 0.62, 0.62, 0.9)
+
+[node name="LeftEdge" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea/TargetZone"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.72, 0.72, 0.75)
+
+[node name="RightEdge" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea/TargetZone"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -1.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.72, 0.72, 0.75)
+
+[node name="TrackFlash" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Needle" type="Control" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
+layout_mode = 0
+offset_right = 8.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="NeedleGlow" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea/Needle"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.95, 0.8, 0.28)
+
+[node name="DarkEdgeLeft" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea/Needle"]
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -2.5
+offset_right = -1.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Core" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea/Needle"]
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -1.5
+offset_right = 1.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.98, 0.92, 1)
+
+[node name="DarkEdgeRight" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea/Needle"]
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 1.5
+offset_right = 2.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="InstructionLabel" type="Label" parent="RootContainer/OuterPanel/VBox"]
 visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.86, 0.88, 0.88, 1)
+theme_override_colors/font_shadow_color = Color(0.02, 0.02, 0.02, 0.85)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = ExtResource("2_bulletin")
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="ProgressRow" type="HBoxContainer" parent="RootContainer/OuterPanel/VBox"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
 theme_override_constants/separation = 4
 alignment = 1
 
-[node name="FeedbackLabel" type="Label" parent="RootContainer/VBox"]
+[node name="FeedbackSlot" type="Control" parent="RootContainer/OuterPanel/VBox"]
+custom_minimum_size = Vector2(388, 28)
 layout_mode = 2
-size_flags_horizontal = 4
-text = "TRY AGAIN!"
-theme_override_fonts/font = ExtResource("3_bulletin")
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.76, 0.22, 0.22, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-horizontal_alignment = 1
+mouse_filter = 2
+
+[node name="FeedbackLabel" type="Label" parent="RootContainer/OuterPanel/VBox/FeedbackSlot"]
 modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.95, 0.2, 0.2, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("2_bulletin")
+theme_override_font_sizes/font_size = 18
+text = "TRY AGAIN!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HitSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_click")
+volume_db = -3.0
+bus = "Master"

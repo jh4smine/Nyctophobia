@@ -289,6 +289,14 @@ func set_qte_active(active: bool) -> void:
 	_qte_active = active
 	if active:
 		velocity = Vector3.ZERO
+	if _death_frozen:
+		return
+	var interaction_ray := get_node_or_null("Head/CameraEffectsPivot/Camera/RayCast3D") as Node
+	if interaction_ray != null:
+		interaction_ray.set_process(not active)
+	var interaction_prompt := get_node_or_null("InteractionPrompt") as CanvasLayer
+	if interaction_prompt != null:
+		interaction_prompt.visible = not active
 
 
 func request_door3_peek_tutorial() -> void:
@@ -480,10 +488,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not is_looking_behind:
 		_pending_mouse_motion += event.relative
 
-	# Left mouse button: collect the closest battery within reach.
+	# Left mouse button: collect the closest battery within reach (suppressed during QTE).
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not event.is_echo():
-			pickup_battery()
+			if not _qte_active:
+				pickup_battery()
 
 	# R key: consume one spare battery and refill the flashlight.
 	if event is InputEventKey:

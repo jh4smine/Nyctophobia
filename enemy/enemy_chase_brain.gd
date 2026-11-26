@@ -359,10 +359,8 @@ func _physics_process(delta: float) -> void:
 			var to_player: Vector3 = player.global_position - _enemy.global_position
 			to_player.y = 0.0
 			if to_player.length_squared() > 0.001:
-				var target_basis: Basis = Basis.looking_at(to_player.normalized(), Vector3.UP)
-				_enemy.global_transform.basis = _enemy.global_transform.basis.slerp(
-					target_basis, clampf(delta * 6.0, 0.0, 1.0)
-				)
+				var target_yaw: float = atan2(-to_player.x, -to_player.z)
+				_enemy.rotation.y = rotate_toward(_enemy.rotation.y, target_yaw, deg_to_rad(240.0) * delta)
 		return
 	_flashlight_stagger_cooldown_remaining = maxf(0.0, _flashlight_stagger_cooldown_remaining - delta)
 	_flashlight_retreat_cooldown_remaining = maxf(0.0, _flashlight_retreat_cooldown_remaining - delta)
@@ -479,9 +477,17 @@ func begin_scripted_watching_encounter() -> void:
 		return
 	_scripted_watching_active = true
 	_cancel_stalking()
-	_enemy.call(&"stop_moving")
-	# Keep in PATROL so the normal CHASE transition path will be blocked below.
-	if _state == BehaviorState.CHASE:
+	_cancel_observation()
+	_investigation_active = false
+	_flashlight_reaction_active = false
+	_flashlight_stagger_remaining = 0.0
+	_flashlight_retreat_remaining = 0.0
+	_flashlight_retreat_route_pending = false
+	_flashlight_close_patrol_break_pending = false
+	_current_target = null
+	_enemy.call(&"stop_moving", true)
+	# Keep in PATROL so the normal CHASE transition path stays suppressed.
+	if _state != BehaviorState.PATROL:
 		_set_behavior_state(BehaviorState.PATROL, "scripted_watching_started")
 	print("[AI] SCRIPTED_WATCHING: Encounter started — Matthias is watching the player.")
 
@@ -492,6 +498,17 @@ func end_scripted_watching_encounter() -> void:
 		return
 	_scripted_watching_active = false
 	print("[AI] SCRIPTED_WATCHING: Encounter ended — normal AI restored.")
+	# If the player is still directly visible when the escape window ends,
+	# resume chase cleanly without waiting for a fresh detection edge.
+	if chase_enabled and _perception != null:
+		for candidate: Node in get_tree().get_nodes_in_group(&"player"):
+			if not candidate is Node3D or not is_instance_valid(candidate):
+				continue
+			var candidate_node := candidate as Node3D
+			if bool(_perception.call(&"is_target_visible", candidate_node)):
+				var last_pos: Vector3 = _perception.call(&"get_last_visible_position", candidate_node)
+				_start_chase_from_confirmed_target(candidate_node, last_pos)
+				break
 
 
 func is_flashlight_exposure_available() -> bool:
@@ -499,6 +516,7 @@ func is_flashlight_exposure_available() -> bool:
 		_enemy != null
 		and is_instance_valid(_enemy)
 		and _enemy.is_visible_in_tree()
+		and not _scripted_watching_active
 		and not _is_phase6b_stalk_mode()
 	)
 
@@ -2982,6 +3000,8 @@ func _clear_search_plan(clear_sound_hint: bool = true) -> void:
 
 ## Milestone 3.1: Triggered when visual awareness passes the suspicion threshold.
 func _on_target_suspicious(target: Node3D, approximate_position: Vector3) -> void:
+	if _scripted_watching_active:
+		return
 	if _flashlight_patrol_break_remaining > 0.0:
 		return
 	if _state == BehaviorState.PATROL:
@@ -3010,6 +3030,8 @@ func _on_target_suspicious(target: Node3D, approximate_position: Vector3) -> voi
 
 ## Milestone 3.1: Triggered when player breaks line of sight after being glimpsed suspiciously.
 func _on_target_suspicion_lost(target: Node3D, last_seen_position: Vector3) -> void:
+	if _scripted_watching_active:
+		return
 	if _flashlight_patrol_break_remaining > 0.0:
 		return
 	if _state == BehaviorState.PATROL:
@@ -3030,6 +3052,8 @@ func _on_target_suspicion_lost(target: Node3D, last_seen_position: Vector3) -> v
 		_log("Suspicious movement vanished into hiding — investigating spot...")
 		_begin_investigation("suspicious_glimpse")
 func _on_target_detected(target: Node3D) -> void:
+	if _scripted_watching_active:
+		return
 	if not chase_enabled or target == null:
 		return
 	if _flashlight_patrol_break_remaining > 0.0:
@@ -3183,6 +3207,8 @@ func _remember_accepted_sound(heard_point: Vector3, tier: SoundTier) -> void:
 
 
 func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
+	if _scripted_watching_active:
+		return
 	if not _navigation_ready:
 		_trace("SOUND_IGNORED reason=navigation_not_ready approximate_source=%s" % approximate_position)
 		return
