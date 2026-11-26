@@ -8,7 +8,7 @@ var _skip_prompt: Node
 func _ready() -> void:
 	_skip_prompt = CUTSCENE_SKIP_PROMPT.new()
 	add_child(_skip_prompt)
-	_skip_prompt.setup(anim, "res://cutscenes/second_cut_scene.tscn")
+	_skip_prompt.setup(anim, "res://cutscenes/second_cut_scene.tscn", 2.0)
 	anim.animation_finished.connect(_on_finished)
 	anim.play("camera_cuts")
 

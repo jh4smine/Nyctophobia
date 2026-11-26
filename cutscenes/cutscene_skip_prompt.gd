@@ -8,24 +8,39 @@ const PROMPT_FADE_SECONDS: float = 1.4
 var _animation_player: AnimationPlayer
 var _next_scene_path: String
 var _skip_callback: Callable = Callable()
+var _skip_available: bool = false
 var _transitioning: bool = false
 var _prompt_label: Label
 var _prompt_tween: Tween
 
 
-func setup(animation_player: AnimationPlayer, next_scene_path: String) -> void:
+func setup(
+	animation_player: AnimationPlayer,
+	next_scene_path: String,
+	prompt_delay_seconds: float = 0.0
+) -> void:
 	_animation_player = animation_player
 	_next_scene_path = next_scene_path
-	_build_prompt()
+	_show_prompt_after_delay(prompt_delay_seconds)
 
 
 func setup_for_callback(callback: Callable) -> void:
 	_skip_callback = callback
+	_skip_available = true
+	_build_prompt()
+
+
+func _show_prompt_after_delay(delay_seconds: float) -> void:
+	if delay_seconds > 0.0:
+		await get_tree().create_timer(delay_seconds).timeout
+	if not is_inside_tree() or _transitioning:
+		return
+	_skip_available = true
 	_build_prompt()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _transitioning:
+	if not _skip_available or _transitioning:
 		return
 	if not event is InputEventKey:
 		return
@@ -100,6 +115,7 @@ func _skip_to_next_scene() -> void:
 
 func _on_transition_failed() -> void:
 	_transitioning = false
+	_skip_available = true
 	if is_instance_valid(_animation_player):
 		_animation_player.play(_animation_player.current_animation)
 	if is_instance_valid(_prompt_label):
