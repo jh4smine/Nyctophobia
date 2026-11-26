@@ -75,13 +75,34 @@ func _play_peek_cutscene(player: Node3D) -> void:
 		push_warning("Room3Cutscene: Missing active Camera3D or Enemy node.")
 		return
 
+	if player.has_method(&"set_room3_cutscene_active"):
+		player.call(&"set_room3_cutscene_active", true)
+	# Keep the player's reached hide position. The Area3D origin is at floor
+	# height for overlap detection, not at the CharacterBody3D root height.
+	if player is CharacterBody3D:
+		(player as CharacterBody3D).velocity = Vector3.ZERO
 	player.set_physics_process(false)
 	player.set_process_unhandled_input(false)
 
 	var saved_cam_parent := cam.get_parent()
 	var saved_cam_transform := cam.transform
 
+	var chase_brain := enemy.get_node_or_null("ChaseBrain")
+	var perception := enemy.get_node_or_null("Perception") as Area3D
+	var enemy_was_physics_processing := enemy.is_physics_processing()
+	var chase_brain_was_physics_processing := chase_brain != null and chase_brain.is_physics_processing()
+	var perception_was_physics_processing := perception != null and perception.is_physics_processing()
+	var perception_was_monitoring := perception != null and perception.monitoring
 	enemy.set_physics_process(false)
+	if chase_brain != null:
+		chase_brain.set_physics_process(false)
+	if perception != null:
+		perception.set_physics_process(false)
+		perception.set_deferred(&"monitoring", false)
+	if chase_brain != null and chase_brain.has_method(&"reset_for_scripted_cutscene"):
+		chase_brain.call(&"reset_for_scripted_cutscene")
+	if enemy is CharacterBody3D:
+		(enemy as CharacterBody3D).velocity = Vector3.ZERO
 	if _enemy_start != null:
 		enemy.global_position = _enemy_start.global_position
 	enemy.visible = true
@@ -128,7 +149,16 @@ func _play_peek_cutscene(player: Node3D) -> void:
 
 	player.set_physics_process(true)
 	player.set_process_unhandled_input(true)
-	enemy.set_physics_process(true)
+	if player.has_method(&"set_room3_cutscene_active"):
+		player.call(&"set_room3_cutscene_active", false)
+	if enemy is CharacterBody3D:
+		(enemy as CharacterBody3D).velocity = Vector3.ZERO
+	enemy.set_physics_process(enemy_was_physics_processing)
+	if chase_brain != null:
+		chase_brain.set_physics_process(chase_brain_was_physics_processing)
+	if perception != null:
+		perception.set_physics_process(perception_was_physics_processing)
+		perception.set_deferred(&"monitoring", perception_was_monitoring)
 
 	if seq == null or not seq.has_method(&"on_room3_peek_cutscene_done"):
 		await Captions.show_caption(fallback_after_peek_caption, 2.2)

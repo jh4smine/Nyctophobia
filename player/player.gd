@@ -142,6 +142,7 @@ var _walking_footstep_max_db: float = 3.0
 var _first_enemy_encounter_sound_played: bool = false
 var _first_enemy_sight_check_timer: float = 0.0
 var _first_chase_sprint_tutorial_started: bool = false
+var _room3_cutscene_active: bool = false
 var _slow_walk_state_active: bool = false
 var _normal_camera_fov: float = 0.0
 var _sprint_fov_active: bool = false
@@ -264,11 +265,15 @@ func freeze_for_death() -> void:
 
 
 func on_enemy_active_chase_started() -> void:
-	if _first_chase_sprint_tutorial_started:
+	if _first_chase_sprint_tutorial_started or _room3_cutscene_active:
 		return
 	_first_chase_sprint_tutorial_started = true
 	if is_instance_valid(_cinematic_tutorial_controller):
 		_cinematic_tutorial_controller.call(&"activate")
+
+
+func set_room3_cutscene_active(active: bool) -> void:
+	_room3_cutscene_active = active
 
 
 func request_door3_peek_tutorial() -> void:

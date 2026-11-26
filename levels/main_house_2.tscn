@@ -16,7 +16,6 @@
 [ext_resource type="AudioStream" uid="uid://buodbrnpoo8jm" path="res://assets/sounds/radiostatic.mp3" id="13_nqbi4"]
 [ext_resource type="Script" uid="uid://c28yc2wg1q6uy" path="res://scripts/props/light_switch.gd" id="14_aw1qi"]
 [ext_resource type="AudioStream" uid="uid://dx70orfwdnas2" path="res://assets/sounds/switch .mp3" id="15_hhhwx"]
-[ext_resource type="Script" path="res://levels/room3_slow_walk_tutorial_trigger.gd" id="41_room3_slow_walk"]
 [ext_resource type="PackedScene" uid="uid://54lwnfm5iyca" path="res://scenes/battery_meter.tscn" id="17_s40w4"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_ktb4s"]
@@ -44,9 +43,6 @@ size = Vector3(1.8780518, 1, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_u0ya7"]
 size = Vector3(1.5, 1, 1)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_Room3SlowWalkTutorial"]
-size = Vector3(3, 2.5, 3)
 
 [node name="MainHouseNew" type="Node3D" unique_id=1979598751]
 script = ExtResource("1_ktd0r")
@@ -108,14 +104,6 @@ transform = Transform3D(1, -5.684342e-14, 0, -4.5474735e-13, 1, 0, 0, 0, 1.00000
 
 [node name="Room3" parent="NavigationRegion3D" unique_id=1588537094 instance=ExtResource("6_aw1qi")]
 transform = Transform3D(1, -5.684342e-14, -2.3283064e-10, -1.364242e-12, 1, 0, 0, 0, 1.0000004, 14.990859, -4.468329, -20.723177)
-
-[node name="Room3SlowWalkTutorialTrigger" type="Area3D" parent="."]
-position = Vector3(19, -2, -14)
-collision_layer = 0
-script = ExtResource("41_room3_slow_walk")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Room3SlowWalkTutorialTrigger"]
-shape = SubResource("BoxShape3D_Room3SlowWalkTutorial")
 
 [node name="Room4" type="Node3D" parent="NavigationRegion3D" unique_id=703337321]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9391241, -5.120779, -15.059895)

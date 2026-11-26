@@ -437,6 +437,16 @@ func get_current_target() -> Node3D:
 	return _current_target
 
 
+func reset_for_scripted_cutscene() -> void:
+	_current_target = null
+	_has_last_known_position = false
+	_last_known_position = Vector3.ZERO
+	_memory_confidence = 0.0
+	_memory_age = 0.0
+	_set_behavior_state(BehaviorState.PATROL, "scripted_cutscene")
+	_enemy.call(&"stop_moving")
+
+
 func is_flashlight_exposure_available() -> bool:
 	return (
 		_enemy != null
