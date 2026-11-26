@@ -24,11 +24,20 @@ var _elapsed:  float = 0.0
 
 var _qte_ui:    Node = null
 var _door5:     Node = null   # Door5 (door.gd instance)
-var _fuse_panel: Node = null  # room4_fuse_panel
+var _door5_navigation_link: NavigationLink3D
 
 
 func _ready() -> void:
 	set_process(false)
+	_door5_navigation_link = get_tree().root.find_child("Door5NavigationLink", true, false) as NavigationLink3D
+	_set_door5_navigation_link_enabled(false)
+
+
+func _set_door5_navigation_link_enabled(enabled: bool) -> void:
+	if not is_instance_valid(_door5_navigation_link):
+		_door5_navigation_link = get_tree().root.find_child("Door5NavigationLink", true, false) as NavigationLink3D
+	if is_instance_valid(_door5_navigation_link):
+		_door5_navigation_link.enabled = enabled
 
 
 func _find_dependencies() -> void:
@@ -37,12 +46,6 @@ func _find_dependencies() -> void:
 
 	# Door5 by unique_id group or name.
 	_door5 = get_tree().current_scene.find_child("Door5", true, false)
-
-	# Fuse panel — first node with the script.
-	for n: Node in get_tree().current_scene.find_children("*", "StaticBody3D", true, false):
-		if n.get_script() != null and n.get_script().resource_path.contains("room4_fuse_panel"):
-			_fuse_panel = n
-			break
 
 	# Lock Door5 so it cannot be opened while the blocker is present.
 	if _door5 != null and _door5.has_method(&"should_show_interaction_prompt"):
@@ -63,10 +66,6 @@ func interact(_interactor: Node = null) -> void:
 	if _done or _active:
 		return
 	_find_dependencies()
-
-	# Notify fuse panel that the door QTE is starting.
-	if _fuse_panel != null and _fuse_panel.has_method(&"set_door_qte_active"):
-		_fuse_panel.call(&"set_door_qte_active", true)
 
 	_active  = true
 	_clicks  = 0
@@ -127,10 +126,7 @@ func _on_success() -> void:
 	# Unlock Door5.
 	if _door5 != null:
 		_door5.set(&"interactable", true)
-
-	# Notify fuse panel.
-	if _fuse_panel != null and _fuse_panel.has_method(&"set_door_qte_active"):
-		_fuse_panel.call(&"set_door_qte_active", false)
+	_set_door5_navigation_link_enabled(true)
 
 	Captions.show_task("FIND THE WAY OUT")
 

@@ -24,16 +24,29 @@ func _ready() -> void:
 	add_child(_transition_audio)
 
 
-func change_scene_with_fade(scene_path: String, play_basement_sound: bool = false) -> void:
+func change_scene_with_fade(
+	scene_path: String,
+	play_basement_sound: bool = false,
+	flush_lights_before_change: bool = false
+) -> void:
 	if _transition_running:
 		return
 	_transition_running = true
 	if play_basement_sound:
 		_transition_audio.play()
 	await _fade_to(1.0)
+	var previous_light_states: Array[Dictionary] = []
+	if flush_lights_before_change:
+		previous_light_states = _disable_current_scene_lights()
+		# Godot 4.7.1 logged a renderer crash while unpairing gameplay lights and
+		# geometry during this transition. Let the light updates process and flush them
+		# before SceneTree frees the old scene.
+		await get_tree().process_frame
+		RenderingServer.force_sync()
 	var change_error := get_tree().change_scene_to_file(scene_path)
 	if change_error != OK:
 		push_error("Scene transition failed for %s (error %d)." % [scene_path, change_error])
+		_restore_scene_lights(previous_light_states)
 		await _fade_to(0.0)
 		_transition_audio.stop()
 		_transition_running = false
@@ -50,3 +63,32 @@ func _fade_to(target_alpha: float) -> void:
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_property(_fade_rect, "modulate:a", target_alpha, FADE_DURATION)
 	await tween.finished
+
+
+func _disable_current_scene_lights() -> Array[Dictionary]:
+	var previous_states: Array[Dictionary] = []
+	var current_scene := get_tree().current_scene
+	if current_scene == null:
+		return previous_states
+
+	for node: Node in current_scene.find_children("*", "Light3D", true, false):
+		var light := node as Light3D
+		if light == null:
+			continue
+		previous_states.append({
+			"light": light,
+			"visible": light.visible,
+			"cull_mask": light.light_cull_mask,
+		})
+		light.visible = false
+		light.light_cull_mask = 0
+	return previous_states
+
+
+func _restore_scene_lights(previous_states: Array[Dictionary]) -> void:
+	for state: Dictionary in previous_states:
+		var light := state.get("light") as Light3D
+		if not is_instance_valid(light):
+			continue
+		light.visible = bool(state.get("visible", true))
+		light.light_cull_mask = int(state.get("cull_mask", 1))

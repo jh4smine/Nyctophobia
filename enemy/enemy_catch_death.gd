@@ -20,7 +20,7 @@ extends Node
 ##   5. Flash & Blackout: shock flash immediately on final impact drops decisively
 ##      to complete black, holding 1.0s of pure darkness.
 ##   6. Death Screen: "You are dead" (Bulletin V1 font) fades in white, bleeds to
-##      bloody red, and reveals matching Continue / Exit options indefinitely.
+##      bloody red, and reveals the Continue option indefinitely.
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -103,7 +103,6 @@ const UI_CLICK_SOUND_PATH:     String = "res://assets/sounds/click_button.mp3"
 const HORROR_SHADER_PATH:      String = "res://player/first_chase_sprint_tutorial.gdshader"
 const DEATH_FONT_PATH:         String = "res://assets/UI/font/bulletinV1.ttf"
 const MENU_FONT_PATH:          String = "res://assets/UI/font/Inter-Variable.ttf"
-const NEW_GAME_SCENE_PATH:     String = "res://cutscenes/first_cut_scene.tscn"
 const MAIN_MENU_SCENE_PATH:    String = "res://scenes/main_menu.tscn"
 const HEAD_BONE_CANDIDATES:    Array[String] = ["Bone.014_05", "Bone.013_04", "Head", "head"]
 
@@ -865,7 +864,7 @@ func _run_blackout() -> void:
 
 
 # ---------------------------------------------------------------------------
-# Step 6 – Show Death Text (White -> Bloody Red) & Continue / Exit Options
+# Step 6 – Show Death Text (White -> Bloody Red) & Continue Option
 # ---------------------------------------------------------------------------
 
 func _run_show_death_text() -> void:
@@ -931,11 +930,10 @@ func _reveal_death_menu() -> void:
 		var hover_idx: int = _menu_buttons.find(_hovered_button)
 		if hover_idx >= 0:
 			_set_selected_menu_index(hover_idx, false)
-	print("[EnemyCatchDeath] Death screen complete – Continue / Exit ready.")
 
 
 # ---------------------------------------------------------------------------
-# Continue / Exit Actions & Menu Interaction
+# Continue Action & Menu Interaction
 # ---------------------------------------------------------------------------
 
 func _on_menu_button_hovered(button: Button, idx: int) -> void:
@@ -978,22 +976,19 @@ func _set_selected_menu_index(idx: int, play_sound: bool) -> void:
 func _activate_menu_button(idx: int) -> void:
 	if idx == 0:
 		_on_continue_pressed()
-	elif idx == 1:
-		_on_exit_pressed()
 
 
 func _on_continue_pressed() -> void:
 	if not _menu_ready or _action_taken:
 		return
-	await _prepare_scene_exit()
-	_transition_to_scene(NEW_GAME_SCENE_PATH, true)
+	_action_taken = true
+	# Leave the button signal stack before starting the async cleanup/scene handoff.
+	call_deferred(&"_finish_continue_transition")
 
 
-func _on_exit_pressed() -> void:
-	if not _menu_ready or _action_taken:
-		return
+func _finish_continue_transition() -> void:
 	await _prepare_scene_exit()
-	_transition_to_scene(MAIN_MENU_SCENE_PATH)
+	_transition_to_main_menu()
 
 
 func _prepare_scene_exit() -> void:
@@ -1001,6 +996,7 @@ func _prepare_scene_exit() -> void:
 	_menu_ready   = false
 	_sequence_running = false
 	set_process_input(false)
+	set_physics_process(false)
 	for button: Button in _menu_buttons:
 		button.disabled = true
 
@@ -1034,6 +1030,9 @@ func _prepare_scene_exit() -> void:
 	if is_instance_valid(_hover_audio):
 		_hover_audio.stop()
 	if is_instance_valid(_face_light):
+		_face_light.visible = false
+		_face_light.light_energy = 0.0
+		_face_light.light_cull_mask = 0
 		_face_light.queue_free()
 	if is_instance_valid(_death_canvas):
 		_death_canvas.visible = false
@@ -1042,14 +1041,15 @@ func _prepare_scene_exit() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
-func _transition_to_scene(target_path: String, play_basement_sound: bool = false) -> void:
+func _transition_to_main_menu() -> void:
 	var scene_transition: Node = get_node_or_null("/root/SceneTransition")
-	if not target_path.is_empty():
-		if scene_transition != null and scene_transition.has_method(&"change_scene_with_fade"):
-			# SceneTransition outlives the freed level and smoothly fades back in after reload.
-			scene_transition.call(&"change_scene_with_fade", target_path, play_basement_sound)
-			return
-		get_tree().change_scene_to_file(target_path)
+	if scene_transition == null or not scene_transition.has_method(&"change_scene_with_fade"):
+		push_error("[EnemyCatchDeath] SceneTransition autoload is unavailable; cannot return to the Main Menu.")
+		return
+
+	# Defer the handoff so this controller's signal coroutine finishes before
+	# SceneTree replaces the gameplay scene that owns this controller.
+	scene_transition.call_deferred(&"change_scene_with_fade", MAIN_MENU_SCENE_PATH, false, true)
 
 
 # ---------------------------------------------------------------------------
@@ -1117,7 +1117,7 @@ func _build_death_hud() -> void:
 	_blackout_rect.visible         = false
 	_death_canvas.add_child(_blackout_rect)
 
-	# --- Centered Death Screen Composition ("You are dead" + Continue / Exit) ---
+	# --- Centered Death Screen Composition ("You are dead" + Continue) ---
 	var center_wrapper := CenterContainer.new()
 	center_wrapper.name            = "DeathCenterWrapper"
 	center_wrapper.anchors_preset  = Control.PRESET_FULL_RECT
@@ -1163,7 +1163,7 @@ func _build_death_hud() -> void:
 	_divider_rule.visible               = false
 	_menu_root.add_child(_divider_rule)
 
-	# Continue / Exit action list matching Main Menu button language
+	# Continue action matching Main Menu button language
 	_actions_box              = VBoxContainer.new()
 	_actions_box.name         = "ActionsBox"
 	_actions_box.alignment    = BoxContainer.ALIGNMENT_CENTER
@@ -1177,7 +1177,6 @@ func _build_death_hud() -> void:
 	_menu_indicators.clear()
 
 	_add_death_menu_button("CONTINUE", 0, menu_font, _on_continue_pressed)
-	_add_death_menu_button("EXIT", 1, menu_font, _on_exit_pressed)
 
 	# UI hover/click audio player matching main_menu.tscn
 	if ResourceLoader.exists(UI_CLICK_SOUND_PATH):

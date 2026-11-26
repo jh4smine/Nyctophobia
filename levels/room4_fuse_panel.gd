@@ -11,8 +11,7 @@ extends StaticBody3D
 ## After 3 successful target hits:
 ##   • Completes fuse repair exactly once
 ##   • Updates task to "FIND THE WAY OUT"
-##   • Gives a 3-second escape window (Matthias stays watched-locked)
-##   • After window: restores Matthias AI (unless hallway door QTE is running)
+##   • Restores Matthias AI immediately after the fuse QTE
 
 # ── Tunable timing meter parameters ──────────────────────────────────────────
 @export_group("Fuse QTE Tuning")
@@ -22,7 +21,6 @@ extends StaticBody3D
 @export_range(0.0, 0.15, 0.01) var qte_target_edge_margin: float = 0.05
 @export_range(0.1, 0.5, 0.01) var qte_min_target_shift: float = 0.24
 @export_range(0.0, 0.05, 0.002) var qte_hit_edge_tolerance: float = 0.008
-@export_range(0.5, 10.0, 0.5) var escape_window_seconds: float = 3.0
 
 const PROMPT_NO_TOOL := "LEFT CLICK TO CHECK FUSE BOX"
 const PROMPT_OPEN := "LEFT CLICK TO OPEN FUSE BOX"
@@ -40,10 +38,6 @@ var _completion_triggered: bool = false
 
 var _qte_start_frame: int = -1
 var _last_input_frame: int = -1
-
-var _escape_active: bool = false
-var _escape_elapsed: float = 0.0
-var _door_qte_active: bool = false   # set by room4_door_blocker; delays AI restore
 
 # ── Node references ──────────────────────────────────────────────────────────
 var _qte_ui: Node = null
@@ -137,14 +131,6 @@ func on_fuse_checked() -> void:
 	pass
 
 
-## Called by room4_door_blocker.gd when its QTE starts / ends so the escape
-## window timer does not restore Matthias AI while the door QTE is active.
-func set_door_qte_active(active: bool) -> void:
-	_door_qte_active = active
-	if not active and not _escape_active and _state == FuseState.COMPLETE:
-		_restore_enemy_ai()
-
-
 # ── Moving Target Meter QTE ──────────────────────────────────────────────────
 
 func _start_qte() -> void:
@@ -164,9 +150,6 @@ func _start_qte() -> void:
 
 	if _player != null and _player.has_method(&"set_qte_active"):
 		_player.call(&"set_qte_active", true)
-	if _brain != null and _brain.has_method(&"begin_scripted_watching_encounter"):
-		_brain.call(&"begin_scripted_watching_encounter")
-
 	if _qte_ui != null and _qte_ui.has_method(&"show_fuse_meter"):
 		_qte_ui.call(
 			&"show_fuse_meter",
@@ -183,8 +166,6 @@ func _start_qte() -> void:
 func _process(delta: float) -> void:
 	if _state == FuseState.QTE:
 		_tick_meter(delta)
-	if _escape_active:
-		_tick_escape(delta)
 
 
 func _tick_meter(delta: float) -> void:
@@ -305,27 +286,4 @@ func _on_qte_complete() -> void:
 		_player.call(&"set_qte_active", false)
 
 	Captions.show_task("FIND THE WAY OUT")
-	_start_escape_window()
-
-
-# ── Escape window ────────────────────────────────────────────────────────────
-
-func _start_escape_window() -> void:
-	_escape_active = true
-	_escape_elapsed = 0.0
-	set_process(true)
-
-
-func _tick_escape(delta: float) -> void:
-	_escape_elapsed += delta
-	if _escape_elapsed >= escape_window_seconds:
-		_escape_active = false
-		if not _door_qte_active:
-			_restore_enemy_ai()
-		if _state == FuseState.COMPLETE:
-			set_process(false)
-
-
-func _restore_enemy_ai() -> void:
-	if _brain != null and is_instance_valid(_brain) and _brain.has_method(&"end_scripted_watching_encounter"):
-		_brain.call(&"end_scripted_watching_encounter")
+	set_process(false)

@@ -309,12 +309,6 @@ var _memory_age: float = 0.0
 ## Milestone 3.3: Source of the stored memory (sight, urgent sound, faint sound, etc.).
 var _memory_source_type: String = ""
 
-## Scripted watching encounter — set by room4_fuse_panel when the fuse QTE is active.
-## While true: chase is blocked, flashlight reactions are suppressed, and the
-## enemy continuously faces the player without navigating.
-var _scripted_watching_active: bool = false
-
-
 func _ready() -> void:
 	if debug_chase_prediction:
 		_create_prediction_debug_nodes()
@@ -345,23 +339,6 @@ func _physics_process(delta: float) -> void:
 	if not _navigation_ready:
 		return
 
-	# While the scripted watching encounter is active Matthias stays still and
-	# continuously faces the player — the rest of the AI tick is skipped.
-	if _scripted_watching_active:
-		var player: Node3D = _enemy.get_node_or_null(^"../../Player") as Node3D
-		if player == null:
-			# Fallback: search the group.
-			for p: Node in get_tree().get_nodes_in_group(&"player"):
-				if p is Node3D:
-					player = p as Node3D
-					break
-		if player != null and is_instance_valid(_enemy):
-			var to_player: Vector3 = player.global_position - _enemy.global_position
-			to_player.y = 0.0
-			if to_player.length_squared() > 0.001:
-				var target_yaw: float = atan2(-to_player.x, -to_player.z)
-				_enemy.rotation.y = rotate_toward(_enemy.rotation.y, target_yaw, deg_to_rad(240.0) * delta)
-		return
 	_flashlight_stagger_cooldown_remaining = maxf(0.0, _flashlight_stagger_cooldown_remaining - delta)
 	_flashlight_retreat_cooldown_remaining = maxf(0.0, _flashlight_retreat_cooldown_remaining - delta)
 	_stalk_cooldown_remaining = maxf(0.0, _stalk_cooldown_remaining - delta)
@@ -470,53 +447,11 @@ func reset_for_scripted_cutscene() -> void:
 	_enemy.call(&"stop_moving")
 
 
-## Called by room4_fuse_panel when the fuse QTE starts.
-## Matthias stops moving, faces the player, and blocks all chase/flashlight reactions.
-func begin_scripted_watching_encounter() -> void:
-	if _scripted_watching_active:
-		return
-	_scripted_watching_active = true
-	_cancel_stalking()
-	_cancel_observation()
-	_investigation_active = false
-	_flashlight_reaction_active = false
-	_flashlight_stagger_remaining = 0.0
-	_flashlight_retreat_remaining = 0.0
-	_flashlight_retreat_route_pending = false
-	_flashlight_close_patrol_break_pending = false
-	_current_target = null
-	_enemy.call(&"stop_moving", true)
-	# Keep in PATROL so the normal CHASE transition path stays suppressed.
-	if _state != BehaviorState.PATROL:
-		_set_behavior_state(BehaviorState.PATROL, "scripted_watching_started")
-	print("[AI] SCRIPTED_WATCHING: Encounter started — Matthias is watching the player.")
-
-
-## Called by room4_fuse_panel when the QTE ends (success or end of escape window).
-func end_scripted_watching_encounter() -> void:
-	if not _scripted_watching_active:
-		return
-	_scripted_watching_active = false
-	print("[AI] SCRIPTED_WATCHING: Encounter ended — normal AI restored.")
-	# If the player is still directly visible when the escape window ends,
-	# resume chase cleanly without waiting for a fresh detection edge.
-	if chase_enabled and _perception != null:
-		for candidate: Node in get_tree().get_nodes_in_group(&"player"):
-			if not candidate is Node3D or not is_instance_valid(candidate):
-				continue
-			var candidate_node := candidate as Node3D
-			if bool(_perception.call(&"is_target_visible", candidate_node)):
-				var last_pos: Vector3 = _perception.call(&"get_last_visible_position", candidate_node)
-				_start_chase_from_confirmed_target(candidate_node, last_pos)
-				break
-
-
 func is_flashlight_exposure_available() -> bool:
 	return (
 		_enemy != null
 		and is_instance_valid(_enemy)
 		and _enemy.is_visible_in_tree()
-		and not _scripted_watching_active
 		and not _is_phase6b_stalk_mode()
 	)
 
@@ -534,9 +469,6 @@ func get_flashlight_close_retreat_distance() -> float:
 func begin_flashlight_stagger(source_position: Vector3) -> void:
 	if _enemy == null or not is_instance_valid(_enemy):
 		print("[AI] FLASHLIGHT: Defensive reaction rejected - enemy unavailable")
-		return
-	if _scripted_watching_active:
-		print("[AI] FLASHLIGHT: Defensive reaction suppressed - scripted watching encounter active")
 		return
 	if _flashlight_reaction_active or _is_flashlight_retreat_in_progress():
 		print("[AI] FLASHLIGHT: Defensive reaction rejected - another reaction is active")
@@ -568,9 +500,6 @@ func begin_flashlight_stagger(source_position: Vector3) -> void:
 func begin_flashlight_retreat(source_position: Vector3, close_patrol_break: bool = false) -> bool:
 	if _enemy == null or not is_instance_valid(_enemy):
 		print("[AI] FLASHLIGHT: Retreat rejected - enemy unavailable")
-		return false
-	if _scripted_watching_active:
-		print("[AI] FLASHLIGHT: Retreat suppressed - scripted watching encounter active")
 		return false
 	if _is_flashlight_retreat_in_progress():
 		print("[AI] FLASHLIGHT: Retreat rejected - retreat already active")
@@ -3000,8 +2929,6 @@ func _clear_search_plan(clear_sound_hint: bool = true) -> void:
 
 ## Milestone 3.1: Triggered when visual awareness passes the suspicion threshold.
 func _on_target_suspicious(target: Node3D, approximate_position: Vector3) -> void:
-	if _scripted_watching_active:
-		return
 	if _flashlight_patrol_break_remaining > 0.0:
 		return
 	if _state == BehaviorState.PATROL:
@@ -3030,8 +2957,6 @@ func _on_target_suspicious(target: Node3D, approximate_position: Vector3) -> voi
 
 ## Milestone 3.1: Triggered when player breaks line of sight after being glimpsed suspiciously.
 func _on_target_suspicion_lost(target: Node3D, last_seen_position: Vector3) -> void:
-	if _scripted_watching_active:
-		return
 	if _flashlight_patrol_break_remaining > 0.0:
 		return
 	if _state == BehaviorState.PATROL:
@@ -3052,8 +2977,6 @@ func _on_target_suspicion_lost(target: Node3D, last_seen_position: Vector3) -> v
 		_log("Suspicious movement vanished into hiding — investigating spot...")
 		_begin_investigation("suspicious_glimpse")
 func _on_target_detected(target: Node3D) -> void:
-	if _scripted_watching_active:
-		return
 	if not chase_enabled or target == null:
 		return
 	if _flashlight_patrol_break_remaining > 0.0:
@@ -3083,10 +3006,6 @@ func _on_target_detected(target: Node3D) -> void:
 
 func _start_chase_from_confirmed_target(target: Node3D, last_visible_position: Vector3) -> void:
 	if not chase_enabled or not is_instance_valid(target):
-		return
-	if _scripted_watching_active:
-		# Chase is locked during the fuse QTE — just remember the position quietly.
-		_set_last_known_memory(last_visible_position, 1.0, "scripted_watching_blocked")
 		return
 	if is_instance_valid(_current_target) and _current_target != target:
 		return
@@ -3207,8 +3126,6 @@ func _remember_accepted_sound(heard_point: Vector3, tier: SoundTier) -> void:
 
 
 func _on_sound_heard(approximate_position: Vector3, _intensity: float) -> void:
-	if _scripted_watching_active:
-		return
 	if not _navigation_ready:
 		_trace("SOUND_IGNORED reason=navigation_not_ready approximate_source=%s" % approximate_position)
 		return
