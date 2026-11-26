@@ -8,46 +8,85 @@ extends StaticBody3D
 ##   QTE      → moving-target timing meter in progress (3 hits required)
 ##   COMPLETE → fuse fixed, panel no longer interactive
 ##
+## Per-hit difficulty progression on every attempt (unlimited retries):
+##   Hit 1/3 (NORMAL)  — brisk speed, medium-tight zone
+##   Hit 2/3 (HARD)    — smaller zone, faster needle, quicker shifts
+##   Hit 3/3 (EXTREME) — narrow zone, high speed, frequent shifts (challenging & fair)
+##
 ## After 3 successful target hits:
 ##   • Completes fuse repair exactly once
-##   • Updates task to "FIND THE WAY OUT"
-##   • Restores Matthias AI immediately after the fuse QTE
+##   • Plays success sound, celebrates briefly, updates task to "FIND THE WAY OUT"
+##   • Prevents further interaction with the completed fuse
 
-# ── Tunable timing meter parameters ──────────────────────────────────────────
+# ── Per-hit difficulty presets ────────────────────────────────────────────────
+# Keyed by hit stage: 1 = going for 1/3 (NORMAL), 2 = going for 2/3 (HARD), 3 = going for 3/3 (EXTREME)
+const _HIT_TIERS := {
+	1: { "target_width": 0.140, "speed": 0.92, "shift_interval": 3.20, "jitter": 0.10 },
+	2: { "target_width": 0.100, "speed": 1.20, "shift_interval": 2.00, "jitter": 0.15 },
+	3: { "target_width": 0.075, "speed": 1.48, "shift_interval": 1.25, "jitter": 0.20 },
+}
+
+const _TIER_PROMPTS := {
+	1: "LEFT CLICK ON RED · NORMAL",
+	2: "LEFT CLICK ON RED · HARD",
+	3: "LEFT CLICK ON RED · EXTREME",
+}
+
+const FEEDBACK_LOCK_DURATION: float = 0.55
+const COMPLETE_HIDE_DELAY: float = 0.60
+
+# ── Tunable parameters ───────────────────────────────────────────────────────
 @export_group("Fuse QTE Tuning")
 @export_range(1, 5, 1) var qte_required_hits: int = 3
-@export_range(0.2, 2.5, 0.05) var qte_indicator_speed: float = 0.95
-@export_range(0.06, 0.4, 0.01) var qte_target_width: float = 0.16
 @export_range(0.0, 0.15, 0.01) var qte_target_edge_margin: float = 0.05
 @export_range(0.1, 0.5, 0.01) var qte_min_target_shift: float = 0.24
-@export_range(0.0, 0.05, 0.002) var qte_hit_edge_tolerance: float = 0.008
+@export_range(0.0, 0.05, 0.002) var qte_hit_edge_tolerance: float = 0.012
+
+@export_group("Fuse QTE Audio")
+## Assign the success AudioStream here (or leave null to wire later).
+@export var success_sound: AudioStream
+## Assign the failure AudioStream here (or leave null to wire later).
+@export var fail_sound: AudioStream
 
 const PROMPT_NO_TOOL := "LEFT CLICK TO CHECK FUSE BOX"
 const PROMPT_OPEN := "LEFT CLICK TO OPEN FUSE BOX"
-const QTE_PROMPT_TEXT := "LEFT CLICK ON RED"
 
-# ── State ────────────────────────────────────────────────────────────────────
+# ── QTE State ─────────────────────────────────────────────────────────────────
+enum QteState { IDLE, RUNNING, FAILED, COMPLETED }
+# Panel-level states (preserved for external callers).
 enum FuseState { LOCKED, OPEN, QTE, COMPLETE }
 
-var _state: FuseState = FuseState.LOCKED
-var _hits: int = 0
-var _indicator_pos: float = 0.0
-var _indicator_dir: float = 1.0
-var _target_center: float = 0.5
-var _completion_triggered: bool = false
+var _fuse_state: FuseState = FuseState.LOCKED
+var _qte_state: QteState   = QteState.IDLE
 
-var _qte_start_frame: int = -1
-var _last_input_frame: int = -1
+var _attempt: int               = 0
+var _hits: int                  = 0
+var _indicator_pos: float       = 0.0
+var _indicator_dir: float       = 1.0
+var _target_center: float       = 0.5
+var _completion_triggered: bool = false
+var _failure_feedback_busy: bool = false
+
+var _current_speed: float    = 0.92
+var _current_width: float    = 0.14
+var _shift_interval: float   = 3.20
+var _shift_jitter: float     = 0.10
+var _shift_timer: float      = 0.0
+
+var _qte_start_frame: int    = -1
+var _last_input_frame: int   = -1
 
 # ── Node references ──────────────────────────────────────────────────────────
 var _qte_ui: Node = null
-var _brain: Node = null   # enemy_chase_brain
+var _brain: Node  = null   # enemy_chase_brain
 var _player: Node = null
 
 
 func _ready() -> void:
 	set_process(false)
 
+
+# ── Dependency resolution ────────────────────────────────────────────────────
 
 func _find_dependencies() -> void:
 	var tree := get_tree()
@@ -77,6 +116,22 @@ func _find_dependencies() -> void:
 	if _qte_ui == null or not is_instance_valid(_qte_ui):
 		_qte_ui = search_root.find_child("Room4QteUI", true, false)
 
+	# Push exported audio streams to the UI's AudioStreamPlayers.
+	_sync_audio_streams()
+
+
+func _sync_audio_streams() -> void:
+	if _qte_ui == null:
+		return
+	if success_sound != null:
+		var sp := _qte_ui.get_node_or_null("SuccessSound") as AudioStreamPlayer
+		if sp != null and sp.stream != success_sound:
+			sp.stream = success_sound
+	if fail_sound != null:
+		var fp := _qte_ui.get_node_or_null("FailSound") as AudioStreamPlayer
+		if fp != null and fp.stream != fail_sound:
+			fp.stream = fail_sound
+
 
 func _player_has_screwdriver() -> bool:
 	if _player == null or not is_instance_valid(_player):
@@ -89,11 +144,23 @@ func _player_has_screwdriver() -> bool:
 # ── Interaction API (called by raycast.gd) ───────────────────────────────────
 
 func should_show_interaction_prompt() -> bool:
-	return _state in [FuseState.LOCKED, FuseState.OPEN]
+	if _failure_feedback_busy:
+		return false
+	if _qte_state in [QteState.RUNNING, QteState.COMPLETED]:
+		return false
+	if _fuse_state == FuseState.COMPLETE:
+		return false
+	if _qte_state == QteState.FAILED:
+		return true
+	return _fuse_state in [FuseState.LOCKED, FuseState.OPEN]
 
 
 func get_interaction_prompt_text() -> String:
-	match _state:
+	if _failure_feedback_busy:
+		return ""
+	if _qte_state == QteState.FAILED:
+		return PROMPT_OPEN
+	match _fuse_state:
 		FuseState.LOCKED:
 			return PROMPT_OPEN if _player_has_screwdriver() else PROMPT_NO_TOOL
 		FuseState.OPEN:
@@ -102,14 +169,23 @@ func get_interaction_prompt_text() -> String:
 
 
 func interact(_interactor: Node = null) -> void:
-	match _state:
+	if _failure_feedback_busy:
+		return
+	if _qte_state == QteState.RUNNING or _qte_state == QteState.COMPLETED:
+		return
+
+	# Retry after failure — player clicked the fuse again.
+	if _qte_state == QteState.FAILED:
+		_retry_qte()
+		return
+
+	match _fuse_state:
 		FuseState.LOCKED:
 			_find_dependencies()
 			if _player_has_screwdriver():
-				_state = FuseState.OPEN
+				_fuse_state = FuseState.OPEN
 				interact(_interactor)
 			else:
-				# Trigger Room 4 blackout + "Task: Find a tool" on first pre-tool check.
 				_trigger_sequence_check()
 				Captions.show_caption("The fuse is stuck. I need a tool to open it.", 2.2)
 		FuseState.OPEN:
@@ -133,43 +209,81 @@ func on_fuse_checked() -> void:
 
 # ── Moving Target Meter QTE ──────────────────────────────────────────────────
 
+func _current_hit_tier() -> int:
+	return clampi(_hits + 1, 1, 3)
+
+
+func _apply_stage_difficulty() -> void:
+	var tier_key: int = _current_hit_tier()
+	var d: Dictionary = _HIT_TIERS[tier_key]
+	_current_width  = d["target_width"]
+	_current_speed  = d["speed"]
+	_shift_interval = d["shift_interval"]
+	_shift_jitter   = d["jitter"]
+	_schedule_next_shift()
+
+
+func _schedule_next_shift() -> void:
+	var lo: float = maxf(0.45, _shift_interval * (1.0 - _shift_jitter))
+	var hi: float = _shift_interval * (1.0 + _shift_jitter)
+	_shift_timer = randf_range(lo, hi)
+
+
 func _start_qte() -> void:
-	if _state == FuseState.QTE or _state == FuseState.COMPLETE:
+	if _qte_state in [QteState.RUNNING, QteState.COMPLETED]:
 		return
 	_find_dependencies()
-	_state = FuseState.QTE
-	_hits = 0
-	_completion_triggered = false
-	_indicator_pos = 0.0
-	_indicator_dir = 1.0
+
+	_attempt += 1
+	_fuse_state            = FuseState.QTE
+	_qte_state             = QteState.RUNNING
+	_hits                  = 0
+	_completion_triggered  = false
+	_failure_feedback_busy = false
+	_indicator_pos         = 0.0
+	_indicator_dir         = 1.0
+
+	_apply_stage_difficulty()
 	_target_center = _pick_new_target_center(false)
 
 	var frame_now: int = Engine.get_process_frames()
-	_qte_start_frame = frame_now
-	_last_input_frame = frame_now
+	_qte_start_frame   = frame_now
+	_last_input_frame  = frame_now
 
 	if _player != null and _player.has_method(&"set_qte_active"):
 		_player.call(&"set_qte_active", true)
+
+	# Reset meter UI before showing — clears leftover state from previous attempts.
+	if _qte_ui != null and _qte_ui.has_method(&"reset_meter"):
+		_qte_ui.call(&"reset_meter")
 	if _qte_ui != null and _qte_ui.has_method(&"show_fuse_meter"):
+		var tier: int = _current_hit_tier()
 		_qte_ui.call(
 			&"show_fuse_meter",
 			_hits,
 			qte_required_hits,
 			_target_center,
-			qte_target_width,
+			_current_width,
 			_indicator_pos,
-			QTE_PROMPT_TEXT
+			_TIER_PROMPTS[tier],
+			tier
 		)
 	set_process(true)
 
 
+func _retry_qte() -> void:
+	_qte_state = QteState.IDLE
+	_start_qte()
+
+
 func _process(delta: float) -> void:
-	if _state == FuseState.QTE:
+	if _qte_state == QteState.RUNNING:
 		_tick_meter(delta)
 
 
 func _tick_meter(delta: float) -> void:
-	_indicator_pos += _indicator_dir * qte_indicator_speed * delta
+	# Bounce indicator smoothly across the track.
+	_indicator_pos += _indicator_dir * _current_speed * delta
 	while _indicator_pos > 1.0 or _indicator_pos < 0.0:
 		if _indicator_pos > 1.0:
 			_indicator_pos = 2.0 - _indicator_pos
@@ -182,9 +296,21 @@ func _tick_meter(delta: float) -> void:
 	if _qte_ui != null and _qte_ui.has_method(&"set_meter_indicator"):
 		_qte_ui.call(&"set_meter_indicator", _indicator_pos)
 
+	# Periodic target repositioning — defer briefly if the needle is near the target
+	# so shifts feel tense and reactive rather than teleporting mid-click.
+	_shift_timer -= delta
+	if _shift_timer <= 0.0:
+		if absf(_indicator_pos - _target_center) <= (_current_width * 0.5 + 0.08):
+			_shift_timer = 0.16
+			return
+		_schedule_next_shift()
+		_target_center = _pick_new_target_center(true)
+		if _qte_ui != null and _qte_ui.has_method(&"update_target_zone"):
+			_qte_ui.call(&"update_target_zone", _target_center, _current_width, true)
+
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _state != FuseState.QTE or _completion_triggered:
+	if _qte_state != QteState.RUNNING or _completion_triggered:
 		return
 
 	var is_qte_press: bool = false
@@ -218,36 +344,75 @@ func _evaluate_meter_input() -> void:
 
 
 func _is_indicator_inside_target() -> bool:
-	var half_zone: float = (qte_target_width * 0.5) + qte_hit_edge_tolerance
+	var half_zone: float = (_current_width * 0.5) + qte_hit_edge_tolerance
 	return absf(_indicator_pos - _target_center) <= half_zone
 
 
 func _on_hit_success() -> void:
-	if _completion_triggered or _state != FuseState.QTE:
+	if _completion_triggered or _qte_state != QteState.RUNNING:
 		return
 	_hits += 1
 
 	if _hits >= qte_required_hits:
 		if _qte_ui != null and _qte_ui.has_method(&"on_meter_hit"):
-			_qte_ui.call(&"on_meter_hit", _hits, qte_required_hits, _target_center, qte_target_width)
+			_qte_ui.call(&"on_meter_hit", _hits, qte_required_hits, _target_center, _current_width, "", 3)
 		_on_qte_complete()
 		return
 
+	# Escalate immediately to the next hit tier (1/3 NORMAL -> 2/3 HARD -> 3/3 EXTREME).
+	_apply_stage_difficulty()
 	_target_center = _pick_new_target_center(true)
+	var next_tier: int = _current_hit_tier()
 	if _qte_ui != null and _qte_ui.has_method(&"on_meter_hit"):
-		_qte_ui.call(&"on_meter_hit", _hits, qte_required_hits, _target_center, qte_target_width)
+		_qte_ui.call(
+			&"on_meter_hit",
+			_hits,
+			qte_required_hits,
+			_target_center,
+			_current_width,
+			_TIER_PROMPTS[next_tier],
+			next_tier
+		)
 
 
 func _on_hit_miss() -> void:
-	if _completion_triggered or _state != FuseState.QTE:
+	if _completion_triggered or _qte_state != QteState.RUNNING:
 		return
-	_hits = 0
+
+	# Stop the meter immediately and lock interaction during failure feedback.
+	_qte_state             = QteState.FAILED
+	_failure_feedback_busy = true
+	set_process(false)
+
+	# Visual feedback — recoil shake, flash, screen vignette.
 	if _qte_ui != null and _qte_ui.has_method(&"on_meter_miss"):
-		_qte_ui.call(&"on_meter_miss", _hits, qte_required_hits)
+		_qte_ui.call(&"on_meter_miss")
+
+	# Play failure sound exactly once.
+	if _qte_ui != null and _qte_ui.has_method(&"play_fail_sound"):
+		_qte_ui.call(&"play_fail_sound")
+
+	# Release player from QTE lock so they can walk back to the fuse after feedback.
+	if _player != null and _player.has_method(&"set_qte_active"):
+		_player.call(&"set_qte_active", false)
+
+	_show_failure_after_feedback()
+
+
+func _show_failure_after_feedback() -> void:
+	await get_tree().create_timer(FEEDBACK_LOCK_DURATION).timeout
+
+	_failure_feedback_busy = false
+	if _qte_state != QteState.FAILED:
+		return
+
+	# Show persistent failure prompt until the player clicks the fuse again (unlimited retries).
+	if _qte_ui != null and _qte_ui.has_method(&"show_failure_message"):
+		_qte_ui.call(&"show_failure_message", "FAILED", "CLICK THE FUSE TO TRY AGAIN")
 
 
 func _pick_new_target_center(avoid_previous: bool) -> float:
-	var half_w: float = clampf(qte_target_width * 0.5, 0.02, 0.25)
+	var half_w: float = clampf(_current_width * 0.5, 0.02, 0.25)
 	var min_center: float = clampf(half_w + qte_target_edge_margin, half_w, 0.45)
 	var max_center: float = clampf(1.0 - half_w - qte_target_edge_margin, 0.55, 1.0 - half_w)
 
@@ -277,13 +442,20 @@ func _on_qte_complete() -> void:
 	if _completion_triggered:
 		return
 	_completion_triggered = true
-	_state = FuseState.COMPLETE
+	_qte_state  = QteState.COMPLETED
+	_fuse_state = FuseState.COMPLETE
+	set_process(false)
 
-	if _qte_ui != null and _qte_ui.has_method(&"hide_qte"):
-		_qte_ui.call(&"hide_qte")
+	# Play success sound exactly once.
+	if _qte_ui != null and _qte_ui.has_method(&"play_success_sound"):
+		_qte_ui.call(&"play_success_sound")
 
 	if _player != null and _player.has_method(&"set_qte_active"):
 		_player.call(&"set_qte_active", false)
 
 	Captions.show_task("FIND THE WAY OUT")
-	set_process(false)
+
+	# Hold briefly so the player sees the "FUSE FIXED!" burst and all lit pips before fading out.
+	await get_tree().create_timer(COMPLETE_HIDE_DELAY).timeout
+	if is_inside_tree() and _qte_ui != null and _qte_ui.has_method(&"hide_qte"):
+		_qte_ui.call(&"hide_qte")

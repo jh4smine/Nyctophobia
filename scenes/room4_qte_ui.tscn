@@ -67,6 +67,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+pivot_offset = Vector2(208, 72)
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_OuterPanel")
 
@@ -185,6 +186,15 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.42, 0.52, 0.59, 0.16)
 
+[node name="TargetGhost" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+offset_left = 120.0
+offset_right = 172.0
+offset_bottom = 28.0
+mouse_filter = 2
+color = Color(0.95, 0.16, 0.16, 0.55)
+
 [node name="TargetGlow" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
 layout_mode = 0
 offset_left = 112.0
@@ -253,6 +263,14 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="ImpactBurst" type="ColorRect" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+offset_right = 12.0
+offset_bottom = 28.0
+mouse_filter = 2
+color = Color(0.7, 1, 0.85, 1)
 
 [node name="Needle" type="Control" parent="RootContainer/OuterPanel/VBox/MeterPanel/TrackArea"]
 layout_mode = 0
@@ -352,7 +370,46 @@ text = "TRY AGAIN!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="FailureDisplay" type="VBoxContainer" parent="RootContainer/OuterPanel/VBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="FailTitleLabel" type="Label" parent="RootContainer/OuterPanel/VBox/FailureDisplay"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.16, 0.16, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("2_bulletin")
+theme_override_font_sizes/font_size = 24
+text = "FAILED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FailSubLabel" type="Label" parent="RootContainer/OuterPanel/VBox/FailureDisplay"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.89, 0.84, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("2_bulletin")
+theme_override_font_sizes/font_size = 13
+text = "CLICK THE FUSE TO TRY AGAIN"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="HitSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("3_click")
+volume_db = -3.0
+bus = "Master"
+
+[node name="SuccessSound" type="AudioStreamPlayer" parent="."]
+volume_db = -3.0
+bus = "Master"
+
+[node name="FailSound" type="AudioStreamPlayer" parent="."]
 volume_db = -3.0
 bus = "Master"
