@@ -3,6 +3,7 @@ extends RayCast3D
 const DOOR_PROMPT_TEXT: String = "LEFT CLICK TO INTERACT"
 const FLASHLIGHT_PICKUP_PROMPT_TEXT: String = "LEFT CLICK TO PICK UP FLASHLIGHT"
 const BATTERY_PICKUP_PROMPT_TEXT: String = "LEFT CLICK TO GET THE BATTERY"
+const SCREWDRIVER_PICKUP_PROMPT_TEXT: String = "LEFT CLICK TO PICK UP SCREWDRIVER"
 const BLOCKED_PROMPT_SUPPRESSION_MSEC: int = 3600
 const WALL_SWITCH_GROUP: StringName = &"wall_switch_interactions"
 const PROMPT_DOOR_INTERACTION_RANGE: float = 1.0
@@ -46,6 +47,15 @@ func _process(_delta: float) -> void:
 		if flashlight_pickup.has_method(&"interact"):
 			flashlight_pickup.call(&"interact")
 		return
+	var screwdriver_pickup := _get_targeted_screwdriver_pickup()
+	if screwdriver_pickup != null:
+		screwdriver_pickup.call(&"interact", player)
+		return
+	var battery_pickup := _get_targeted_battery()
+	if battery_pickup != null:
+		if player != null and player.has_method(&"pickup_battery"):
+			player.call(&"pickup_battery", battery_pickup)
+		return
 	var wall_switch := _get_targeted_wall_switch()
 	if wall_switch != null:
 		wall_switch.call(&"interact")
@@ -83,8 +93,13 @@ func _process(_delta: float) -> void:
 
 func _update_interaction_prompt() -> void:
 	var requested_text: String = ""
+	var screwdriver_pickup := _get_targeted_screwdriver_pickup()
 	if _get_available_flashlight_pickup() != null:
 		requested_text = FLASHLIGHT_PICKUP_PROMPT_TEXT
+	elif screwdriver_pickup != null:
+		requested_text = SCREWDRIVER_PICKUP_PROMPT_TEXT
+		if screwdriver_pickup.has_method(&"get_interaction_prompt_text"):
+			requested_text = str(screwdriver_pickup.call(&"get_interaction_prompt_text"))
 	elif _get_targeted_battery() != null:
 		requested_text = BATTERY_PICKUP_PROMPT_TEXT
 	elif Time.get_ticks_msec() >= _prompt_suppressed_until_msec and _get_targeted_prompt_door() != null:
@@ -148,6 +163,15 @@ func _get_targeted_battery() -> Node3D:
 
 func _get_available_flashlight_pickup() -> Node:
 	for candidate: Node in get_tree().get_nodes_in_group(&"flashlight_pickups"):
+		if not is_instance_valid(candidate) or not candidate.has_method(&"is_interaction_available"):
+			continue
+		if bool(candidate.call(&"is_interaction_available")):
+			return candidate
+	return null
+
+
+func _get_targeted_screwdriver_pickup() -> Node:
+	for candidate: Node in get_tree().get_nodes_in_group(&"screwdriver_pickups"):
 		if not is_instance_valid(candidate) or not candidate.has_method(&"is_interaction_available"):
 			continue
 		if bool(candidate.call(&"is_interaction_available")):

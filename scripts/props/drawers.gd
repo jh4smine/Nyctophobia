@@ -7,6 +7,7 @@ extends MeshInstance3D
 @export var close_sound: AudioStream
 @export var open_distance: float = 0.32
 @export var flip_direction: bool = false
+@export var show_outline: bool = true
 
 var is_open := false
 var _open_motion_complete := false
@@ -59,7 +60,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var targeted := is_targeted() and not _flashlight_pickup_has_priority()
+	var targeted := is_targeted() and not _pickup_has_priority()
 	if targeted != _outline_visible:
 		_outline_visible = targeted
 		for edge: MeshInstance3D in _outline_edges:
@@ -69,6 +70,8 @@ func _process(_delta: float) -> void:
 
 func _create_front_outline_edges() -> void:
 	_outline_edges.clear()
+	if not show_outline:
+		return
 	_outline_material = StandardMaterial3D.new()
 	_outline_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_outline_material.albedo_color = Color.WHITE
@@ -138,19 +141,24 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
-			if _flashlight_pickup_has_priority():
+			if _pickup_has_priority():
 				return
 			if _is_looking_at_this_drawer():
 				interact()
 				get_viewport().set_input_as_handled()
 
 
-func _flashlight_pickup_has_priority() -> bool:
-	for candidate: Node in get_tree().get_nodes_in_group(&"flashlight_pickups"):
-		if not is_instance_valid(candidate) or not candidate.has_method(&"is_interaction_available"):
-			continue
-		if bool(candidate.call(&"is_interaction_available")):
-			return true
+func _pickup_has_priority() -> bool:
+	for group_name: StringName in [&"flashlight_pickups", &"battery_pickups", &"screwdriver_pickups"]:
+		for candidate: Node in get_tree().get_nodes_in_group(group_name):
+			if not is_instance_valid(candidate):
+				continue
+			if candidate.has_method(&"is_interaction_available") \
+				and bool(candidate.call(&"is_interaction_available")):
+				return true
+			if candidate.has_method(&"is_being_aimed_at") \
+				and bool(candidate.call(&"is_being_aimed_at")):
+				return true
 	return false
 
 
