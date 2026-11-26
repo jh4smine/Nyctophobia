@@ -192,10 +192,7 @@ func _play_peek_cutscene(player: Node3D) -> void:
 		return
 
 	var seq := _resolve_basement_sequence()
-	if seq != null and seq.has_method(&"on_room3_peek_cutscene_done"):
-		await seq.call(&"on_room3_peek_cutscene_done")
-	else:
-		await Captions.show_caption(fallback_peek_caption, 2.0)
+	await Captions.show_caption(fallback_peek_caption, 2.0)
 	if not is_inside_tree() or not is_instance_valid(enemy) or not is_instance_valid(player):
 		return
 
@@ -236,6 +233,8 @@ func _play_peek_cutscene(player: Node3D) -> void:
 		perception.set_physics_process(perception_was_physics_processing)
 		perception.set_deferred(&"monitoring", perception_was_monitoring)
 
-	if seq == null or not seq.has_method(&"on_room3_peek_cutscene_done"):
+	if seq != null and seq.has_method(&"on_room3_peek_cutscene_done"):
+		await seq.call(&"on_room3_peek_cutscene_done")
+	else:
 		await Captions.show_caption(fallback_after_peek_caption, 2.2)
 		Captions.show_task(fallback_battery_task)
