@@ -13,6 +13,9 @@
 [ext_resource type="Texture2D" uid="uid://c1oe5born35k0" path="res://blender/living_room_Mat_Wood_Brown_03-512x512.png" id="11_2xvfr"]
 [ext_resource type="Script" uid="uid://dlup3a51f4alm" path="res://scripts/props/screwdriver_pickup.gd" id="12_1t1hk"]
 [ext_resource type="PackedScene" uid="uid://cp2f160h37lws" path="res://assets/props/screwdriver.glb" id="13_jenx7"]
+[ext_resource type="Script" uid="uid://do6fqo43h6osr" path="res://levels/room4_sequence.gd" id="14_room4_sequence"]
+[ext_resource type="Script" uid="uid://blnlm781tv14v" path="res://levels/room4_fuse_panel.gd" id="15_room4_fuse_panel"]
+[ext_resource type="AudioStream" uid="uid://ceqma7ectf8hx" path="res://assets/sounds/blackout_power_down.wav" id="16_blackout_sfx"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_toyot"]
 albedo_texture = ExtResource("4_h2eug")
@@ -835,7 +838,11 @@ radius = 0.020996094
 [sub_resource type="BoxShape3D" id="BoxShape3D_s1fef"]
 size = Vector3(0.9169922, 0.5936279, 1.0209961)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_Room4BlackoutTrigger"]
+size = Vector3(3.5, 3, 2.4)
+
 [node name="Room4" type="Node3D" unique_id=1343918982]
+script = ExtResource("14_room4_sequence")
 
 [node name="Ceiling5" type="Node3D" parent="." unique_id=1887541246]
 transform = Transform3D(-4.032915e-05, -4.4212627, 0, -0.052914444, 0.003369802, 0, 0, 0, 0.06569164, 8.4351425, 3.9599972, 5.8126163)
@@ -1681,6 +1688,7 @@ shape = SubResource("ConcavePolygonShape3D_a03va")
 transform = Transform3D(0.66537446, -0.045697168, 0.0002212713, -6.934586e-11, 0.0012168682, 1.1554737, 0.056629032, 0.5369284, -0.0025998761, 8.571307, 3.0680995, 6.260649)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room4_props/Cube_006" index="0" unique_id=1055031380]
+script = ExtResource("15_room4_fuse_panel")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room4_props/Cube_006/StaticBody3D" unique_id=1358258112]
 shape = SubResource("ConcavePolygonShape3D_qrbxd")
@@ -2039,6 +2047,19 @@ transform = Transform3D(0.5216991, 0.9394533, -0.0011759131, 0, 0.0025327741, 0.
 [node name="CollisionShape3D" type="CollisionShape3D" parent="ScrewdriverPickup" unique_id=1200343096]
 transform = Transform3D(0.9999999, 0, 0, 0, 0.9999999, 0, 0, 0, 0.9999917, 0.041503906, -0.20318604, -0.010499954)
 shape = SubResource("BoxShape3D_s1fef")
+
+[node name="BlackoutTrigger" type="Area3D" parent="."]
+position = Vector3(4.9, 1.5, -4.6)
+collision_layer = 0
+collision_mask = 1
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BlackoutTrigger"]
+shape = SubResource("BoxShape3D_Room4BlackoutTrigger")
+
+[node name="BlackoutSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("16_blackout_sfx")
+volume_db = -3.0
 
 [editable path="room2_shell"]
 [editable path="room4_props"]
