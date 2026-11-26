@@ -43,6 +43,15 @@ func _trace(event: String) -> void:
 	pass
 
 
+func reset_for_scripted_cutscene() -> void:
+	for index: int in range(_candidate_awareness.size()):
+		_candidate_awareness[index] = 0.0
+		_candidate_suspicion_alerted[index] = false
+	_line_of_sight_targets.clear()
+	_visible_targets.clear()
+	_last_visibility_failure_reason = ""
+
+
 func _ready() -> void:
 	add_to_group(&"enemy_listeners")
 	var sphere_shape := _range_shape.shape as SphereShape3D

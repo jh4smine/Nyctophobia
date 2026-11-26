@@ -12,6 +12,14 @@ extends Area3D
 @export var fallback_after_peek_caption: String = "I need to find those batteries quietly before it spots me."
 @export var fallback_battery_task: String = "Task: Find scattered batteries"
 
+const CAM_PEEK_DURATION: float = 0.7
+const WALK_IN_DURATION: float = 2.4
+const PAUSE_LOOK_TURN_DURATION: float = 0.6
+const PAUSE_WAIT_DURATION: float = 1.4
+const WALK_OUT_DURATION: float = 2.2
+const CAM_RETURN_DURATION: float = 0.6
+const WALK_REFERENCE_SPEED: float = 2.0
+
 @onready var _peek_point: Marker3D = get_node_or_null(peek_point_path)
 @onready var _enemy_start: Marker3D = get_node_or_null(enemy_start_path)
 @onready var _enemy_pause: Marker3D = get_node_or_null(enemy_pause_path)
@@ -32,7 +40,7 @@ func _on_body_entered(body: Node3D) -> void:
 	if player == null:
 		return
 	_triggered = true
-	monitoring = false
+	set_deferred(&"monitoring", false)
 	_play_peek_cutscene(player)
 
 
@@ -67,6 +75,56 @@ func _resolve_basement_sequence() -> Node:
 	return root.find_child("BasementSequence", true, false)
 
 
+func _set_enemy_cutscene_animation(
+	enemy: Node3D,
+	visual_animator: Node,
+	anim_name: StringName,
+	anim_speed: float = 1.0,
+	blend_seconds: float = 0.12
+) -> void:
+	if not is_instance_valid(enemy):
+		return
+	if is_instance_valid(visual_animator) and visual_animator.has_method(&"set_scripted_animation"):
+		visual_animator.call(&"set_scripted_animation", anim_name, anim_speed, blend_seconds)
+		return
+	var animated_visual := enemy.get_node_or_null("AnimatedVisual")
+	var anim_player := (animated_visual if animated_visual != null else enemy).find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if anim_player != null and anim_player.has_animation(anim_name):
+		if not anim_player.is_playing() or anim_player.current_animation != anim_name:
+			anim_player.play(anim_name, blend_seconds)
+		anim_player.speed_scale = anim_speed
+
+
+func _move_enemy_segment(
+	enemy: Node3D,
+	visual_animator: Node,
+	target_marker: Marker3D,
+	duration: float
+) -> void:
+	if target_marker == null or not is_instance_valid(enemy):
+		return
+	var target_pos: Vector3 = target_marker.global_position
+	var look_target := Vector3(target_pos.x, enemy.global_position.y, target_pos.z)
+	if enemy.global_position.distance_squared_to(look_target) > 0.0001:
+		enemy.look_at(look_target, Vector3.UP)
+	var horizontal_distance: float = Vector2(
+		target_pos.x - enemy.global_position.x,
+		target_pos.z - enemy.global_position.z
+	).length()
+	var move_speed: float = horizontal_distance / maxf(duration, 0.01)
+	var walk_anim_speed: float = (
+		float(visual_animator.call(&"get_walk_speed_scale_for_speed", move_speed))
+		if is_instance_valid(visual_animator) and visual_animator.has_method(&"get_walk_speed_scale_for_speed")
+		else maxf(move_speed / WALK_REFERENCE_SPEED, 0.1)
+	)
+	_set_enemy_cutscene_animation(enemy, visual_animator, &"Walking", walk_anim_speed, 0.12)
+	var walk_tween := create_tween().set_trans(Tween.TRANS_LINEAR)
+	walk_tween.tween_property(enemy, "global_position", target_pos, duration)
+	await walk_tween.finished
+	if is_instance_valid(enemy):
+		_set_enemy_cutscene_animation(enemy, visual_animator, &"Idle", 1.0, 0.15)
+
+
 func _play_peek_cutscene(player: Node3D) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var enemy := _resolve_enemy()
@@ -89,16 +147,20 @@ func _play_peek_cutscene(player: Node3D) -> void:
 
 	var chase_brain := enemy.get_node_or_null("ChaseBrain")
 	var perception := enemy.get_node_or_null("Perception") as Area3D
+	var visual_animator := enemy.get_node_or_null("VisualAnimator")
 	var enemy_was_physics_processing := enemy.is_physics_processing()
 	var chase_brain_was_physics_processing := chase_brain != null and chase_brain.is_physics_processing()
 	var perception_was_physics_processing := perception != null and perception.is_physics_processing()
 	var perception_was_monitoring := perception != null and perception.monitoring
+	var visual_animator_was_processing := visual_animator != null and visual_animator.is_processing()
 	enemy.set_physics_process(false)
 	if chase_brain != null:
 		chase_brain.set_physics_process(false)
 	if perception != null:
 		perception.set_physics_process(false)
 		perception.set_deferred(&"monitoring", false)
+		if perception.has_method(&"reset_for_scripted_cutscene"):
+			perception.call(&"reset_for_scripted_cutscene")
 	if chase_brain != null and chase_brain.has_method(&"reset_for_scripted_cutscene"):
 		chase_brain.call(&"reset_for_scripted_cutscene")
 	if enemy is CharacterBody3D:
@@ -106,45 +168,52 @@ func _play_peek_cutscene(player: Node3D) -> void:
 	if _enemy_start != null:
 		enemy.global_position = _enemy_start.global_position
 	enemy.visible = true
+	_set_enemy_cutscene_animation(enemy, visual_animator, &"Idle", 1.0, 0.1)
 
 	if _peek_point != null:
 		var cam_tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		cam_tween.tween_property(cam, "global_transform", _peek_point.global_transform, 0.7)
+		cam_tween.tween_property(cam, "global_transform", _peek_point.global_transform, CAM_PEEK_DURATION)
 		await cam_tween.finished
+		if not is_inside_tree() or not is_instance_valid(enemy) or not is_instance_valid(player):
+			return
 
 	if _sfx != null:
 		_sfx.play()
 
 	if _enemy_pause != null:
-		enemy.look_at(Vector3(_enemy_pause.global_position.x, enemy.global_position.y, _enemy_pause.global_position.z), Vector3.UP)
-		var walk_in := create_tween().set_trans(Tween.TRANS_LINEAR)
-		walk_in.tween_property(enemy, "global_position", _enemy_pause.global_position, 2.4)
-		await walk_in.finished
+		await _move_enemy_segment(enemy, visual_animator, _enemy_pause, WALK_IN_DURATION)
+		if not is_inside_tree() or not is_instance_valid(enemy) or not is_instance_valid(player):
+			return
 
 	var look_tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	look_tween.tween_property(enemy, "rotation:y", enemy.rotation.y + deg_to_rad(35.0), 0.6)
-	await get_tree().create_timer(1.4).timeout
+	look_tween.tween_property(enemy, "rotation:y", enemy.rotation.y + deg_to_rad(35.0), PAUSE_LOOK_TURN_DURATION)
+	await get_tree().create_timer(PAUSE_WAIT_DURATION).timeout
+	if not is_inside_tree() or not is_instance_valid(enemy) or not is_instance_valid(player):
+		return
 
 	var seq := _resolve_basement_sequence()
 	if seq != null and seq.has_method(&"on_room3_peek_cutscene_done"):
 		await seq.call(&"on_room3_peek_cutscene_done")
 	else:
 		await Captions.show_caption(fallback_peek_caption, 2.0)
+	if not is_inside_tree() or not is_instance_valid(enemy) or not is_instance_valid(player):
+		return
 
 	if _enemy_exit != null:
-		enemy.look_at(Vector3(_enemy_exit.global_position.x, enemy.global_position.y, _enemy_exit.global_position.z), Vector3.UP)
-		var walk_out := create_tween().set_trans(Tween.TRANS_LINEAR)
-		walk_out.tween_property(enemy, "global_position", _enemy_exit.global_position, 2.2)
-		await walk_out.finished
+		await _move_enemy_segment(enemy, visual_animator, _enemy_exit, WALK_OUT_DURATION)
+		if not is_inside_tree() or not is_instance_valid(enemy) or not is_instance_valid(player):
+			return
 
 	if _sfx != null:
 		_sfx.stop()
 
-	if _peek_point != null and saved_cam_parent is Node3D:
+	if _peek_point != null and is_instance_valid(cam) and is_instance_valid(saved_cam_parent) and saved_cam_parent is Node3D:
 		var target_global: Transform3D = (saved_cam_parent as Node3D).global_transform * saved_cam_transform
 		var return_tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		return_tween.tween_property(cam, "global_transform", target_global, 0.6)
+		return_tween.tween_property(cam, "global_transform", target_global, CAM_RETURN_DURATION)
 		await return_tween.finished
+		if not is_inside_tree() or not is_instance_valid(enemy) or not is_instance_valid(player):
+			return
 		cam.transform = saved_cam_transform
 
 	player.set_physics_process(true)
@@ -153,6 +222,11 @@ func _play_peek_cutscene(player: Node3D) -> void:
 		player.call(&"set_room3_cutscene_active", false)
 	if enemy is CharacterBody3D:
 		(enemy as CharacterBody3D).velocity = Vector3.ZERO
+	if is_instance_valid(visual_animator):
+		if visual_animator_was_processing and visual_animator.has_method(&"clear_scripted_animation"):
+			visual_animator.call(&"clear_scripted_animation")
+		else:
+			visual_animator.set_process(visual_animator_was_processing)
 	enemy.set_physics_process(enemy_was_physics_processing)
 	if chase_brain != null:
 		chase_brain.set_physics_process(chase_brain_was_physics_processing)

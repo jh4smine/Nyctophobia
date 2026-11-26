@@ -439,10 +439,32 @@ func get_current_target() -> Node3D:
 
 func reset_for_scripted_cutscene() -> void:
 	_current_target = null
-	_has_last_known_position = false
-	_last_known_position = Vector3.ZERO
-	_memory_confidence = 0.0
-	_memory_age = 0.0
+	_clear_last_known_memory()
+	_has_chase_destination = false
+	_has_chase_prediction_destination = false
+	_clear_chase_position_history()
+	_investigation_active = false
+	_investigation_recovery_attempted = false
+	_active_investigation_tier = SoundTier.NONE
+	_clear_search_plan(true)
+	_patrol_destination_active = false
+	_active_patrol_point = null
+	_patrol_wait_timer = 0.0
+	_failed_patrol_points.clear()
+	_recent_patrol_points.clear()
+	_sight_loss_grace_remaining = 0.0
+	_patrol_selection_reason = "scripted_cutscene"
+	_cancel_observation()
+	_cancel_stalking()
+	_flashlight_reaction_active = false
+	_flashlight_stagger_remaining = 0.0
+	_flashlight_retreat_remaining = 0.0
+	_flashlight_retreat_route_pending = false
+	_flashlight_close_patrol_break_pending = false
+	_flashlight_patrol_break_remaining = 0.0
+	_flashlight_patrol_break_target = null
+	_flashlight_resume_investigation_pending = false
+	_flashlight_has_resume_destination = false
 	_set_behavior_state(BehaviorState.PATROL, "scripted_cutscene")
 	_enemy.call(&"stop_moving")
 

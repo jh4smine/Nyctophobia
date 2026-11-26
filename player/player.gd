@@ -279,6 +279,28 @@ func on_enemy_active_chase_started() -> void:
 
 func set_room3_cutscene_active(active: bool) -> void:
 	_room3_cutscene_active = active
+	if active:
+		turn_off_flashlight(true)
+		if is_instance_valid(flashlight_mount):
+			flashlight_mount.visible = false
+	elif is_instance_valid(flashlight_mount):
+		flashlight_mount.visible = has_flashlight
+
+
+func turn_off_flashlight(play_sound: bool = true) -> void:
+	var was_on: bool = (
+		has_flashlight
+		and (
+			_flashlight_light_user_visible
+			or (is_instance_valid(flashlight) and flashlight.visible)
+		)
+	)
+	_flashlight_light_user_visible = false
+	if is_instance_valid(flashlight):
+		flashlight.visible = false
+		flashlight.transform = _flashlight_light_authored_local_transform
+	if play_sound and was_on and is_instance_valid(flashlight_off_sound):
+		flashlight_off_sound.play()
 
 
 func collect_screwdriver() -> void:
@@ -488,12 +510,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not is_looking_behind:
 		_pending_mouse_motion += event.relative
 
-	# Left mouse button: collect the closest battery within reach (suppressed during QTE).
-	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not event.is_echo():
-			if not _qte_active:
-				pickup_battery()
-
 	# R key: consume one spare battery and refill the flashlight.
 	if event is InputEventKey:
 		if event.pressed and not event.is_echo() and event.keycode == KEY_R:
@@ -502,21 +518,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
-func pickup_battery() -> void:
-	var closest_battery: Node3D = null
-	var closest_distance: float = battery_pickup_range
-
-	for item: Node in get_tree().get_nodes_in_group("battery_pickups"):
-		if not is_instance_valid(item) or not item is Node3D:
-			continue
-
-		var battery_node := item as Node3D
-		var distance: float = global_position.distance_to(battery_node.global_position)
-		if distance <= closest_distance:
-			closest_distance = distance
-			closest_battery = battery_node
-
-	if closest_battery == null:
+func pickup_battery(target_battery: Node3D = null) -> void:
+	if target_battery == null or not is_instance_valid(target_battery):
+		return
+	if not target_battery.is_in_group(&"battery_pickups"):
+		return
+	if global_position.distance_to(target_battery.global_position) > battery_pickup_range:
 		return
 
 	if spare_batteries >= max_spare_batteries:
@@ -524,7 +531,7 @@ func pickup_battery() -> void:
 		return
 
 	spare_batteries += 1
-	closest_battery.queue_free()
+	target_battery.queue_free()
 	print("Battery picked up. Spare batteries: ", spare_batteries, "/", max_spare_batteries)
 	_update_spare_ui()
 

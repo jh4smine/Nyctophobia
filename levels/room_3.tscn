@@ -1602,6 +1602,10 @@ transform = Transform3D(-4.032915e-05, -4.4212627, 0, -0.052914444, 0.003369802,
 [node name="Door4" parent="." unique_id=1462434571 instance=ExtResource("1_kygwv")]
 transform = Transform3D(-9.293041e-08, 0, 2.091, 0, 2.185, 0, -2.126, 0, -9.1400516e-08, -0.95309126, 2.073443, 2.7348301)
 
+[node name="StaticBody3D" parent="Door4/Hinge" index="0" unique_id=598443163]
+interaction_prompt_enabled = true
+requires_room3_batteries_for_player = true
+
 [node name="Wall29" type="MeshInstance3D" parent="." unique_id=1384871028]
 transform = Transform3D(5.1581806e-05, 0, -1.4999884, 0, 1.2, 0, 0.0131628625, 0, 0.005878091, 6.0172853, 0.9569652, 12.129428)
 material_override = SubResource("StandardMaterial3D_toyot")
@@ -2139,6 +2143,8 @@ shape = SubResource("ConcavePolygonShape3D_jko4t")
 
 [node name="Cube_039" parent="room3_shell/room3_props" index="2" unique_id=670439700]
 transform = Transform3D(-0.021687163, 0, -0.9997648, 0, 1, 0, 0.9997648, 0, -0.021687163, -17.210312, 0.2778399, 10.5314865)
+script = ExtResource("16_jko4t")
+flip_direction = true
 
 [node name="Cube_038" parent="room3_shell/room3_props/Cube_039" index="0" unique_id=301645394]
 visible = false
@@ -2306,6 +2312,7 @@ shape = SubResource("ConcavePolygonShape3D_e7nox")
 [node name="Battery5" type="Area3D" parent="room3_shell/room3_props/drawers/drawer2/StaticBody3D" unique_id=1011297542]
 transform = Transform3D(-0.021687163, 0, 0.9997648, 3.1384263e-07, -1, 6.8079578e-09, 0.9997648, 3.1391647e-07, 0.021687163, -0.2013855, -0.13858008, 0.08352834)
 script = ExtResource("17_dg55n")
+is_task_battery = true
 
 [node name="BatteryBody" type="MeshInstance3D" parent="room3_shell/room3_props/drawers/drawer2/StaticBody3D/Battery5" unique_id=257989088]
 transform = Transform3D(1, 0, 0, 0, -4.3711385e-08, -0.9999998, 0, 0.9999999, -4.371138e-08, 0.003727913, -0.046859026, -0.058389902)
@@ -2353,6 +2360,7 @@ shape = SubResource("ConcavePolygonShape3D_gaj6p")
 transform = Transform3D(-0.021687163, 0, -0.9997648, 0, 1, 0, 0.9997648, 0, -0.021687163, -17.186123, 0.2778399, 9.580923)
 mesh = SubResource("ArrayMesh_o0nca")
 skeleton = NodePath("")
+script = ExtResource("16_jko4t")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/cube" unique_id=958402496]
 
@@ -2363,6 +2371,7 @@ shape = SubResource("ConcavePolygonShape3D_gcgax")
 transform = Transform3D(0.018585816, 0, 0.99982727, 0, 1, 0, -0.99982727, 0, 0.018585816, -7.9754305, 0.2778399, 9.019899)
 mesh = SubResource("ArrayMesh_o0nca")
 skeleton = NodePath("")
+script = ExtResource("16_jko4t")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/MeshInstance3D" unique_id=1813406744]
 
@@ -2384,6 +2393,7 @@ shape = SubResource("ConcavePolygonShape3D_0wovv")
 [node name="Battery5" type="Area3D" parent="room3_shell/room3_props/drawers/drawer5" unique_id=284642721]
 transform = Transform3D(0.018585816, 1.5005705e-15, -0.99982727, -3.1386224e-07, -1, -5.834394e-09, -0.99982727, 3.139164e-07, -0.018585816, -0.12680483, -0.017014146, 0.035897255)
 script = ExtResource("17_dg55n")
+is_task_battery = true
 
 [node name="BatteryBody" type="MeshInstance3D" parent="room3_shell/room3_props/drawers/drawer5/Battery5" unique_id=1311288209]
 transform = Transform3D(1, 0, 0, 0, -4.3711385e-08, -0.9999998, 0, 0.9999999, -4.371138e-08, 0.003727913, -0.046859026, -0.058389902)
@@ -2689,7 +2699,7 @@ transform = Transform3D(2.6775713, 0, 0, 0, 1, 0, 0, 0, 1, 5.6195602, 1.0141959,
 transform = Transform3D(2.6775713, 0, 0, 0, 1, 0, 0, 0, 1, 4.455608, 1.0080134, 5.640439)
 
 [node name="EnemyExitPoint" type="Marker3D" parent="." unique_id=114115716]
-transform = Transform3D(2.6775713, 0, 0, 0, 1, 0, 0, 0, 1, 0.41382402, 1.0212557, 2.5517416)
+transform = Transform3D(2.6775713, 0, 0, 0, 1, 0, 0, 0, 1, 3.509141, 1.018329, 3.223177)
 
 [editable path="room3_shell"]
 [editable path="room3_shell/room3_props"]
