@@ -41,11 +41,16 @@ func _process(_delta: float) -> void:
 		player = get_tree().get_first_node_in_group("player")
 		visible = false
 		return
-	visible = bool(player.get("has_flashlight"))
+	var flashlight_value: Variant = player.get("has_flashlight")
+	visible = flashlight_value is bool and flashlight_value
 	if not visible:
 		return
-	current_battery = float(player.get("current_battery"))
-	max_battery = float(player.get("max_battery"))
+	var current_value: Variant = player.get("current_battery")
+	var maximum_value: Variant = player.get("max_battery")
+	if current_value is int or current_value is float:
+		current_battery = float(current_value)
+	if maximum_value is int or maximum_value is float:
+		max_battery = float(maximum_value)
 	update_battery_display()
 
 

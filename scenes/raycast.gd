@@ -143,9 +143,14 @@ func _get_targeted_battery() -> Node3D:
 	if player == null or not player is Node3D:
 		return null
 	var player_node := player as Node3D
-	var pickup_range: float = float(player.get("battery_pickup_range"))
-	var spare_batteries: int = int(player.get("spare_batteries"))
-	var max_spare_batteries: int = int(player.get("max_spare_batteries"))
+	var pr = player.get("battery_pickup_range")
+	var sb = player.get("spare_batteries")
+	var msb = player.get("max_spare_batteries")
+	if pr == null or sb == null or msb == null:
+		return null
+	var pickup_range: float = float(pr)
+	var spare_batteries: int = int(sb)
+	var max_spare_batteries: int = int(msb)
 	if spare_batteries >= max_spare_batteries:
 		return null
 	for battery: Node in get_tree().get_nodes_in_group(&"battery_pickups"):

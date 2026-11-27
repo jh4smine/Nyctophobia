@@ -1,4 +1,6 @@
 extends CharacterBody3D
+@export var matthias_distance: float = 4.0
+@export var matthias_flip: bool = false
 
 signal sprint_state_changed(is_active: bool)
 signal audible_footstep

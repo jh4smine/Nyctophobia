@@ -37,7 +37,6 @@
 [ext_resource type="Texture2D" uid="uid://u57atyl5vvrh" path="res://blender/living_room_roughness.png" id="39_x0rjc"]
 [ext_resource type="AudioStream" uid="uid://dx70orfwdnas2" path="res://assets/sounds/switch .mp3" id="40_ca38n"]
 [ext_resource type="Script" uid="uid://dco5575a3mojy" path="res://scripts/props/bulb.gd" id="41_4oq2x"]
-[ext_resource type="Script" uid="uid://xbg36kjxr0f1" path="res://levels/room2_door3.gd" id="42_door3_interaction"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_r61al"]
 points = PackedVector3Array(-0.32999998, 0.96574, -0.25586328, -0.32999998, 0.96574, 0.25586274, -0.32999998, 1, -0.25586328, -0.30002347, 0, -0.25586328, 0.32999998, 0.96574, 0.25586274, -0.32999998, 1, 0.25586274, -0.30002347, 0, 0.2275615, -0.23968284, 0.23316367, 0.23507512, 0.32999998, 1, -0.25586328, 0.29995888, 0, -0.25586328, 0.32999998, 0.96574, -0.25586328, 0.32999998, 1, 0.25586274, 0.20104933, 0.5074393, 0.24273899, 0.29995888, 0, 0.2275615)
@@ -1173,136 +1172,136 @@ size = Vector3(0.22187805, 0.29309082, 0.021129882)
 [node name="room2_props" parent="." unique_id=318500755 instance=ExtResource("3_ncfng")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.0338173)
 
-[node name="Barrel_A_Open_001" parent="room2_props" index="0" unique_id=1720000000]
+[node name="Barrel_A_Open_001" parent="room2_props" index="0" unique_id=191413039]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.624107, 2.2797139, -2.8739533)
 
-[node name="Barrel_A_Open_002" parent="room2_props" index="1" unique_id=1930153735]
+[node name="Barrel_A_Open_002" parent="room2_props" index="1" unique_id=1523555912]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.974125, 2.5634935, -7.090274)
 
-[node name="Barrel_A_Open_003" parent="room2_props" index="2" unique_id=438880195]
+[node name="Barrel_A_Open_003" parent="room2_props" index="2" unique_id=1328081484]
 transform = Transform3D(1.8868077, 0, 0, 0, 2.3690774, 0, 0, 0, 1.9515357, -8.763282, 1.7228506, -2.8804758)
 
-[node name="Barrel_A_Open_004" parent="room2_props" index="3" unique_id=2022699073]
+[node name="Barrel_A_Open_004" parent="room2_props" index="3" unique_id=1892428979]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.50978, 2.1763673, -7.1572876)
 
-[node name="Barrel_A_Open_005" parent="room2_props" index="4" unique_id=637125135]
+[node name="Barrel_A_Open_005" parent="room2_props" index="4" unique_id=134199034]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.836842, 1.5640872, -7.3221464)
 
-[node name="Barrel_A_Open_006" parent="room2_props" index="5" unique_id=1177349344]
+[node name="Barrel_A_Open_006" parent="room2_props" index="5" unique_id=2136397267]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.30214, 2.1737828, -7.032003)
 
-[node name="Barrel_A_Open_007" parent="room2_props" index="6" unique_id=493714742]
+[node name="Barrel_A_Open_007" parent="room2_props" index="6" unique_id=924215181]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.654645, 2.5230987, -7.1843243)
 
-[node name="Barrel_A_Open_008" parent="room2_props" index="7" unique_id=1976447721]
+[node name="Barrel_A_Open_008" parent="room2_props" index="7" unique_id=1499388887]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.928023, 2.206582, -7.082895)
 
-[node name="Basket_A_001" parent="room2_props" index="8" unique_id=913029014]
+[node name="Basket_A_001" parent="room2_props" index="8" unique_id=2050575330]
 transform = Transform3D(0.78797376, 0, -0.6157088, 0, 1, 0, 0.6157088, 0, 0.78797376, -11.740603, 2.2856357, 3.452485)
 
-[node name="Basket_D_001" parent="room2_props" index="10" unique_id=1370847734]
+[node name="Basket_D_001" parent="room2_props" index="10" unique_id=1620298146]
 transform = Transform3D(0.92009914, 0, -0.39168552, 0, 1, 0, 0.39168552, 0, 0.92009914, -13.379355, 2.3470192, -3.2705011)
 
-[node name="CollisionShape3D" parent="room2_props/Basket_D_001/StaticBody3D" parent_id_path=PackedInt32Array(318500755, 350829352) index="0" unique_id=1250115109]
+[node name="CollisionShape3D" parent="room2_props/Basket_D_001/StaticBody3D" parent_id_path=PackedInt32Array(318500755, 291416184) index="0" unique_id=1503654318]
 transform = Transform3D(0.9999956, -0.0020514713, 0.00215016, 0.0020445408, 0.9999927, 0.0032292837, -0.002156751, -0.0032248856, 0.9999925, 0, 0, 0)
 
-[node name="Cabinet_A_Static_002" parent="room2_props" index="18" unique_id=1773814441]
+[node name="Cabinet_A_Static_002" parent="room2_props" index="18" unique_id=1892050854]
 transform = Transform3D(0.99997914, 0, -0.006460753, 0, 1, 0, 0.006460753, 0, 0.99997914, -11.237628, 1.3382391, -7.2929235)
 
-[node name="Cabinet_A_Static_004" parent="room2_props" index="20" unique_id=1030539654]
+[node name="Cabinet_A_Static_004" parent="room2_props" index="20" unique_id=871357829]
 transform = Transform3D(0.01673264, 0, 0.99986, 0, 1, 0, -0.99986, 0, 0.01673264, -16.404282, 1.2872151, 1.6822767)
 
-[node name="Cabinet_B_Static_001" parent="room2_props" index="21" unique_id=136439311]
+[node name="Cabinet_B_Static_001" parent="room2_props" index="21" unique_id=1681108005]
 transform = Transform3D(0.8442022, 0, -0.5360248, 0, 1, 0, 0.5360248, 0, 0.8442022, -10.81114, 1.3495799, 0.8880296)
 
-[node name="Cabinet_B_Static_002" parent="room2_props" index="22" unique_id=904370401]
+[node name="Cabinet_B_Static_002" parent="room2_props" index="22" unique_id=553876255]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.324996, 1.3495799, 0.17834395)
 
-[node name="CollisionShape3D2" type="CollisionShape3D" parent="room2_props/Cabinet_B_Static_002/StaticBody3D" parent_id_path=PackedInt32Array(318500755, 498263185) index="1" unique_id=1563780163]
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="room2_props/Cabinet_B_Static_002/StaticBody3D" parent_id_path=PackedInt32Array(318500755, 1592216245) index="1" unique_id=1563780163]
 shape = SubResource("ConvexPolygonShape3D_r61al")
 
-[node name="Ceiling8_004" parent="room2_props" index="26" unique_id=1470869394]
+[node name="Ceiling8_004" parent="room2_props" index="26" unique_id=1978895195]
 transform = Transform3D(0.17304987, 0.9825983, -0.06748557, -0.36469638, 0.00027787685, -0.9311265, -0.91490453, 0.185743, 0.35839814, -12.54025, 1.3980811, -6.8417764)
 
-[node name="Ceiling8_005" parent="room2_props" index="27" unique_id=346143658]
+[node name="Ceiling8_005" parent="room2_props" index="27" unique_id=2057679690]
 transform = Transform3D(0.00065142894, 0.854642, -0.5192175, 0.99999976, -0.0007623434, 0, -0.00039576014, -0.5192174, -0.85464215, -12.811168, 1.3980811, -1.7212403)
 
-[node name="Chair_A" parent="room2_props" index="28" unique_id=2037636933]
+[node name="Chair_A" parent="room2_props" index="28" unique_id=914529518]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.529439, 1.308245, -1.2977319)
 
-[node name="Chair_A_001" parent="room2_props" index="29" unique_id=849429704]
+[node name="Chair_A_001" parent="room2_props" index="29" unique_id=1796923026]
 transform = Transform3D(-0.095891595, 0, -0.9953917, 0, 1, 0, 0.9953917, 0, -0.095891595, -13.557421, 1.308245, 0.6352602)
 
-[node name="Chair_A_002" parent="room2_props" index="30" unique_id=750094396]
+[node name="Chair_A_002" parent="room2_props" index="30" unique_id=1845460365]
 transform = Transform3D(-0.095891595, 0, -0.9953917, 0, 1, 0, 0.9953917, 0, -0.095891595, -15.555939, 1.9101455, -0.5784133)
 
-[node name="Chair_A_004" parent="room2_props" index="32" unique_id=1933413571]
+[node name="Chair_A_004" parent="room2_props" index="32" unique_id=1781136495]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.613537, 1.3394091, -7.302431)
 
-[node name="Chair_A_005" parent="room2_props" index="33" unique_id=394301353]
+[node name="Chair_A_005" parent="room2_props" index="33" unique_id=1393091428]
 transform = Transform3D(-0.095891595, 0, -0.9953917, 0, 1, 0, 0.9953917, 0, -0.095891595, -9.165904, 1.308245, -4.8070745)
 
 [node name="Chair_A_007" parent="room2_props" index="35" unique_id=1141296499]
-transform = Transform3D(-0.053254604, -0.07974419, -0.9953918, -0.8316076, 0.5553638, -8.940697e-08, 0.5528045, 0.82777536, -0.095891595, -8.55, 1.501828, -4.7)
+transform = Transform3D(-0.053254604, -0.07974419, -0.9953918, -0.8316076, 0.5553638, -8.940697e-08, 0.5528045, 0.82777536, -0.095891595, -9.256507, 1.501828, -5.7752056)
 
-[node name="Crate_Static_001" parent="room2_props" index="37" unique_id=147098629]
+[node name="Crate_Static_001" parent="room2_props" index="37" unique_id=1489322047]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.380713, 2.2203813, -0.5729637)
 
-[node name="Crate_Static_002" parent="room2_props" index="38" unique_id=555462066]
+[node name="Crate_Static_002" parent="room2_props" index="38" unique_id=1268643232]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.8282, 1.7778277, 3.4517894)
 
-[node name="Crate_Static_003" parent="room2_props" index="39" unique_id=1046833859]
+[node name="Crate_Static_003" parent="room2_props" index="39" unique_id=197725749]
 transform = Transform3D(0.10875831, -0.10474527, -0.98853433, 0.08129293, 0.9920394, -0.09617287, 0.9907387, -0.069901206, 0.11640758, -9.654763, 2.369207, 3.3631477)
 
-[node name="Crate_Static_005" parent="room2_props" index="41" unique_id=482420857]
+[node name="Crate_Static_005" parent="room2_props" index="41" unique_id=1059951847]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.823419, 2.3366802, 3.3956769)
 
-[node name="Crate_Static_008" parent="room2_props" index="44" unique_id=172866267]
+[node name="Crate_Static_008" parent="room2_props" index="44" unique_id=340658208]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.356776, 1.7813449, -6.3369637)
 
-[node name="Crate_Static_010" parent="room2_props" index="46" unique_id=1600689375]
+[node name="Crate_Static_010" parent="room2_props" index="46" unique_id=1580820689]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.919768, 2.3089888, 3.3914156)
 
-[node name="Crate_Static_011" parent="room2_props" index="47" unique_id=758742137]
+[node name="Crate_Static_011" parent="room2_props" index="47" unique_id=657182274]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.007525, 1.8214214, 3.3914156)
 
-[node name="Crate_Static_012" parent="room2_props" index="48" unique_id=1464365484]
+[node name="Crate_Static_012" parent="room2_props" index="48" unique_id=490234164]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.370606, 1.776, -3.8531616)
 
-[node name="Crate_Static_013" parent="room2_props" index="49" unique_id=1544276580]
+[node name="Crate_Static_013" parent="room2_props" index="49" unique_id=630318563]
 transform = Transform3D(1.7061396, 0, 0, 0, 1.6088507, 0, 0, 0, 1.6698089, -16.232162, 2.0840328, -5.8597713)
 
-[node name="Crate_Static_014" parent="room2_props" index="50" unique_id=1188951035]
+[node name="Crate_Static_014" parent="room2_props" index="50" unique_id=252103270]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.539372, 1.8300227, 3.496976)
 
-[node name="Crate_Static_015" parent="room2_props" index="51" unique_id=1083522616]
+[node name="Crate_Static_015" parent="room2_props" index="51" unique_id=1023460955]
 transform = Transform3D(0.059929073, -0.5441793, -0.8368258, 0.12184176, 0.8360518, -0.5349504, 0.9907387, -0.06990121, 0.11640757, -10.381783, 2.4215674, 3.46672)
 
-[node name="Shovel_001" parent="room2_props" index="53" unique_id=1431249637]
+[node name="Shovel_001" parent="room2_props" index="53" unique_id=1980236542]
 transform = Transform3D(0.9888735, -0.10854755, 0.10171863, 0.11826101, 0.9884377, -0.09489596, -0.0902418, 0.10586944, 0.99027675, -13.214739, 2.2836583, -7.2725053)
 
-[node name="Table_Rect_A" parent="room2_props" index="54" unique_id=1456857310]
+[node name="Table_Rect_A" parent="room2_props" index="54" unique_id=291934575]
 transform = Transform3D(0.6801177, 0, -0.7331029, 0, 1, 0, 0.7331029, 0, 0.6801177, -9.066043, 1.31226, -1.419264)
 
-[node name="Table_Rect_A_001" parent="room2_props" index="55" unique_id=1127263563]
+[node name="Table_Rect_A_001" parent="room2_props" index="55" unique_id=1901507866]
 transform = Transform3D(0.99989223, 0, -0.014673442, 0, 1, 0, 0.014673442, 0, 0.99989223, -14.936153, 1.3540576, -7.185065)
 
-[node name="Table_Rect_A_002" parent="room2_props" index="56" unique_id=2130716342]
+[node name="Table_Rect_A_002" parent="room2_props" index="56" unique_id=728992069]
 transform = Transform3D(0.9995883, 0, 0.028690994, 0, 1, 0, -0.028690994, 0, 0.9995883, -15.839461, 1.312257, -0.52156144)
 
-[node name="Table_Rect_A_003" parent="room2_props" index="57" unique_id=458315822]
+[node name="Table_Rect_A_003" parent="room2_props" index="57" unique_id=454507664]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.89769, 1.312257, 3.4837103)
 
-[node name="Table_Rect_B_001" parent="room2_props" index="59" unique_id=577263673]
+[node name="Table_Rect_B_001" parent="room2_props" index="59" unique_id=943690874]
 transform = Transform3D(0.80630624, 0, -0.5914983, 0, 1, 0, 0.5914983, 0, 0.80630624, -9.43203, 1.3402269, -0.5842315)
 
-[node name="Table_Rect_B_002" parent="room2_props" index="60" unique_id=1897107722]
+[node name="Table_Rect_B_002" parent="room2_props" index="60" unique_id=2107963506]
 transform = Transform3D(0.83418745, 0, -0.551481, 0, 1, 0, 0.551481, 0, 0.83418745, -13.324271, 1.3415781, 2.7162962)
 
-[node name="Table_Rect_c_003" parent="room2_props" index="63" unique_id=461106297]
+[node name="Table_Rect_c_003" parent="room2_props" index="63" unique_id=1431705646]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.405074, 1.3389871, -3.8275237)
 
-[node name="Table_Rect_c_004" parent="room2_props" index="64" unique_id=1112549512]
+[node name="Table_Rect_c_004" parent="room2_props" index="64" unique_id=699103801]
 transform = Transform3D(0.029751992, 0, 0.9995573, 0, 1, 0, -0.9995573, 0, 0.029751992, -16.221603, 1.3431076, -3.8358061)
 
 [node name="Basket_D_002" type="MeshInstance3D" parent="room2_props" unique_id=1962292911]
@@ -1401,7 +1400,7 @@ shape = SubResource("ConvexPolygonShape3D_x6ekn")
 [node name="room2_shell" parent="." unique_id=1244891563 instance=ExtResource("1_vnmfa")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.0736737)
 
-[node name="Ceiling2" parent="room2_shell" index="0" unique_id=736359250]
+[node name="Ceiling2" parent="room2_shell" index="0" unique_id=820427245]
 transform = Transform3D(0.0007184097, 0.99999976, 0, 0.94251734, -0.0007623434, 0, 0, 0, -1, -12.362311, 3.7685943, -1.9005953)
 material_override = SubResource("StandardMaterial3D_b5rfl")
 
@@ -1410,86 +1409,86 @@ material_override = SubResource("StandardMaterial3D_b5rfl")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room2_shell/Ceiling2/StaticBody3D" unique_id=1158034135]
 shape = SubResource("ConcavePolygonShape3D_vnmfa")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Floor" parent_id_path=PackedInt32Array(1244891563, 1543915047) index="0" unique_id=1704579468]
+[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Floor" parent_id_path=PackedInt32Array(1244891563, 734117218) index="0" unique_id=1704579468]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room2_shell/Floor/StaticBody3D" unique_id=325979300]
 shape = SubResource("ConcavePolygonShape3D_ncfng")
 
-[node name="Plane_003" parent="room2_shell" index="13" unique_id=525108900]
+[node name="Plane_003" parent="room2_shell" index="13" unique_id=289031434]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.616821, 1.9656321, -0.53556716)
 
-[node name="Plane_004" parent="room2_shell" index="14" unique_id=421327156]
+[node name="Plane_004" parent="room2_shell" index="14" unique_id=2088252281]
 transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -8.102188, 2.699928, 3.0795918)
 
-[node name="Plane_005" parent="room2_shell" index="15" unique_id=103596443]
+[node name="Plane_005" parent="room2_shell" index="15" unique_id=1094163159]
 transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -8.109533, 2.7094429, 1.2386638)
 
-[node name="Plane_006" parent="room2_shell" index="16" unique_id=182191389]
+[node name="Plane_006" parent="room2_shell" index="16" unique_id=1284223111]
 transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -8.10998, 2.7094429, -0.68446714)
 
-[node name="Plane_007" parent="room2_shell" index="17" unique_id=1704506215]
+[node name="Plane_007" parent="room2_shell" index="17" unique_id=915753160]
 transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -8.105767, 2.7094426, -6.555841)
 
-[node name="Plane_008" parent="room2_shell" index="18" unique_id=283182522]
+[node name="Plane_008" parent="room2_shell" index="18" unique_id=978863358]
 transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -8.100028, 2.7094462, -4.705458)
 
-[node name="Plane_009" parent="room2_shell" index="19" unique_id=28668644]
+[node name="Plane_009" parent="room2_shell" index="19" unique_id=1958832043]
 transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -8.104055, 2.709445, -2.713063)
 
-[node name="Plane_010" parent="room2_shell" index="20" unique_id=1894818719]
+[node name="Plane_010" parent="room2_shell" index="20" unique_id=1726307205]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.648132, 1.4104137, -0.33946207)
 
-[node name="Plane_011" parent="room2_shell" index="21" unique_id=1989934283]
+[node name="Plane_011" parent="room2_shell" index="21" unique_id=1270110422]
 visible = false
 
-[node name="Plane_013" parent="room2_shell" index="23" unique_id=1897407324]
+[node name="Plane_013" parent="room2_shell" index="23" unique_id=1642415149]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.721798, 2.0986366, -3.1485267)
 
-[node name="Plane_014" parent="room2_shell" index="24" unique_id=1744743174]
+[node name="Plane_014" parent="room2_shell" index="24" unique_id=754474185]
 transform = Transform3D(0.9797588, 0, -0.20018166, 0, 1, 0, 0.20018166, 0, 0.9797588, -16.217253, 2.0941322, -3.7639353)
 
-[node name="Plane_016" parent="room2_shell" index="26" unique_id=949057112]
+[node name="Plane_016" parent="room2_shell" index="26" unique_id=280699248]
 transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -16.72339, 2.660431, -1.0123323)
 
-[node name="Plane_017" parent="room2_shell" index="27" unique_id=135835979]
+[node name="Plane_017" parent="room2_shell" index="27" unique_id=1082106595]
 transform = Transform3D(-0.037280794, 0.99930495, 8.940697e-08, 0.00269136, 0.00010038244, -0.9999964, -0.99930125, -0.037280623, -0.0026932952, -16.710705, 2.6604283, -2.945256)
 
-[node name="Plane_018" parent="room2_shell" index="28" unique_id=1895949499]
+[node name="Plane_018" parent="room2_shell" index="28" unique_id=172905793]
 transform = Transform3D(-0.02527417, 0.99968064, 8.940697e-08, 0.0026923732, 6.804509e-05, -0.9999964, -0.99967694, -0.02527404, -0.0026932952, -16.724188, 2.660561, -4.816452)
 
-[node name="Plane_019" parent="room2_shell" index="29" unique_id=1747514601]
+[node name="Plane_019" parent="room2_shell" index="29" unique_id=1164160554]
 transform = Transform3D(0.018845856, 0.99982244, 8.940697e-08, 0.002692759, -5.0783157e-05, -0.9999964, -0.9998188, 0.018845826, -0.0026932955, -16.718166, 2.6604307, -6.556756)
 
-[node name="Plane_020" parent="room2_shell" index="30" unique_id=1756457453]
+[node name="Plane_020" parent="room2_shell" index="30" unique_id=1676145330]
 transform = Transform3D(-0.034344405, 0.99941003, 8.940697e-08, 0.0026916438, 9.247389e-05, -0.9999964, -0.9994064, -0.034344245, -0.0026932955, -16.724873, 2.6604269, 2.8098576)
 
-[node name="Plane_021" parent="room2_shell" index="31" unique_id=32856294]
+[node name="Plane_021" parent="room2_shell" index="31" unique_id=151260502]
 transform = Transform3D(-0.9999795, 0.0058190646, -0.0026931076, 0.0026928578, -5.0902367e-05, -0.9999964, -0.00581918, -0.9999831, 3.5107136e-05, -15.609723, 2.7213945, 3.8182118)
 
-[node name="Plane_022" parent="room2_shell" index="32" unique_id=1653010338]
+[node name="Plane_022" parent="room2_shell" index="32" unique_id=68454158]
 transform = Transform3D(-0.9999795, 0.0058190646, -0.0026931076, 0.0026928578, -5.0902367e-05, -0.9999964, -0.00581918, -0.9999831, 3.5107136e-05, -10.977887, 2.7213955, 3.8355176)
 
-[node name="Plane_023" parent="room2_shell" index="33" unique_id=64643491]
+[node name="Plane_023" parent="room2_shell" index="33" unique_id=2035989431]
 transform = Transform3D(-0.9999795, 0.0058190646, -0.0026931076, 0.0026928578, -5.0902367e-05, -0.9999964, -0.00581918, -0.9999831, 3.5107136e-05, -12.966806, 2.721395, 3.8241103)
 
-[node name="Plane_024" parent="room2_shell" index="34" unique_id=1591956910]
+[node name="Plane_024" parent="room2_shell" index="34" unique_id=265863447]
 transform = Transform3D(-0.9999795, 0.0058190646, -0.0026931076, 0.0026928578, -5.0902367e-05, -0.9999964, -0.00581918, -0.9999831, 3.5107136e-05, -9.015693, 2.7213948, 3.8188927)
 
-[node name="Plane_025" parent="room2_shell" index="35" unique_id=1907964421]
+[node name="Plane_025" parent="room2_shell" index="35" unique_id=750341730]
 transform = Transform3D(-0.9999795, 0.0058190646, -0.0026931076, 0.0026928578, -5.0902367e-05, -0.9999964, -0.00581918, -0.9999831, 3.5107136e-05, -10.993496, 2.6588986, -7.6219187)
 
-[node name="Plane_026" parent="room2_shell" index="36" unique_id=1188057608]
+[node name="Plane_026" parent="room2_shell" index="36" unique_id=204569457]
 transform = Transform3D(-0.9999795, 0.0058190646, -0.0026931076, 0.0026928578, -5.0902367e-05, -0.9999964, -0.00581918, -0.9999831, 3.5107136e-05, -12.978369, 2.658899, -7.616172)
 
-[node name="Plane_027" parent="room2_shell" index="37" unique_id=746679411]
+[node name="Plane_027" parent="room2_shell" index="37" unique_id=703618876]
 transform = Transform3D(-0.9999795, 0.0058190646, -0.0026931076, 0.0026928578, -5.0902367e-05, -0.9999964, -0.00581918, -0.9999831, 3.5107136e-05, -15.529048, 2.658902, -7.556062)
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall24" parent_id_path=PackedInt32Array(1244891563, 1291264419) index="0" unique_id=1427028290]
+[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall24" parent_id_path=PackedInt32Array(1244891563, 369172050) index="0" unique_id=1427028290]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room2_shell/Wall24/StaticBody3D" unique_id=476843577]
 shape = SubResource("ConcavePolygonShape3D_gj8po")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall25" parent_id_path=PackedInt32Array(1244891563, 1642253563) index="0" unique_id=1652346858]
+[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall25" parent_id_path=PackedInt32Array(1244891563, 1743671641) index="0" unique_id=1652346858]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room2_shell/Wall25/StaticBody3D" unique_id=1272540654]
 shape = SubResource("ConcavePolygonShape3D_tb3ar")
@@ -1497,27 +1496,27 @@ shape = SubResource("ConcavePolygonShape3D_tb3ar")
 [node name="CollisionShape3D2" type="CollisionShape3D" parent="room2_shell/Wall25/StaticBody3D" unique_id=203364234]
 shape = SubResource("ConcavePolygonShape3D_tb3ar")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall26" parent_id_path=PackedInt32Array(1244891563, 66147298) index="0" unique_id=1880172333]
+[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall26" parent_id_path=PackedInt32Array(1244891563, 1873311213) index="0" unique_id=1880172333]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room2_shell/Wall26/StaticBody3D" unique_id=2021222116]
 shape = SubResource("ConcavePolygonShape3D_5ituv")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall27" parent_id_path=PackedInt32Array(1244891563, 655835064) index="0" unique_id=1961121691]
+[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall27" parent_id_path=PackedInt32Array(1244891563, 1465831400) index="0" unique_id=1961121691]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room2_shell/Wall27/StaticBody3D" unique_id=805751268]
 shape = SubResource("ConcavePolygonShape3D_uev6a")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall28" parent_id_path=PackedInt32Array(1244891563, 1982524287) index="0" unique_id=105201678]
+[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall28" parent_id_path=PackedInt32Array(1244891563, 788815328) index="0" unique_id=105201678]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room2_shell/Wall28/StaticBody3D" unique_id=398994625]
 shape = SubResource("ConcavePolygonShape3D_8ey48")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall31" parent_id_path=PackedInt32Array(1244891563, 1752537625) index="0" unique_id=902942515]
+[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall31" parent_id_path=PackedInt32Array(1244891563, 1906393090) index="0" unique_id=902942515]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room2_shell/Wall31/StaticBody3D" unique_id=1553337694]
 shape = SubResource("ConcavePolygonShape3D_nmlxt")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall34" parent_id_path=PackedInt32Array(1244891563, 964051077) index="0" unique_id=723945762]
+[node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Wall34" parent_id_path=PackedInt32Array(1244891563, 786355000) index="0" unique_id=723945762]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room2_shell/Wall34/StaticBody3D" unique_id=582906281]
 shape = SubResource("ConcavePolygonShape3D_l7m51")
@@ -1625,11 +1624,6 @@ shape = SubResource("BoxShape3D_yex4w")
 
 [node name="Door3" parent="." unique_id=603949697 instance=ExtResource("3_uev6a")]
 transform = Transform3D(2.167686, 0, 0.03858297, 0, 2.2437248, 0, -0.054204606, 0, 1.8727422, -9.423592, 2.4147964, -5.6999907)
-
-[node name="StaticBody3D" parent="Door3/Hinge" index="0"]
-script = ExtResource("42_door3_interaction")
-interaction_prompt_enabled = true
-requires_flashlight_for_player = true
 
 [node name="Door3ApproachCue" type="Area3D" parent="." unique_id=1036555675]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.44, 2.45, -2.7)
@@ -1761,7 +1755,7 @@ light_energy = 0.389
 omni_range = 3.689
 
 [node name="Battery4" type="Area3D" parent="." unique_id=1973043808]
-transform = Transform3D(0.8745627, 0, 0.4849125, 0, 1, 0, -0.4849125, 0, 0.8745627, -15.914761, 2.1645916, -3.0955596)
+transform = Transform3D(0.8745627, 0, 0.4849125, 0, 1, 0, -0.4849125, 0, 0.8745627, -15.914761, 2.177039, -3.0955596)
 script = ExtResource("34_m03a3")
 is_task_battery = true
 

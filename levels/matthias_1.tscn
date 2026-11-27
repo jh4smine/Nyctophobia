@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://c757o7onbtga6"]
+
+[ext_resource type="PackedScene" uid="uid://cb7rwqwksd7wt" path="res://assets/characters/matthias1.glb" id="1_mxe1x"]
+
+[node name="matthias1" type="Node3D" unique_id=1347230853]
+transform = Transform3D(1.8821899, 0, 0, 0, 1.6268377, 0, 0, 0, 2.235206, 0, 0, 0)
+
+[node name="Model" parent="." unique_id=772309994 instance=ExtResource("1_mxe1x")]
+
+[node name="Skeleton3D" parent="Model/StudentMaleRig" parent_id_path=PackedInt32Array(772309994, 1912330438) index="0" unique_id=395404942]
+bones/9/rotation = Quaternion(0.002466, 0.000909, -0.850944, 0.998534)
+bones/10/rotation = Quaternion(-0.009808, 0.000247, 0.076054, 0.999612)
+bones/11/rotation = Quaternion(0.053274, 0.003729, -0.074835, 0.996105)
+bones/24/rotation = Quaternion(0.002466, -0.000909, 0.820944, 0.998534)
+bones/25/rotation = Quaternion(1.570192, -0.005247, -0.026054, 0.999612)
+bones/26/rotation = Quaternion(0.328274, -0.288729, -0.165165, 0.996105)
+
+[editable path="Model"]

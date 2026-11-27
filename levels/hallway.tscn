@@ -4,7 +4,10 @@
 [ext_resource type="Texture2D" uid="uid://c8nhn2iu73ww7" path="res://blender/hallway_shell_Horror_Stain_11-512x512.png" id="2_r2scq"]
 [ext_resource type="PackedScene" uid="uid://wn86fies84qt" path="res://assets/props/exterior.glb" id="3_vc1m3"]
 [ext_resource type="Texture2D" uid="uid://dji0jp41e7kdg" path="res://assets/props/lights_albedo_2.png" id="4_2r3xm"]
+[ext_resource type="Texture2D" uid="uid://d0a6rks2af730" path="res://assets/props/exterior_Horror_Metal_02-512x512.png" id="4_2xc58"]
 [ext_resource type="Texture2D" uid="uid://3syeeu4y62e4" path="res://assets/props/lights_roughness_3.png" id="5_s051v"]
+[ext_resource type="Script" uid="uid://cv4ja2k5qrbn7" path="res://cutscenes/cutscenesript/hallway_cutscene.gd" id="7_2xc58"]
+[ext_resource type="PackedScene" uid="uid://c757o7onbtga6" path="res://levels/matthias_1.tscn" id="8_2xc58"]
 
 [sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_cspw4"]
 data = PackedVector3Array(-2.2517, 0.0546, 8.550799, -2.2517, 0.0546, -8.550799, 2.2517, 0.0512, 8.550799, -2.2517, 0.0546, -8.550799, 2.2517, 0.0512, -8.550799, 2.2517, 0.0512, 8.550799, -2.2517, 0.0546, -8.550799, -2.2517, -0.0512, -8.550799, 2.2517, 0.0512, -8.550799, -2.2517, -0.0512, -8.550799, 2.2516, -0.0546, -8.550799, 2.2517, 0.0512, -8.550799, -2.2517, -0.0512, -8.550799, -2.2517, -0.0512, 8.550799, 2.2516, -0.0546, -8.550799, -2.2517, -0.0512, 8.550799, 2.2516, -0.0546, 8.550799, 2.2516, -0.0546, -8.550799, -2.2517, -0.0512, 8.550799, -2.2517, 0.0546, 8.550799, 2.2516, -0.0546, 8.550799, -2.2517, 0.0546, 8.550799, 2.2517, 0.0512, 8.550799, 2.2516, -0.0546, 8.550799, 2.2516, -0.0546, -8.550799, 2.2516, -0.0546, 8.550799, 2.2517, 0.0512, -8.550799, 2.2516, -0.0546, 8.550799, 2.2517, 0.0512, 8.550799, 2.2517, 0.0512, -8.550799, -2.2517, 0.0546, -8.550799, -2.2517, 0.0546, 8.550799, -2.2517, -0.0512, -8.550799, -2.2517, 0.0546, 8.550799, -2.2517, -0.0512, 8.550799, -2.2517, -0.0512, -8.550799)
@@ -94,6 +97,76 @@ data = PackedVector3Array(-4.8494, -2.1778998, -1, 4.8492, 1.3547, -1, -4.8494, 
 [sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_xygi6"]
 data = PackedVector3Array(-4.8494, -2.1778998, -1, 4.8492, 1.3547, -1, -4.8494, 1.3547, -1, -4.8494, 1.3547, -1, -5.0759997, -2.1778998, -0.7733, -4.8494, -2.1778998, -1, -4.8494, 1.3547, -1, -5.0759997, 1.3547, -0.7733, -5.0759997, -2.1778998, -0.7733, -4.8494, -2.1778998, -1, 4.8492, -2.1778998, -1, 4.8492, 1.3547, -1, 4.8492, -2.1778998, -1, 5.0759997, 1.3547, -0.7733, 4.8492, 1.3547, -1, 4.8492, -2.1778998, -1, 5.0759997, -2.1778998, -0.7733, 5.0759997, 1.3547, -0.7733, -5.0759997, -2.1778998, 0.7732, -5.0759997, 1.3547, -0.7733, -5.0759997, 1.3547, 0.7732, -5.0759997, -2.1778998, 0.7732, -5.0759997, -2.1778998, -0.7733, -5.0759997, 1.3547, -0.7733, -4.8494, 1.5814999, 0.7732, 4.8492, 1.5814999, -0.7733, 4.8492, 1.5814999, 0.7732, 4.8492, 1.5814999, -0.7733, 5.0759997, 1.3547, 0.7732, 4.8492, 1.5814999, 0.7732, 4.8492, 1.5814999, 0.7732, 5.0759997, 1.3547, 0.7732, 4.8492, 1.3547, 1, 4.8492, 1.5814999, -0.7733, 5.0759997, 1.3547, -0.7733, 5.0759997, 1.3547, 0.7732, 4.8492, 1.5814999, 0.7732, 4.8492, 1.3547, 1, -4.8494, 1.3547, 1, 4.8492, 1.5814999, 0.7732, -4.8494, 1.3547, 1, -4.8494, 1.5814999, 0.7732, -4.8494, 1.5814999, 0.7732, -4.8494, 1.3547, 1, -5.0759997, 1.3547, 0.7732, 4.8492, 1.3547, -1, 5.0759997, 1.3547, -0.7733, 4.8492, 1.5814999, -0.7733, -4.8494, 1.5814999, 0.7732, -5.0759997, 1.3547, 0.7732, -5.0759997, 1.3547, -0.7733, -4.8494, 1.5814999, -0.7733, 4.8492, 1.3547, -1, 4.8492, 1.5814999, -0.7733, -4.8494, 1.5814999, 0.7732, -4.8494, 1.5814999, -0.7733, 4.8492, 1.5814999, -0.7733, -4.8494, 1.5814999, 0.7732, -5.0759997, 1.3547, -0.7733, -4.8494, 1.5814999, -0.7733, -4.8494, 1.5814999, -0.7733, -4.8494, 1.3547, -1, 4.8492, 1.3547, -1, -4.8494, 1.5814999, -0.7733, -5.0759997, 1.3547, -0.7733, -4.8494, 1.3547, -1, 5.0759997, -2.1778998, -0.7733, 5.0759997, 1.3547, 0.7732, 5.0759997, 1.3547, -0.7733, 5.0759997, -2.1778998, -0.7733, 5.0759997, -2.1778998, 0.7732, 5.0759997, 1.3547, 0.7732, 4.8492, -2.1778998, 1, -4.8494, 1.3547, 1, 4.8492, 1.3547, 1, 4.8492, 1.3547, 1, 5.0759997, -2.1778998, 0.7732, 4.8492, -2.1778998, 1, 4.8492, 1.3547, 1, 5.0759997, 1.3547, 0.7732, 5.0759997, -2.1778998, 0.7732, 4.8492, -2.1778998, 1, -4.8494, -2.1778998, 1, -4.8494, 1.3547, 1, -5.0759997, 1.3547, 0.7732, -4.8494, 1.3547, 1, -4.8494, -2.1778998, 1, -5.0759997, 1.3547, 0.7732, -4.8494, -2.1778998, 1, -5.0759997, -2.1778998, 0.7732)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ffk5b"]
+resource_name = "Material_2"
+albedo_texture = ExtResource("4_2xc58")
+metallic = 0.095454544
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_85bqe"]
+_surfaces = [{
+"aabb": AABB(-1, -1, -1, 2, 2, 2),
+"format": 34896613377,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAgABAAMAAAAEAAEABAADAAEAAgAFAAAAAgADAAUABgAEAAAAAAAFAAYABwADAAQABQADAAcABgAHAAQABQAHAAYA"),
+"name": "Material_2",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 8,
+"vertex_data": PackedByteArray("AAD/////AAAAAAAA//8AAAAA//8AAAAAAAAAAAAAAAD//wAA//8AAP////8AAAAA////////AAD//wAAAAAAAA==")
+}]
+blend_shape_mode = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_f7dw7"]
+resource_name = "exterior_Walls_Cube_0055_001"
+_surfaces = [{
+"aabb": AABB(-1, -1, -1, 2, 2, 2),
+"attribute_data": PackedByteArray("/5////9f////n/+//1//v/+f/7//X/+//5//f/9f/3//n/9//1//f/+f/z//X/8//5//P/9f/z//nwAA/18AAP9f/3//H/9//1//P/8f/z//3/9//5//f//f/z//n/8/"),
+"format": 34896613399,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAgABAAMABAAFAAYABgAFAAcACAAJAAoACgAJAAsADAANAA4ADgANAA8AEAARABIAEgARABMAFAAVABYAFgAVABcA"),
+"material": SubResource("StandardMaterial3D_ffk5b"),
+"name": "Material_2",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAD/////VNUAAAAA//9U1QAA//8AAFTVAAAAAAAAVNUAAP//AAD//wAAAAAAAP///////wAA/////wAAAAD///////8AAFTV//8AAAAAVNX///////9U1f//AAD//1TV/////////7///wAA////vwAA//////+/AAAAAP///7///wAAAAD/vwAAAAAAAP+///8AAP///78AAAAA////vwAA//8AAP///////wAA//8AAP//////////////////VNVU1VTVVNVU1VTVVNVU1f+//7//v/+//7//v/+//7+qKqoqqiqqKqoqqiqqKqoq/////////////////////wAA/38AAP9/AAD/fwAA/3//f/+//3//v/9//7//f/+/")
+}]
+blend_shape_mode = 0
+shadow_mesh = SubResource("ArrayMesh_85bqe")
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_qtblw"]
+_surfaces = [{
+"aabb": AABB(-1, -1, -1, 2, 2, 2),
+"format": 34896613377,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAgABAAMAAAAEAAEABAADAAEAAgAFAAAAAgADAAUABgAEAAAAAAAFAAYABwADAAQABQADAAcABgAHAAQABQAHAAYA"),
+"name": "Material_2",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 8,
+"vertex_data": PackedByteArray("AAD/////AAAAAAAA//8AAAAA//8AAAAAAAAAAAAAAAD//wAA//8AAP////8AAAAA////////AAD//wAAAAAAAA==")
+}]
+blend_shape_mode = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_6f2xk"]
+resource_name = "exterior_Walls_Cube_0055_004"
+_surfaces = [{
+"aabb": AABB(-1, -1, -1, 2, 2, 2),
+"attribute_data": PackedByteArray("/5////9f////n/+//1//v/+f/7//X/+//5//f/9f/3//n/9//1//f/+f/z//X/8//5//P/9f/z//nwAA/18AAP9f/3//H/9//1//P/8f/z//3/9//5//f//f/z//n/8/"),
+"format": 34896613399,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAgABAAMABAAFAAYABgAFAAcACAAJAAoACgAJAAsADAANAA4ADgANAA8AEAARABIAEgARABMAFAAVABYAFgAVABcA"),
+"material": SubResource("StandardMaterial3D_ffk5b"),
+"name": "Material_2",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAD/////VNUAAAAA//9U1QAA//8AAFTVAAAAAAAAVNUAAP//AAD//wAAAAAAAP///////wAA/////wAAAAD///////8AAFTV//8AAAAAVNX///////9U1f//AAD//1TV/////////7///wAA////vwAA//////+/AAAAAP///7///wAAAAD/vwAAAAAAAP+///8AAP///78AAAAA////vwAA//8AAP///////wAA//8AAP//////////////////VNVU1VTVVNVU1VTVVNVU1f+//7//v/+//7//v/+//7+qKqoqqiqqKqoqqiqqKqoq/////////////////////wAA/38AAP9/AAD/fwAA/3//f/+//3//v/9//7//f/+/")
+}]
+blend_shape_mode = 0
+shadow_mesh = SubResource("ArrayMesh_qtblw")
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5u08c"]
 resource_name = "ceilingLight2"
 albedo_texture = ExtResource("4_2r3xm")
@@ -136,52 +209,55 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_gcgax")
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_u0ya7"]
+size = Vector3(2.0449219, 2.223877, 4.3479004)
+
 [node name="Hallway" type="Node3D" unique_id=200518874]
 
 [node name="hallway_shell" parent="." unique_id=947677814 instance=ExtResource("1_cspw4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.209691, 0)
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Ceiling5" parent_id_path=PackedInt32Array(947677814, 2137494154) index="0" unique_id=2008053244]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Ceiling5" parent_id_path=PackedInt32Array(947677814, 2012936678) index="0" unique_id=2008053244]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/Ceiling5/StaticBody3D" unique_id=2071556185]
 shape = SubResource("ConcavePolygonShape3D_cspw4")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Ceiling6" parent_id_path=PackedInt32Array(947677814, 1909349549) index="0" unique_id=912670612]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Ceiling6" parent_id_path=PackedInt32Array(947677814, 42959661) index="0" unique_id=912670612]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/Ceiling6/StaticBody3D" unique_id=956556780]
 shape = SubResource("ConcavePolygonShape3D_r2scq")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Ceiling7" parent_id_path=PackedInt32Array(947677814, 2072442004) index="0" unique_id=1075057204]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Ceiling7" parent_id_path=PackedInt32Array(947677814, 355329763) index="0" unique_id=1075057204]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/Ceiling7/StaticBody3D" unique_id=196471146]
 shape = SubResource("ConcavePolygonShape3D_vc1m3")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Ceiling8" parent_id_path=PackedInt32Array(947677814, 1028423037) index="0" unique_id=937090876]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Ceiling8" parent_id_path=PackedInt32Array(947677814, 883999946) index="0" unique_id=937090876]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/Ceiling8/StaticBody3D" unique_id=101124965]
 shape = SubResource("ConcavePolygonShape3D_ssq5r")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Ceiling9" parent_id_path=PackedInt32Array(947677814, 129007769) index="0" unique_id=1630087562]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Ceiling9" parent_id_path=PackedInt32Array(947677814, 1608845275) index="0" unique_id=1630087562]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/Ceiling9/StaticBody3D" unique_id=65052330]
 shape = SubResource("ConcavePolygonShape3D_2r3xm")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Floor4" parent_id_path=PackedInt32Array(947677814, 996166175) index="0" unique_id=1251260360]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Floor4" parent_id_path=PackedInt32Array(947677814, 1696669946) index="0" unique_id=1251260360]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/Floor4/StaticBody3D" unique_id=872787632]
 shape = SubResource("ConcavePolygonShape3D_s051v")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Floor5" parent_id_path=PackedInt32Array(947677814, 1338222545) index="0" unique_id=1930368515]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Floor5" parent_id_path=PackedInt32Array(947677814, 157490440) index="0" unique_id=1930368515]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/Floor5/StaticBody3D" unique_id=1280416086]
 shape = SubResource("ConcavePolygonShape3D_mlhrj")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/PlainWall20" parent_id_path=PackedInt32Array(947677814, 1421280038) index="0" unique_id=2005712673]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/PlainWall20" parent_id_path=PackedInt32Array(947677814, 560636393) index="0" unique_id=2005712673]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/PlainWall20/StaticBody3D" unique_id=1556495723]
 shape = SubResource("ConcavePolygonShape3D_2xc58")
 
-[node name="PlainWall24" parent="hallway_shell" index="10" unique_id=11195245]
+[node name="PlainWall24" parent="hallway_shell" index="10" unique_id=75140414]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.319685, 2.2936401, -3.3639994)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/PlainWall24" index="0" unique_id=657075728]
@@ -194,92 +270,92 @@ shape = SubResource("ConcavePolygonShape3D_771mp")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/PlainWall24/StaticBody3D2" unique_id=1868319726]
 shape = SubResource("ConcavePolygonShape3D_ardwk")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/PlainWall29" parent_id_path=PackedInt32Array(947677814, 605704222) index="0" unique_id=616366382]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/PlainWall29" parent_id_path=PackedInt32Array(947677814, 674982782) index="0" unique_id=616366382]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/PlainWall29/StaticBody3D" unique_id=1040016146]
 shape = SubResource("ConcavePolygonShape3D_055sn")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/PlainWall30" parent_id_path=PackedInt32Array(947677814, 871196539) index="0" unique_id=1388507904]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/PlainWall30" parent_id_path=PackedInt32Array(947677814, 1596113575) index="0" unique_id=1388507904]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/PlainWall30/StaticBody3D" unique_id=195328481]
 shape = SubResource("ConcavePolygonShape3D_mnivd")
 
-[node name="Plane" parent="hallway_shell" index="13" unique_id=1690895593]
+[node name="Plane" parent="hallway_shell" index="13" unique_id=420269585]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.051864, 1.1245508, -12.066831)
 
-[node name="Plane_001" parent="hallway_shell" index="14" unique_id=756490442]
+[node name="Plane_001" parent="hallway_shell" index="14" unique_id=1007963558]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.787773, 1.1245508, -12.066831)
 
-[node name="Plane_002" parent="hallway_shell" index="15" unique_id=555542657]
+[node name="Plane_002" parent="hallway_shell" index="15" unique_id=20891626]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.603113, 1.1245508, -12.066831)
 
-[node name="Plane_003" parent="hallway_shell" index="16" unique_id=1455635727]
+[node name="Plane_003" parent="hallway_shell" index="16" unique_id=1275777750]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.341848, 1.1245508, -12.066831)
 
-[node name="Plane_004" parent="hallway_shell" index="17" unique_id=334953003]
+[node name="Plane_004" parent="hallway_shell" index="17" unique_id=1327253839]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.629404, 1.1294403, -12.066831)
 
-[node name="Plane_005" parent="hallway_shell" index="18" unique_id=91799886]
+[node name="Plane_005" parent="hallway_shell" index="18" unique_id=1921439459]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.098439, 1.1228113, -9.558263)
 
-[node name="Plane_006" parent="hallway_shell" index="19" unique_id=629722718]
+[node name="Plane_006" parent="hallway_shell" index="19" unique_id=1812971638]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1006737, 1.119194, -5.8808594)
 
-[node name="Plane_007" parent="hallway_shell" index="20" unique_id=189527755]
+[node name="Plane_007" parent="hallway_shell" index="20" unique_id=356618125]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1006737, 1.119194, -2.2384982)
 
-[node name="Plane_008" parent="hallway_shell" index="21" unique_id=1110513812]
+[node name="Plane_008" parent="hallway_shell" index="21" unique_id=2016828643]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1006737, 1.119194, 0.9074192)
 
-[node name="Plane_009" parent="hallway_shell" index="22" unique_id=160938514]
+[node name="Plane_009" parent="hallway_shell" index="22" unique_id=367224009]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1437376, 1.7622328, -6.29671)
 
-[node name="Plane_010" parent="hallway_shell" index="23" unique_id=987444466]
+[node name="Plane_010" parent="hallway_shell" index="23" unique_id=38414662]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1437376, 1.8382645, -3.210266)
 
-[node name="Plane_011" parent="hallway_shell" index="24" unique_id=1269181686]
+[node name="Plane_011" parent="hallway_shell" index="24" unique_id=1428170971]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1574311, 1.7542944, 0.3002128)
 
-[node name="Plane_012" parent="hallway_shell" index="25" unique_id=2002758868]
+[node name="Plane_012" parent="hallway_shell" index="25" unique_id=80934840]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1419299, 1.7712803, -9.7643795)
 
-[node name="Plane_013" parent="hallway_shell" index="26" unique_id=1495268181]
+[node name="Plane_013" parent="hallway_shell" index="26" unique_id=754248659]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1419299, 1.7858353, -11.774811)
 
-[node name="Plane_015" parent="hallway_shell" index="28" unique_id=1571615064]
+[node name="Plane_015" parent="hallway_shell" index="28" unique_id=1448957430]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5180907, 1.7880182, -14.09059)
 
-[node name="Plane_017" parent="hallway_shell" index="30" unique_id=1784311671]
+[node name="Plane_017" parent="hallway_shell" index="30" unique_id=1431564780]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.725467, 1.8131151, -14.014853)
 
-[node name="Plane_018" parent="hallway_shell" index="31" unique_id=288645732]
+[node name="Plane_018" parent="hallway_shell" index="31" unique_id=1672927195]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.75054, 1.7880793, -14.014853)
 
-[node name="Plane_019" parent="hallway_shell" index="32" unique_id=1400287414]
+[node name="Plane_019" parent="hallway_shell" index="32" unique_id=293262534]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.98693, 1.7694254, -13.9515085)
 
-[node name="Plane_020" parent="hallway_shell" index="33" unique_id=1205853025]
+[node name="Plane_020" parent="hallway_shell" index="33" unique_id=679826596]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2105904, 1.8382835, -5.4128866)
 
-[node name="Plane_021" parent="hallway_shell" index="34" unique_id=596246325]
+[node name="Plane_021" parent="hallway_shell" index="34" unique_id=43269510]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2105904, 1.8527098, -2.326443)
 
-[node name="Plane_022" parent="hallway_shell" index="35" unique_id=1424338300]
+[node name="Plane_022" parent="hallway_shell" index="35" unique_id=1034398601]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2242837, 1.8050661, 1.184036)
 
-[node name="Plane_023" parent="hallway_shell" index="36" unique_id=270387257]
+[node name="Plane_023" parent="hallway_shell" index="36" unique_id=907580533]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2103496, 1.7515106, -7.9073377)
 
-[node name="Plane_024" parent="hallway_shell" index="37" unique_id=1541605310]
+[node name="Plane_024" parent="hallway_shell" index="37" unique_id=193835598]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.963978, 1.829113, -9.660148)
 
-[node name="Plane_025" parent="hallway_shell" index="38" unique_id=1656140320]
+[node name="Plane_025" parent="hallway_shell" index="38" unique_id=1457810719]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.372079, 1.8316622, -9.669521)
 
-[node name="Plane_026" parent="hallway_shell" index="39" unique_id=977468631]
+[node name="Plane_026" parent="hallway_shell" index="39" unique_id=728378965]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.018383, 1.7990751, -9.669521)
 
-[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Stairs2_002" parent_id_path=PackedInt32Array(947677814, 1916022491) index="0" unique_id=574651533]
+[node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/Stairs2_002" parent_id_path=PackedInt32Array(947677814, 1145231371) index="0" unique_id=574651533]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/Stairs2_002/StaticBody3D" unique_id=309989559]
 shape = SubResource("ConcavePolygonShape3D_rdalj")
@@ -292,49 +368,49 @@ skeleton = NodePath("")
 [node name="exterior" parent="hallway_shell" unique_id=814223542 instance=ExtResource("3_vc1m3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.384624, 4.443796, -11.721426)
 
-[node name="Ar6" parent="hallway_shell/exterior" index="0" unique_id=820739034]
+[node name="Ar6" parent="hallway_shell/exterior" index="0" unique_id=1730658515]
 visible = false
 
-[node name="Ar6_001" parent="hallway_shell/exterior" index="1" unique_id=1000045645]
+[node name="Ar6_001" parent="hallway_shell/exterior" index="1" unique_id=1077942885]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2590485, -0.73441696, -4.2275314)
 
-[node name="Ar6_003" parent="hallway_shell/exterior" index="3" unique_id=559865923]
+[node name="Ar6_003" parent="hallway_shell/exterior" index="3" unique_id=1909862027]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4527454, -0.81142235, 3.74796)
 
-[node name="Ar6_005" parent="hallway_shell/exterior" index="5" unique_id=786894560]
+[node name="Ar6_005" parent="hallway_shell/exterior" index="5" unique_id=731982714]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4527454, -0.81142235, 7.2595177)
 
-[node name="Ar6_006" parent="hallway_shell/exterior" index="6" unique_id=1545204652]
+[node name="Ar6_006" parent="hallway_shell/exterior" index="6" unique_id=189325583]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0185776, -0.81142235, 7.2595177)
 
-[node name="Ar6_007" parent="hallway_shell/exterior" index="7" unique_id=1783899657]
+[node name="Ar6_007" parent="hallway_shell/exterior" index="7" unique_id=1954252075]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0185776, -0.82292366, 8.867209)
 
-[node name="Ar6_008" parent="hallway_shell/exterior" index="8" unique_id=643304609]
+[node name="Ar6_008" parent="hallway_shell/exterior" index="8" unique_id=1088617589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0185776, -0.81142235, 3.8367739)
 
-[node name="Ar8" parent="hallway_shell/exterior" index="9" unique_id=962467377]
+[node name="Ar8" parent="hallway_shell/exterior" index="9" unique_id=955742366]
 visible = false
 
-[node name="Ar9" parent="hallway_shell/exterior" index="16" unique_id=1406468324]
+[node name="Ar9" parent="hallway_shell/exterior" index="16" unique_id=2015712550]
 visible = false
 
-[node name="Ar10" parent="hallway_shell/exterior" index="17" unique_id=1552188404]
+[node name="Ar10" parent="hallway_shell/exterior" index="17" unique_id=1329202484]
 visible = false
 
-[node name="Ar11" parent="hallway_shell/exterior" index="24" unique_id=314267619]
+[node name="Ar11" parent="hallway_shell/exterior" index="24" unique_id=324719422]
 visible = false
 
-[node name="Ar11_003" parent="hallway_shell/exterior" index="27" unique_id=446529628]
+[node name="Ar11_003" parent="hallway_shell/exterior" index="27" unique_id=2053895756]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.424656, -1.1530457, -11.707602)
 
-[node name="Ar11_004" parent="hallway_shell/exterior" index="28" unique_id=2027496234]
+[node name="Ar11_004" parent="hallway_shell/exterior" index="28" unique_id=64766191]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.424656, -1.3873377, 4.659544)
 
-[node name="Ar11_005" parent="hallway_shell/exterior" index="29" unique_id=660960852]
+[node name="Ar11_005" parent="hallway_shell/exterior" index="29" unique_id=1148250792]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.424656, -1.7030497, 3.3236818)
 
-[node name="Ar21" parent="hallway_shell/exterior" index="30" unique_id=85507149]
+[node name="Ar21" parent="hallway_shell/exterior" index="30" unique_id=1480762733]
 transform = Transform3D(1.9261392, -0.0006066322, -0.0021829312, -0.026197989, -0.044601057, -0.16049433, 0, 3.0318382, -0.0023614524, 5.1232376, -1.1241188, 8.738726)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/exterior/Ar21" index="0" unique_id=657227973]
@@ -342,15 +418,15 @@ transform = Transform3D(1.9261392, -0.0006066322, -0.0021829312, -0.026197989, -
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/exterior/Ar21/StaticBody3D" unique_id=81880024]
 shape = SubResource("ConcavePolygonShape3D_drfqu")
 
-[node name="Ar21_001" parent="hallway_shell/exterior" index="31" unique_id=2096123879]
-transform = Transform3D(1.9715031, 0, 0, 0, -0.045651484, -0.16427422, 0, 3.1029558, -0.0024168445, 5.1232376, -0.7667637, -6.8454494)
+[node name="Ar21_001" parent="hallway_shell/exterior" index="31" unique_id=712662390]
+transform = Transform3D(1.9715031, 0, 0, 0, -0.045651484, -0.16427422, 0, 3.1029558, -0.0024168445, 5.1232376, -0.73397297, -6.9941134)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/exterior/Ar21_001" index="0" unique_id=810000096]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/exterior/Ar21_001/StaticBody3D" unique_id=1394559538]
 shape = SubResource("ConcavePolygonShape3D_knlpl")
 
-[node name="Ar21_002" parent="hallway_shell/exterior" index="32" unique_id=65844366]
+[node name="Ar21_002" parent="hallway_shell/exterior" index="32" unique_id=779868906]
 transform = Transform3D(0.051881954, 4.096923, -0.002189384, 7.795538e-08, -0.060287334, -0.14884168, -2.615234, 0.08127624, -4.3438224e-05, 12.101933, -1.0311756, -0.08051491)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="hallway_shell/exterior/Ar21_002" index="0" unique_id=1474667497]
@@ -358,47 +434,64 @@ transform = Transform3D(0.051881954, 4.096923, -0.002189384, 7.795538e-08, -0.06
 [node name="CollisionShape3D" type="CollisionShape3D" parent="hallway_shell/exterior/Ar21_002/StaticBody3D" unique_id=1371811469]
 shape = SubResource("ConcavePolygonShape3D_xygi6")
 
-[node name="Ar21_003" parent="hallway_shell/exterior" index="33" unique_id=448725900]
+[node name="Ar21_003" parent="hallway_shell/exterior" index="33" unique_id=1176848394]
 visible = false
 
-[node name="Arbol2" parent="hallway_shell/exterior" index="34" unique_id=757948514]
+[node name="Arbol2" parent="hallway_shell/exterior" index="34" unique_id=1606342539]
 transform = Transform3D(0.8835441, 0, 0, 0, 1, 0, 0, 0, 0.81024414, 8.395468, -0.96870136, 8.569139)
 
-[node name="Arbol2_001" parent="hallway_shell/exterior" index="35" unique_id=1658552003]
+[node name="Arbol2_001" parent="hallway_shell/exterior" index="35" unique_id=1951617124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.412167, -0.8841162, -8.972071)
 
-[node name="Arbol7" parent="hallway_shell/exterior" index="36" unique_id=1824204740]
+[node name="Arbol7" parent="hallway_shell/exterior" index="36" unique_id=157487681]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.266834, -0.97208786, -5.547781)
 
-[node name="Arbol8" parent="hallway_shell/exterior" index="37" unique_id=919812623]
+[node name="Arbol8" parent="hallway_shell/exterior" index="37" unique_id=867926041]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.9664745, -0.7136917, -9.031277)
 
-[node name="Arbol8_001" parent="hallway_shell/exterior" index="38" unique_id=1821470635]
+[node name="Arbol8_001" parent="hallway_shell/exterior" index="38" unique_id=1383775004]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4769726, -0.5766163, 9.564941)
 
-[node name="Arbol11" parent="hallway_shell/exterior" index="39" unique_id=308471940]
+[node name="Arbol11" parent="hallway_shell/exterior" index="39" unique_id=1956703441]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.687002, -0.65293026, -5.3969154)
 
-[node name="Arbol11_001" parent="hallway_shell/exterior" index="40" unique_id=317540523]
+[node name="Arbol11_001" parent="hallway_shell/exterior" index="40" unique_id=30629336]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.831787, -0.73143005, -5.3969154)
 
-[node name="Arbol13" parent="hallway_shell/exterior" index="41" unique_id=920584148]
+[node name="Arbol13" parent="hallway_shell/exterior" index="41" unique_id=718600518]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.060591, -0.7499695, 2.250515)
 
-[node name="Arbol13_001" parent="hallway_shell/exterior" index="42" unique_id=579691284]
+[node name="Arbol13_001" parent="hallway_shell/exterior" index="42" unique_id=464074184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6498489, -0.48955727, -8.948755)
 
-[node name="Ceiling8_002" parent="hallway_shell/exterior" index="44" unique_id=2034253311]
-transform = Transform3D(-4.481738e-05, -1.875806, -0.001853072, -0.052936487, 0.0015793018, 0.00077970186, 7.430036e-05, -0.006272143, 0.5543934, 0.83777237, -0.811573, -0.54620266)
+[node name="Ceiling8_001" parent="hallway_shell/exterior" index="43" unique_id=1534046677]
+transform = Transform3D(-4.481738e-05, -1.875806, -0.001853072, -0.052936487, 0.0015793018, 0.00077970186, 7.430036e-05, -0.006272143, 0.5543934, 0.83777237, -0.811573, 0.5356035)
+visible = false
 
-[node name="Cylinder_042" parent="hallway_shell/exterior" index="45" unique_id=2041309912]
+[node name="Ceiling8_002" parent="hallway_shell/exterior" index="44" unique_id=1056937397]
+transform = Transform3D(-4.481738e-05, -1.875806, -0.001853072, -0.052936487, 0.0015793018, 0.00077970186, 7.430036e-05, -0.006272143, 0.5543934, 0.83777237, -0.811573, -0.59771156)
+visible = false
+
+[node name="Cylinder_042" parent="hallway_shell/exterior" index="45" unique_id=1267009720]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.549175, -0.97749233, 5.8557944)
 
-[node name="Plane" parent="hallway_shell/exterior" index="46" unique_id=1344215424]
+[node name="Plane" parent="hallway_shell/exterior" index="46" unique_id=1725036141]
 visible = false
 
-[node name="R2" parent="hallway_shell/exterior" index="47" unique_id=1862398124]
+[node name="R2" parent="hallway_shell/exterior" index="47" unique_id=37596326]
 visible = false
+
+[node name="FinalDoor" type="Node3D" parent="hallway_shell/exterior" unique_id=244109381]
+
+[node name="Ceiling8_003" type="MeshInstance3D" parent="hallway_shell/exterior/FinalDoor" unique_id=955242263]
+transform = Transform3D(-4.481738e-05, -1.875806, -0.001853072, -0.052936487, 0.0015793018, 0.00077970186, 7.430036e-05, -0.006272143, 0.5543934, 0.83777237, -0.811573, 0.5356035)
+mesh = SubResource("ArrayMesh_f7dw7")
+skeleton = NodePath("")
+
+[node name="Ceiling8_004" type="MeshInstance3D" parent="hallway_shell/exterior/FinalDoor" unique_id=393224610]
+transform = Transform3D(-4.481738e-05, -1.875806, -0.001853072, -0.052936487, 0.0015793018, 0.00077970186, 7.430036e-05, -0.006272143, 0.5543934, 0.83777237, -0.811573, -0.59771156)
+mesh = SubResource("ArrayMesh_6f2xk")
+skeleton = NodePath("")
 
 [node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=30946565]
 transform = Transform3D(-4.3711406e-08, 2.3494182e-10, 1, 6.3344876e-12, 1, -2.3494182e-10, -1, 6.334477e-12, -4.3711406e-08, 5.011763, 10.297139, -4.4333577)
@@ -441,6 +534,60 @@ omni_range = 2.5862546
 transform = Transform3D(0.023204686, 0, -0.8522451, 0, 0.4163894, 0, 0.92389774, 0, 0.021405052, 13.73513, 10.705617, -11.395407)
 mesh = SubResource("ArrayMesh_mlhrj")
 skeleton = NodePath("")
+
+[node name="HallwayCutscene" type="Node" parent="." unique_id=1559449198 node_paths=PackedStringArray("trigger", "enemy", "matthias", "enemy_cam", "enemy_run_start", "enemy_run_end", "final_door", "fade_rect")]
+script = ExtResource("7_2xc58")
+trigger = NodePath("../HallwayCutTrigger")
+enemy = NodePath("../EnemyActor")
+matthias = NodePath("../matthias1")
+enemy_cam = NodePath("../EnemyCam")
+enemy_run_start = NodePath("../EnemyRunStart")
+enemy_run_end = NodePath("../EnemyRunEnd")
+final_door = NodePath("../hallway_shell/exterior/FinalDoor")
+fade_rect = NodePath("../CanvasLayer/FadeRect")
+
+[node name="HallwayCutTrigger" type="Area3D" parent="." unique_id=464310970]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.404583, 8.879395, -11.918562)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HallwayCutTrigger" unique_id=502359096]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6951771, 0.6119385, 0.14538574)
+shape = SubResource("BoxShape3D_u0ya7")
+
+[node name="EnemyCam" type="Camera3D" parent="." unique_id=732662991]
+transform = Transform3D(0.9108203, -0.06508947, 0.4076391, 0.070685, 0.9974978, 0.0013376172, -0.40670612, 0.027595641, 0.9131421, 15.310697, 9.362202, -9.908553)
+fov = 68.5
+
+[node name="EnemyActor" type="Node3D" parent="." unique_id=1215405418]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41051936, 0)
+
+[node name="PlayerCam" type="Camera3D" parent="." unique_id=1695947020]
+transform = Transform3D(0.008726561, 0, -0.99996185, 0, 0.9999998, 0, 0.9999619, 0, 0.0087265605, 20.677794, 9.716078, -11.647735)
+
+[node name="CutsceneFlashlight" type="SpotLight3D" parent="PlayerCam" unique_id=361950214]
+light_energy = 4.0
+spot_range = 12.0
+spot_angle = 35.0
+
+[node name="EnemyRunStart" type="Marker3D" parent="." unique_id=1674348903]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8170953, 8.335361, -11.6352415)
+
+[node name="EnemyRunEnd" type="Marker3D" parent="." unique_id=1539796347]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.091518, 8.310956, -11.456746)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1361673871]
+
+[node name="FadeRect" type="ColorRect" parent="CanvasLayer" unique_id=2026238901]
+offset_right = 1154.0
+offset_bottom = 648.0
+
+[node name="matthias1" parent="." unique_id=1347230853 instance=ExtResource("8_2xc58")]
+transform = Transform3D(0.00989075, 0, -2.23517, 0, 1.4050255, 0, 1.7430338, 0, 0.012683347, 18.522762, 8.21507, -7.6583776)
+
+[node name="MatthiasOmniLight" type="OmniLight3D" parent="matthias1" unique_id=41464808]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+light_color = Color(0.47843137, 0.54509807, 0.6509804, 1)
+light_energy = 2.0
+omni_range = 5.0
 
 [editable path="hallway_shell"]
 [editable path="hallway_shell/exterior"]
