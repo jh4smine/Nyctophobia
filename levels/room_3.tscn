@@ -2139,8 +2139,6 @@ shape = SubResource("ConcavePolygonShape3D_jko4t")
 
 [node name="Cube_039" parent="room3_shell/room3_props" index="2" unique_id=578601921]
 transform = Transform3D(-0.021687163, 0, -0.9997648, 0, 1, 0, 0.9997648, 0, -0.021687163, -17.210312, 0.2778399, 10.5314865)
-script = ExtResource("16_jko4t")
-flip_direction = true
 
 [node name="Cube_038" parent="room3_shell/room3_props/Cube_039" index="0" unique_id=836468805]
 visible = false
@@ -2356,7 +2354,6 @@ shape = SubResource("ConcavePolygonShape3D_gaj6p")
 transform = Transform3D(-0.021687163, 0, -0.9997648, 0, 1, 0, 0.9997648, 0, -0.021687163, -17.186123, 0.2778399, 9.580923)
 mesh = SubResource("ArrayMesh_o0nca")
 skeleton = NodePath("")
-script = ExtResource("16_jko4t")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/cube" unique_id=958402496]
 

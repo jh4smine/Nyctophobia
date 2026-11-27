@@ -4,6 +4,7 @@ extends Node3D
 
 var _blackout_started := false
 var _fuse_checked := false
+var _tool_found := false
 var _room4_entered := false
 
 
@@ -21,7 +22,8 @@ func _enter_room4() -> void:
 	_room4_entered = true
 	_start_blackout()
 	await Captions.show_caption("Sh*t, I have to fix the fuse quickly.", 2.2)
-	Captions.show_task("Find the fuse", "Watch out for the enemy")
+	if not _fuse_checked and not _tool_found:
+		Captions.show_task("Task: Find fusebox", "clue: next room")
 
 
 func on_fuse_checked() -> void:
@@ -29,8 +31,17 @@ func on_fuse_checked() -> void:
 		return
 	_fuse_checked = true
 	_start_blackout()
-	Captions.show_caption("The fuse is stuck. I need a tool to open it.", 2.2)
-	Captions.show_task("Task: Find a tool")
+	await Captions.clear_task()
+	await Captions.show_caption("The fuse is stuck. I need a tool to open it.", 2.2)
+	if not _tool_found:
+		Captions.show_task("Task: Find a tool")
+
+
+func on_tool_found() -> void:
+	if _tool_found:
+		return
+	_tool_found = true
+	Captions.show_task("Task: Fix the fuse")
 
 
 func _start_blackout() -> void:

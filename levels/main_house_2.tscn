@@ -168,6 +168,8 @@ start_position = Vector3(5.75, -3.024, -18.9)
 end_position = Vector3(5.75, -3.024, -20.4)
 
 [node name="Enemy" parent="." unique_id=1915245730 instance=ExtResource("11_enemy")]
+process_mode = 4
+visible = false
 transform = Transform3D(-0.434, 0, 0.901, 0, 1, 0, -0.901, 0, -0.434, 19.5, -3.024, -15.5)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1684853239]

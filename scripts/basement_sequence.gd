@@ -93,7 +93,7 @@ func on_basement_switch_used() -> void:
 
 
 func on_battery_found() -> void:
-	if _door3_opened:
+	if _door3_opened or _room3_entered or _room3_peek_done:
 		_room3_battery_count += 1
 		if _room3_battery_count >= 2 and _room3_peek_done:
 			await _complete_room3_battery_task()
@@ -129,6 +129,7 @@ func _complete_room3_battery_task() -> void:
 	_room3_batteries_completed = true
 	_hide_room3_hide_guide()
 	await Captions.clear_task()
+	Captions.show_task("Task: Find fusebox", "clue: next room")
 
 
 func are_door3_tasks_complete() -> bool:
@@ -145,6 +146,7 @@ func on_room3_entered() -> void:
 	if _room3_entered:
 		return
 	_room3_entered = true
+	_door3_opened = true
 	await Captions.clear_task()
 	Captions.show_task("Task: Hide behind the bed frame")
 	_start_room3_hide_guide()
@@ -157,8 +159,8 @@ func on_room3_peek_cutscene_done() -> void:
 	_room3_peek_done = true
 	_hide_room3_hide_guide()
 	await Captions.clear_task()
-	await Captions.show_caption("What is that thing... My flashlight won't last long down here.", 2.0)
-	await Captions.show_caption("I need to find those batteries quietly before it spots me.", 2.2)
+	await Captions.show_caption("What is that thing... My flashlight won't last long down here.", 1.2, 0.025)
+	await Captions.show_caption("I need to find those batteries quietly before it spots me.", 1.3, 0.025)
 	if _room3_battery_count >= 2:
 		await _complete_room3_battery_task()
 	else:

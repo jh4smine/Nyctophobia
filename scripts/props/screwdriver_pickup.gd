@@ -58,6 +58,12 @@ func _collect(interactor: Node = null) -> void:
 		elif "has_screwdriver" in player:
 			player.set("has_screwdriver", true)
 
+	var sequence := get_tree().get_first_node_in_group(&"room4_sequence")
+	if is_instance_valid(sequence) and sequence.has_method(&"on_tool_found"):
+		sequence.call(&"on_tool_found")
+	elif has_node("/root/Captions"):
+		Captions.show_task("Task: Fix the fuse")
+
 	if has_node("/root/Captions"):
 		await Captions.show_caption(collected_caption, 1.8)
 

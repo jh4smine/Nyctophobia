@@ -186,20 +186,26 @@ func interact(_interactor: Node = null) -> void:
 				_fuse_state = FuseState.OPEN
 				interact(_interactor)
 			else:
-				_trigger_sequence_check()
-				Captions.show_caption("The fuse is stuck. I need a tool to open it.", 2.2)
+				if not _trigger_sequence_check():
+					Captions.show_caption("The fuse is stuck. I need a tool to open it.", 2.2)
 		FuseState.OPEN:
-			Captions.show_task("FIX THE FUSE")
+			Captions.show_task("Task: Fix the fuse")
 			_start_qte()
 
 
-func _trigger_sequence_check() -> void:
-	var ancestor: Node = self
+func _trigger_sequence_check() -> bool:
+	var sequence := get_tree().get_first_node_in_group(&"room4_sequence")
+	if is_instance_valid(sequence) and sequence.has_method(&"on_fuse_checked"):
+		var already_checked: bool = bool(sequence.get("_fuse_checked"))
+		sequence.call(&"on_fuse_checked")
+		return not already_checked
+	var ancestor: Node = get_parent()
 	while ancestor != null:
 		if ancestor.has_method(&"on_fuse_checked"):
 			ancestor.call(&"on_fuse_checked")
-			return
+			return true
 		ancestor = ancestor.get_parent()
+	return false
 
 
 ## Called by room4_sequence.gd on first pre-tool check.
