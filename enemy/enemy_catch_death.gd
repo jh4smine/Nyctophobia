@@ -1155,7 +1155,7 @@ func _build_death_hud() -> void:
 	_menu_root.alignment    = BoxContainer.ALIGNMENT_CENTER
 	_menu_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_menu_root.visible      = false
-	_menu_root.add_theme_constant_override("separation", 24)
+	_menu_root.add_theme_constant_override("separation", 16)
 	center_wrapper.add_child(_menu_root)
 
 	# Heading ("You are dead" in Bulletin V1, starting crisp white)
@@ -1179,31 +1179,36 @@ func _build_death_hud() -> void:
 	_divider_rule                       = ColorRect.new()
 	_divider_rule.name                  = "DividerRule"
 	_divider_rule.color                 = MENU_RULE_COLOR
-	_divider_rule.custom_minimum_size   = Vector2(72.0, 1.0)
+	_divider_rule.custom_minimum_size   = Vector2(120.0, 1.0)
 	_divider_rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_divider_rule.mouse_filter          = Control.MOUSE_FILTER_IGNORE
 	_divider_rule.visible               = false
 	_menu_root.add_child(_divider_rule)
 
-	# Retry action matching Main Menu button language
+	# Subtext instruction beneath the divider rule (replaces RETRY button)
 	_actions_box              = VBoxContainer.new()
 	_actions_box.name         = "ActionsBox"
 	_actions_box.alignment    = BoxContainer.ALIGNMENT_CENTER
 	_actions_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_actions_box.visible      = false
-	_actions_box.add_theme_constant_override("separation", 10)
+	_actions_box.add_theme_constant_override("separation", 6)
 	_menu_root.add_child(_actions_box)
 
-	var menu_font: Font = _load_menu_font()
+	var subtext_font: Font = _load_menu_font(1)
 	_menu_buttons.clear()
 	_menu_indicators.clear()
 
-	_add_death_menu_button(
-		"RETRY",
-		0,
-		death_font if death_font != null else menu_font,
-		_on_continue_pressed
-	)
+	var subtext_label := Label.new()
+	subtext_label.name                 = "RetrySubtextLabel"
+	subtext_label.text                 = "Restart and play it in Godot to retry"
+	subtext_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtext_label.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
+	subtext_label.mouse_filter         = Control.MOUSE_FILTER_IGNORE
+	if subtext_font != null:
+		subtext_label.add_theme_font_override("font", subtext_font)
+	subtext_label.add_theme_font_size_override("font_size", 14)
+	subtext_label.add_theme_color_override("font_color", MENU_INACTIVE_COLOR)
+	_actions_box.add_child(subtext_label)
 
 	# UI hover/click audio player matching main_menu.tscn
 	if ResourceLoader.exists(UI_CLICK_SOUND_PATH):
@@ -1265,13 +1270,13 @@ func _add_death_menu_button(label_text: String, idx: int, menu_font: Font, callb
 	_menu_indicators.append(left_bar)
 
 
-func _load_menu_font() -> Font:
+func _load_menu_font(glyph_spacing: int = 3) -> Font:
 	if ResourceLoader.exists(MENU_FONT_PATH):
 		var base_font: Font = load(MENU_FONT_PATH) as Font
 		if base_font != null:
 			var varied := FontVariation.new()
 			varied.base_font     = base_font
-			varied.spacing_glyph = 3
+			varied.spacing_glyph = glyph_spacing
 			return varied
 	if ResourceLoader.exists(DEATH_FONT_PATH):
 		return load(DEATH_FONT_PATH) as Font
