@@ -1048,11 +1048,12 @@ func _transition_to_retry() -> void:
 		push_error("[EnemyCatchDeath] SceneTransition autoload is unavailable; cannot retry.")
 		return
 
-	# Retry starts at the key-jiggle cutscene, then returns to the dark living room.
+	# Reload the house at its opening player spawn in the living room. The cutscene
+	# route can leave retry dependent on cutscene progression before gameplay resumes.
 	# Avoid the renderer light-flush workaround during this scene replacement.
 	scene_transition.call_deferred(
 		&"change_scene_with_fade",
-		"res://cutscenes/second_cut_scene.tscn",
+		"res://levels/main_house_2.tscn",
 		false,
 		false,
 		true,

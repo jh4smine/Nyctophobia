@@ -874,6 +874,8 @@ func _set_behavior_state(next_state: BehaviorState, reason: String) -> void:
 		_last_state_transition_reason = reason
 		if next_state == BehaviorState.PATROL:
 			_patrol_selection_reason = "state_entry:%s" % reason
+			_patrol_wait_timer = 0.0
+			_patrol_idle_route_elapsed = 0.0
 			if not _is_flashlight_retreat_in_progress():
 				_enemy.call(&"stop_moving")
 		match next_state:
@@ -2791,11 +2793,79 @@ func _get_patrol_candidate_type(point: Node3D) -> String:
 func _handle_no_reachable_patrol_points() -> void:
 	if _try_recover_patrol_to_navmesh():
 		return
+	if _try_recover_patrol_via_disabled_door_link():
+		return
 	_active_patrol_point = null
 	_enemy.call(&"stop_moving")
 	_patrol_destination_active = false
 	_patrol_wait_timer = maxf(patrol_wait_time, 1.0)
 	_trace("PATROL_SELECTION_FAILED reason=no_reachable_candidates retry_after=%.3f trigger=%s" % [_patrol_wait_timer, _patrol_selection_reason])
+
+
+func _try_recover_patrol_via_disabled_door_link() -> bool:
+	if not is_instance_valid(_enemy) or _patrol_points.is_empty():
+		return false
+	var navigation_agent := _enemy.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if navigation_agent == null:
+		return false
+	var navigation_map: RID = navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid() or NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		return false
+
+	var ref_projection: Dictionary = _get_closest_navigation_point(
+		navigation_map,
+		_patrol_points[0].global_position,
+		navigation_agent.navigation_layers
+	)
+	if ref_projection.is_empty():
+		return false
+	var reference_nav: Vector3 = ref_projection["position"]
+
+	for candidate: Node in get_tree().root.find_children("*", "NavigationLink3D", true, false):
+		var link := candidate as NavigationLink3D
+		if link == null or link.enabled \
+			or (link.navigation_layers & navigation_agent.navigation_layers) == 0 \
+			or link.get_navigation_map() != navigation_map:
+			continue
+		var endpoints: Array[Vector3] = [link.get_global_start_position(), link.get_global_end_position()]
+		for side_index: int in range(2):
+			var near_pos: Vector3 = endpoints[side_index]
+			var far_pos: Vector3 = endpoints[1 - side_index]
+			var path_to_near: PackedVector3Array = NavigationServer3D.map_get_path(
+				navigation_map,
+				_enemy.global_position,
+				near_pos,
+				true,
+				navigation_agent.navigation_layers
+			)
+			if path_to_near.is_empty() \
+				or path_to_near[0].distance_to(_enemy.global_position) > PATROL_PATH_ENDPOINT_TOLERANCE \
+				or path_to_near[path_to_near.size() - 1].distance_to(near_pos) > PATROL_PATH_ENDPOINT_TOLERANCE:
+				continue
+			var path_from_far: PackedVector3Array = NavigationServer3D.map_get_path(
+				navigation_map,
+				far_pos,
+				reference_nav,
+				true,
+				navigation_agent.navigation_layers
+			)
+			if path_from_far.is_empty() \
+				or path_from_far[0].distance_to(far_pos) > PATROL_PATH_ENDPOINT_TOLERANCE \
+				or path_from_far[path_from_far.size() - 1].distance_to(reference_nav) > PATROL_PATH_ENDPOINT_TOLERANCE:
+				continue
+			var near_nav: Vector3 = path_to_near[path_to_near.size() - 1]
+			var far_nav: Vector3 = path_from_far[0]
+			_active_patrol_point = null
+			_patrol_destination_active = true
+			_patrol_idle_route_elapsed = 0.0
+			if _horizontal_distance(_enemy.global_position, near_nav) > 0.75:
+				_trace("PATROL_DISABLED_LINK_APPROACH link=%s near=%s" % [link.name, near_nav])
+				_enemy.call(&"move_to", near_nav, "PATROL:recover_approach_door_link")
+				return true
+			if _enemy.has_method(&"cross_doorway_toward") and bool(_enemy.call(&"cross_doorway_toward", far_nav)):
+				_trace("PATROL_DISABLED_LINK_CROSS link=%s far=%s" % [link.name, far_nav])
+				return true
+	return false
 
 
 ## Recovers when the enemy is stranded just off the patrol navmesh (for example

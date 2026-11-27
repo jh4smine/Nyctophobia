@@ -897,7 +897,7 @@ func _start_doorway_maneuver(door: StaticBody3D, direction: Vector3, capsule: Ca
 	return true
 
 
-func _find_doorway_navigation_link(geometry: Dictionary) -> NavigationLink3D:
+func _find_doorway_navigation_link(geometry: Dictionary, include_disabled: bool = false) -> NavigationLink3D:
 	var centerline: Vector3 = geometry["centerline"]
 	var normal: Vector3 = geometry["traversal_normal"]
 	var width: float = float(geometry["opening_width"])
@@ -905,7 +905,7 @@ func _find_doorway_navigation_link(geometry: Dictionary) -> NavigationLink3D:
 	var nearest_distance: float = INF
 	for candidate: Node in get_tree().root.find_children("*", "NavigationLink3D", true, false):
 		var link := candidate as NavigationLink3D
-		if link == null or not link.enabled \
+		if link == null or (not include_disabled and not link.enabled) \
 			or (link.navigation_layers & navigation_agent.navigation_layers) == 0 \
 			or link.get_navigation_map() != navigation_agent.get_navigation_map():
 			continue
@@ -920,6 +920,63 @@ func _find_doorway_navigation_link(geometry: Dictionary) -> NavigationLink3D:
 			nearest_link = link
 			nearest_distance = distance
 	return nearest_link
+
+
+func _is_door_navigation_blocked(door: StaticBody3D, capsule: CapsuleShape3D) -> bool:
+	if _trace_active_destination_reason == "PATROL:recover_cross_link":
+		return false
+	if not is_instance_valid(door) or not door.has_method(&"get_enemy_passage_geometry") or capsule == null:
+		return false
+	var enemy_center: Vector3 = global_position + Vector3.UP * capsule.height * 0.5
+	var geometry: Dictionary = door.call(&"get_enemy_passage_geometry", capsule.radius, enemy_center, self)
+	if not bool(geometry.get("valid", false)):
+		return false
+	if _find_doorway_navigation_link(geometry, false) != null:
+		return false
+	return _find_doorway_navigation_link(geometry, true) != null
+
+
+## Forces a doorway traversal toward target_position (used to recover from
+## disconnected rooms whose doorway NavigationLink3D is disabled).
+func cross_doorway_toward(target_position: Vector3) -> bool:
+	if _doorway_maneuver_active or _door_waiting:
+		return true
+	if _door_body_shape == null or not (_door_body_shape.shape is CapsuleShape3D):
+		return false
+	var capsule := _door_body_shape.shape as CapsuleShape3D
+	var direction: Vector3 = target_position - global_position
+	direction.y = 0.0
+	if direction.length_squared() <= 0.0001:
+		return false
+	direction = direction.normalized()
+	var enemy_center: Vector3 = global_position + Vector3.UP * capsule.height * 0.5
+	var best_door: StaticBody3D
+	var best_distance: float = INF
+	for candidate: Node in get_tree().get_nodes_in_group(&"enemy_openable_door"):
+		if not candidate is StaticBody3D or not candidate.has_method(&"get_enemy_passage_geometry"):
+			continue
+		var door := candidate as StaticBody3D
+		var geometry: Dictionary = door.call(&"get_enemy_passage_geometry", capsule.radius, enemy_center, self)
+		if not bool(geometry.get("valid", false)):
+			continue
+		var centerline: Vector3 = geometry["centerline"]
+		var normal: Vector3 = geometry["traversal_normal"]
+		if absf(direction.dot(normal)) < 0.5:
+			continue
+		var dist: float = _horizontal_distance(global_position, centerline)
+		if dist <= 3.0 and dist < best_distance:
+			best_distance = dist
+			best_door = door
+	if best_door == null:
+		return false
+	if not _start_doorway_maneuver(best_door, direction, capsule):
+		return false
+	_doorway_pending_target = target_position
+	_doorway_has_pending_target = true
+	_doorway_pending_reason = "PATROL:recover_cross_link"
+	if _doorway_maneuver_stage != DoorwayStage.BACK_OUT:
+		_begin_door_passage(best_door)
+	return true
 
 
 func _horizontal_distance_to_segment(point: Vector3, start: Vector3, end: Vector3) -> float:
@@ -1106,6 +1163,19 @@ func _follow_navigation_path(delta: float) -> void:
 		next_path_position
 	):
 		_trace("NAVIGATION_DESTINATION_FAILED reason=unreachable_without_valid_partial_path target=%s path_points=%d path_index=%d next_path_position=%s" % [navigation_agent.target_position, current_navigation_path.size(), current_path_index, next_path_position])
+		_destination_reached = false
+		_destination_failed = true
+		_destination_arrival_pending = false
+		_has_destination = false
+		_stop_horizontal_movement()
+		return
+	if (
+		not target_is_reachable
+		and not current_navigation_path.is_empty()
+		and current_path_index >= current_navigation_path.size() - 1
+		and _horizontal_distance(global_position, current_navigation_path[current_navigation_path.size() - 1]) <= navigation_agent.path_desired_distance
+	):
+		_trace("NAVIGATION_DESTINATION_FAILED reason=unreachable_partial_endpoint_reached target=%s endpoint=%s" % [navigation_agent.target_position, current_navigation_path[current_navigation_path.size() - 1]])
 		_destination_reached = false
 		_destination_failed = true
 		_destination_arrival_pending = false
@@ -1326,10 +1396,14 @@ func _try_step_up(delta: float) -> bool:
 
 
 func _open_collided_doors() -> void:
+	var capsule := _door_body_shape.shape as CapsuleShape3D if _door_body_shape != null else null
 	for collision_index: int in range(get_slide_collision_count()):
 		var collider: Object = get_slide_collision(collision_index).get_collider()
 		if collider is StaticBody3D and collider.has_method(&"request_enemy_passage"):
-			_begin_door_passage(collider as StaticBody3D)
+			var door := collider as StaticBody3D
+			if _is_door_navigation_blocked(door, capsule):
+				continue
+			_begin_door_passage(door)
 
 
 func _request_door_ahead(direction: Vector3) -> bool:
@@ -1347,6 +1421,8 @@ func _request_door_ahead(direction: Vector3) -> bool:
 		if not candidate is StaticBody3D or not candidate.has_method(&"is_enemy_in_approach_corridor"):
 			continue
 		var door := candidate as StaticBody3D
+		if _is_door_navigation_blocked(door, capsule):
+			continue
 		var safe_distance: float = float(door.call(&"get_enemy_safe_approach_distance", capsule.radius))
 		var is_approaching: bool = bool(door.call(
 			&"is_enemy_in_approach_corridor",
