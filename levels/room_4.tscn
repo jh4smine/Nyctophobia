@@ -839,9 +839,6 @@ radius = 0.020996094
 [sub_resource type="BoxShape3D" id="BoxShape3D_s1fef"]
 size = Vector3(0.9169922, 0.5936279, 1.0209961)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_Room4BlackoutTrigger"]
-size = Vector3(3.5, 3, 2.4)
-
 [node name="Room4" type="Node3D" unique_id=1343918982]
 script = ExtResource("14_room4_sequence")
 
@@ -871,6 +868,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.816643, 0.3138194, -9.4094
 
 [node name="Ceiling2" parent="room2_shell" index="0" unique_id=591774227]
 transform = Transform3D(0.00076231826, 1.1618922, 0, 1.0001231, -0.000885761, 0, 0, 0, -0.983446, -13.092395, 3.7424583, 10.429009)
+visible = false
 material_override = SubResource("StandardMaterial3D_a83ch")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room2_shell/Ceiling2" index="0" unique_id=1155061425]
@@ -1694,6 +1692,9 @@ script = ExtResource("15_room4_fuse_panel")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room4_props/Cube_006/StaticBody3D" unique_id=1358258112]
 shape = SubResource("ConcavePolygonShape3D_qrbxd")
 
+[node name="Cube_007" parent="room4_props" index="24" unique_id=632199136]
+visible = false
+
 [node name="StaticBody3D" type="StaticBody3D" parent="room4_props/Cube_075" parent_id_path=PackedInt32Array(2144386805, 173511582) index="0" unique_id=1642866070]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room4_props/Cube_075/StaticBody3D" unique_id=67883378]
@@ -1748,6 +1749,10 @@ shape = SubResource("ConcavePolygonShape3D_1y3qt")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="room4_props/Cylinder_007/StaticBody3D" unique_id=2015082404]
 shape = SubResource("ConcavePolygonShape3D_egoun")
+
+[node name="Cylinder_028" parent="room4_props" index="36" unique_id=1707175925]
+transform = Transform3D(0.44998887, -0.32693607, 0.22472616, 0.35261193, 0.48532858, 9.2668635e-08, -0.18180734, 0.13209064, 0.55621684, 5.0068636, 2.9702597, -4.065768)
+visible = false
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room4_props/Cylinder_030" parent_id_path=PackedInt32Array(2144386805, 1682986712) index="0" unique_id=1226568367]
 
@@ -2048,14 +2053,6 @@ transform = Transform3D(0.5216991, 0.9394533, -0.0011759131, 0, 0.0025327741, 0.
 [node name="CollisionShape3D" type="CollisionShape3D" parent="ScrewdriverPickup" unique_id=1200343096]
 transform = Transform3D(0.9999999, 0, 0, 0, 0.9999999, 0, 0, 0, 0.9999917, 0.041503906, -0.20318604, -0.010499954)
 shape = SubResource("BoxShape3D_s1fef")
-
-[node name="BlackoutTrigger" type="Area3D" parent="." unique_id=1952154609]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9, 1.5, -4.6)
-collision_layer = 0
-monitorable = false
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BlackoutTrigger" unique_id=873252536]
-shape = SubResource("BoxShape3D_Room4BlackoutTrigger")
 
 [node name="BlackoutSound" type="AudioStreamPlayer" parent="." unique_id=2130712852]
 stream = ExtResource("16_blackout_sfx")

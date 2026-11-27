@@ -1,6 +1,5 @@
 extends Node3D
 
-@onready var blackout_trigger: Area3D = $BlackoutTrigger
 @onready var blackout_sound: AudioStreamPlayer = $BlackoutSound
 
 var _blackout_started := false
@@ -9,12 +8,11 @@ var _room4_entered := false
 
 
 func _ready() -> void:
-	blackout_trigger.body_entered.connect(_on_blackout_trigger_body_entered)
+	add_to_group(&"room4_sequence")
 
 
-func _on_blackout_trigger_body_entered(body: Node3D) -> void:
-	if body.is_in_group(&"player"):
-		_enter_room4()
+func on_door4_opened() -> void:
+	_enter_room4()
 
 
 func _enter_room4() -> void:

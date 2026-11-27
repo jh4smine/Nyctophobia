@@ -29,6 +29,7 @@
 [ext_resource type="Texture2D" uid="uid://bngcwxevbsmki" path="res://assets/props/textures/Metal_15.jpg" id="24_jko4t"]
 [ext_resource type="Script" uid="uid://b6q8xrydhbybg" path="res://scripts/room_3_entry_trigger.gd" id="28_orohg"]
 [ext_resource type="Script" uid="uid://ccqceblma05dw" path="res://cutscenes/cutscenesript/room3_cutscene.gd" id="29_0wovv"]
+[ext_resource type="Script" path="res://levels/room3_door4.gd" id="30_door4_interaction"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_toyot"]
 albedo_texture = ExtResource("2_ivecm")
@@ -1602,6 +1603,9 @@ transform = Transform3D(-4.032915e-05, -4.4212627, 0, -0.052914444, 0.003369802,
 [node name="Door4" parent="." unique_id=1462434571 instance=ExtResource("1_kygwv")]
 transform = Transform3D(-9.293041e-08, 0, 2.091, 0, 2.185, 0, -2.126, 0, -9.1400516e-08, -0.95309126, 2.073443, 2.7348301)
 
+[node name="StaticBody3D" parent="Door4/Hinge" index="0"]
+script = ExtResource("30_door4_interaction")
+
 [node name="Wall29" type="MeshInstance3D" parent="." unique_id=1384871028]
 transform = Transform3D(5.1581806e-05, 0, -1.4999884, 0, 1.2, 0, 0.0131628625, 0, 0.005878091, 6.0172853, 0.9569652, 12.129428)
 material_override = SubResource("StandardMaterial3D_toyot")
@@ -1635,7 +1639,7 @@ omni_range = 2.5862546
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.579912, -0.31954694, -3.880948)
 
 [node name="Ceiling2" parent="room3_shell" index="0" unique_id=591774227]
-transform = Transform3D(0.00076228764, 1.109205, 0, 1.000083, -0.0008455953, 0, 0, 0, -0.95251656, -12.63361, 3.7495353, 10.461993)
+transform = Transform3D(0.00076228764, 1.109205, 0, 1.000083, -0.0008455953, 0, 0, 0, -0.95251656, -12.625553, 3.7580802, 10.4495535)
 visible = false
 material_override = SubResource("StandardMaterial3D_h8ddj")
 
@@ -2379,8 +2383,8 @@ transform = Transform3D(0.018585816, -3.1386224e-07, -0.99982727, 0, -1, 3.13916
 mesh = SubResource("ArrayMesh_orohg")
 skeleton = NodePath("")
 script = ExtResource("16_jko4t")
-flip_direction = true
 open_distance = 0.45
+flip_direction = true
 show_outline = false
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/drawer5" unique_id=1492142064]
@@ -2416,8 +2420,8 @@ transform = Transform3D(0.018585816, -3.1386224e-07, -0.99982727, 0, -1, 3.13916
 mesh = SubResource("ArrayMesh_wcjgi")
 skeleton = NodePath("")
 script = ExtResource("16_jko4t")
-flip_direction = true
 open_distance = 0.45
+flip_direction = true
 show_outline = false
 
 [node name="StaticBody3D" type="StaticBody3D" parent="room3_shell/room3_props/drawers/drawer6" unique_id=854632050]
